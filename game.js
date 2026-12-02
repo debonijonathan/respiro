@@ -621,10 +621,9 @@ function tryGrab(ax,txo){
 }
 function playerStep(dt,nerv){
  const g=G,P=g.P;P.noGrab=Math.max(0,P.noGrab-dt);
- if(g.lock){P.buf=0;Input.press=false;Input.act=false}
- const ax=g.lock?0:Input.axis();
+ const ax=Input.axis();
  if(P.mode==='normal'){
-  g.guided=!g.lock&&Input.breath()&&P.on&&ax===0;
+  g.guided=Input.breath()&&P.on&&ax===0;
   if(g.guided)g.bt+=dt;else g.bt=0;
   P.snT-=dt;if(P.snT<0){P.snT=lerp(4,1.2,nerv)+Math.random()*2;if(nerv>0.25&&ax)P.stumble=0.16}
   P.stumble=Math.max(0,P.stumble-dt);
@@ -1232,12 +1231,53 @@ registerMechanic('crumble',{
 /* ===== Meccanica: passante (capitolo III) =====
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[126.2,35.8],[120.7,35.8]],[[123.2,35.8],[112.6,35.8]],[[116.7,35.8],[103.0,35.8]],[[107.5,35.8],[92.5,35.8]],[[107.5,35.1],[92.5,35.1]],[[107.5,46.7],[92.5,46.7]]];
-// frame dell'atlante: 0-7 passo (profilo), 8-12 rotazione verso di te, 13-14 si china guardandoti
-function giantFrames(turn,stoop,ph){
- if(turn<0.02&&stoop<0.02)return[[Math.floor(((ph/2)%1+1)%1*8)%8,1]];
- if(stoop>0.02&&turn>0.9){const q=stoop*2;return q<1?[[12,1-q],[13,q]]:[[13,2-q],[14,q-1]]}
- const q=clamp(turn,0,1)*4,i=Math.min(3,Math.floor(q)),f=q-i;return[[8+i,1-f],[9+i,f]]}
+function drawPasser(c,x,y,dir,t,turn,al,stoop,ph){
+ stoop=stoop||0;ph=ph||0;const wk=1-turn,st=Math.sin(ph*Math.PI)*wk,bob=Math.abs(Math.cos(ph*Math.PI))*2.5*wk;
+ const sw=Math.sin(t*0.9),D='#050404',breath=Math.sin(t*0.8)*1.4,HIP=-112;
+ c.save();c.translate(x,y);c.scale(dir*0.7,0.7);c.globalAlpha=al;c.lineCap='round';c.lineJoin='round';
+ // gambe lunghe e sottili, con il passo vero: ginocchio che si piega, piede che si stacca
+ c.strokeStyle=D;c.fillStyle=D;
+ for(const k of[0,1]){const a=(k?-1:1)*st*0.42,lift=Math.max(0,(k?-1:1)*Math.cos(ph*Math.PI))*wk;
+  const kx=Math.sin(a)*56+3,ky=HIP+Math.cos(a)*56-lift*5,fx=kx+Math.sin(a*0.4-0.12*lift)*54,fy=Math.min(0,ky+Math.sqrt(Math.max(0,56*56-(fx-kx)*(fx-kx)))-lift*16);
+  c.lineWidth=13;c.beginPath();c.moveTo(k?-6:6,HIP);c.lineTo(kx,ky);c.stroke();
+  c.lineWidth=10;c.beginPath();c.moveTo(kx,ky);c.lineTo(fx,fy);c.stroke();
+  c.beginPath();c.ellipse(fx+7,fy-2,13,4.2,0,0,6.2832);c.fill()}
+ // busto: si piega in avanti quando si china verso di te
+ c.save();c.translate(0,HIP+bob);c.rotate(stoop*0.2+st*0.012);c.translate(0,-HIP);
+ // cappotto lungo fino al ginocchio, orlo sfilacciato che dondola con il passo
+ c.beginPath();c.moveTo(-26,-204+breath);c.quadraticCurveTo(-38,-150,-40-st*5,-70);
+ for(let k=0;k<8;k++){const px=-40-st*5+k*11,py=-70+(k%2?-8-hash(k*2.1)*8:3);c.lineTo(px+5,py)}
+ c.lineTo(42-st*5,-70);c.quadraticCurveTo(40,-150,28,-204+breath);c.quadraticCurveTo(0,-214+breath,-26,-204+breath);c.closePath();
+ const cg=c.createLinearGradient(0,-210,0,-70);cg.addColorStop(0,'#0c0b0a');cg.addColorStop(1,'#030202');c.fillStyle=cg;c.fill();
+ c.strokeStyle='rgba(170,165,150,0.07)';c.lineWidth=1.1;c.beginPath();for(let k=0;k<5;k++){c.moveTo(-18+k*9,-196);c.quadraticCurveTo(-24+k*12-st*2,-140,-26+k*13-st*4,-76)}c.stroke();
+ // gobba e spalle cadenti
+ c.fillStyle=D;c.beginPath();c.moveTo(-28,-200+breath);c.quadraticCurveTo(-30,-226,-6,-226);c.quadraticCurveTo(14,-226,28,-204+breath);c.lineTo(-26,-196+breath);c.closePath();c.fill();
+ // testa e collo
+ const hx=14+stoop*34,hy=-246+stoop*22+breath*0.4;
+ c.strokeStyle=D;c.lineWidth=11;c.beginPath();c.moveTo(2,-218+breath);c.quadraticCurveTo(6+stoop*14,-232,hx-1,hy+18);c.stroke();
+ // braccia: spalla, gomito, mano lunga che pende. Il passo le fa oscillare in contrasto con le gambe
+ for(const side of[-1,1]){const w=side*st*0.5+sw*0.15,sx=side*28,ex=side*34+w*14,ey=-146,hx2=side*30+w*30,hy2=-82+Math.abs(w)*3;
+  c.strokeStyle=D;c.lineWidth=7;c.beginPath();c.moveTo(sx,-198+breath);c.lineTo(ex,ey);c.stroke();
+  c.lineWidth=5.5;c.beginPath();c.moveTo(ex,ey);c.lineTo(hx2,hy2);c.stroke();
+  c.lineWidth=1.8;for(let f=0;f<5;f++){const a=(f-2)*0.2+side*0.06+w*0.1,l=24+hash(f*3.7+side)*9,tw=Math.sin(t*1.6+f+side)*1.2;
+   c.beginPath();c.moveTo(hx2,hy2);c.quadraticCurveTo(hx2+Math.sin(a)*l*0.5+tw,hy2+Math.cos(a)*l*0.5,hx2+Math.sin(a)*l*0.85+tw*1.5,hy2+Math.cos(a)*l)}
+  c.stroke()}
+ // testa: cranio lungo e pallido, tratti scavati. di profilo mentre cammina, di fronte quando si gira
+ c.save();c.translate(hx,hy);c.rotate(0.06*Math.sin(t*0.6)-0.16*turn+stoop*0.2);
+ const sx=lerp(0.5,1,turn);c.scale(sx*1.15,1.15);
+ const g2=c.createLinearGradient(-14,-28,10,30);g2.addColorStop(0,'#aaa496');g2.addColorStop(0.6,'#6c675c');g2.addColorStop(1,'#25221d');c.fillStyle=g2;
+ c.beginPath();c.moveTo(0,-30);c.bezierCurveTo(17,-29,18,6,9,30);c.quadraticCurveTo(0,36,-9,30);c.bezierCurveTo(-18,6,-17,-29,0,-30);c.closePath();c.fill();
+ // guance incavate e orbite profonde, sfumate
+ for(const e of[-1,1]){const ex=e*7.5*lerp(0.75,1,turn);
+  let q=c.createRadialGradient(ex,-8,0.5,ex,-8,9);q.addColorStop(0,'rgba(2,1,1,1)');q.addColorStop(0.55,'rgba(2,1,1,0.92)');q.addColorStop(1,'rgba(2,1,1,0)');c.fillStyle=q;c.beginPath();c.ellipse(ex,-8,9,11.5,0,0,6.2832);c.fill();
+  q=c.createRadialGradient(e*8,10,0,e*8,10,10);q.addColorStop(0,'rgba(10,8,6,0.5)');q.addColorStop(1,'rgba(10,8,6,0)');c.fillStyle=q;c.fillRect(e*8-10,0,20,20)}
+ // bocca: una linea sottile e storta, appena abbassata
+ const mw=lerp(6,10,turn),my=19;c.strokeStyle='rgba(3,2,2,0.9)';c.lineWidth=1.3;c.beginPath();c.moveTo(-mw,my);c.quadraticCurveTo(0,my+1.6+turn*1.5,mw,my-1.2-turn);c.stroke();
+ // pupille che si accendono quando ti ha visto
+ if(turn>0.25){c.globalCompositeOperation='lighter';c.globalAlpha=al*clamp((turn-0.25)*1.6,0,1);
+  for(const e of[-1,1]){const ex=e*7.5*lerp(0.75,1,turn);const gr=c.createRadialGradient(ex,-8,0,ex,-8,10);gr.addColorStop(0,'rgba(255,75,50,0.95)');gr.addColorStop(0.3,'rgba(255,55,38,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(ex-10,-18,20,20)}}
+ c.restore();c.restore();c.restore();
+}
 registerMechanic('passer',{
  init(g,d){return{state:'wait',t:0,next:9+Math.random()*7,dir:1,held:false,holdT:0,turn:0,stoop:0,ph:0,wx:-9999,age:0,willStop:true}},
  update(g,dt,s){
@@ -1255,16 +1295,7 @@ registerMechanic('passer',{
   if(s.age>12&&(fx>1.5||fx<-0.5)||s.age>120){s.state='wait';s.t=0;s.next=14+Math.random()*14;s.wx=-9999}
  },
  contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk'||!GIANT.complete||!GIANT.naturalWidth)return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;
-  // modello 3D renderizzato (atlante giant.png), visto lontano nella nebbia
-  const K=70.4/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=200*K,dh=360*K,top=gy-347*K;
-  c.save();c.translate(s.wx,0);c.scale(s.dir,1);
-  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=0.8*Math.min(1,w*1.4);c.drawImage(GIANT,k*200,0,200,360,-dw/2,top,dw,dh)}
-  c.restore();
-  if(s.turn>0.3){let best=fr[0];for(const f of fr)if(f[1]>best[1])best=f;const eyes=GEYES[best[0]];
-   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.9;
-   for(const e of eyes){const px=s.wx+s.dir*(e[0]-100)*K,py=gy+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,8);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-8,py-8,16,16)}c.restore()}
- }
+ drawBack(c,g,s){if(s.state!=='walk')return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;drawPasser(c,s.wx,12*T-2,s.dir,g.time,s.turn,0.9,s.stoop,s.ph)}
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
@@ -1607,21 +1638,20 @@ registerMechanic('tree',{
    Una leva nell'ultima zona d'ombra fa cadere la palpebra di pietra: l'occhio viene schiacciato e il muro si apre. */
 registerMechanic('boss',{
  init(g,d){const o=d[0];return{xe:o.x*T,gy:(o.y||12)*T,arena:o.arena*T,lever:o.lever,wall:o.wall,
-  ph:'sleep',t:0,sleepFor:3.4,open:0,light:0,lit:0,red:0,seen:false,seenT:0,aim:Math.PI,intro:0,introT:0,flash:0,
+  ph:'sleep',t:0,sleepFor:3.4,open:0,light:0,red:0,seen:false,seenT:0,aim:Math.PI,intro:0,introT:0,flash:0,
   state:'live',lid:0,lidT:0,crush:0,hit:false,deadT:0,pdead:false,pulse:0}},
  pockets(g,s){return g.boxes.filter(b=>b.fixed&&b.x>=s.arena&&b.x<s.xe)},
  safe(g,s){const P=g.P,px=P.x+P.w/2;if(P.y+P.h<s.gy-10)return false;
   for(const b of MECH.boss.pockets(g,s))if(px>=b.x-3.5*T&&px<=b.x+2)return true;return false},
  eye(s){return{x:s.xe+36,y:s.gy-60}},
- focus(s){return(s.intro===1&&s.introT<3)||s.state==='lid'||(s.state==='dead'&&s.deadT<1.8)},
+ focus(s){return s.intro===1||s.state==='lid'||(s.state==='dead'&&s.deadT<1.8)},
  update(g,dt,s){
   const P=g.P,E=MECH.boss.eye(s);
   s.flash=Math.max(0,s.flash-dt*1.4);s.pulse+=dt;
-  s.lit=s.intro===1?sstep(0,0.7,s.introT)*(1-sstep(2.8,3.5,s.introT)):s.state==='lid'?1:s.state==='dead'?Math.max(0,1-s.deadT/2.2):0;
   if(g.state==='collapse')s.pdead=true;
   if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=2.6;s.open=0;s.light=0;s.red=0;s.seen=false}}
   if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
-   if(lv&&lv.on){g.lock=false;s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
+   if(lv&&lv.on){s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
   if(s.state==='lid'){
    const q=s.lidT+=dt;
    if(q<0.7){s.open=Math.min(1,s.open+dt*3);s.red=Math.min(1,s.red+dt*2.5);if(Math.random()<dt*10)g.jolt=Math.max(g.jolt||0,2.5)}
@@ -1639,13 +1669,13 @@ registerMechanic('boss',{
    return}
   if(s.state==='dead'){s.deadT+=dt;return}
   // fuori dalla sala tutto si ferma
-  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
+  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1)s.intro=2;return}
   if(g.state!=='play')return;
-  // ultimo checkpoint prima della sala: il bambino si ferma, la camera mostra l'occhio per un paio di secondi, poi si torna a giocare
-  if(s.intro===0){const cp=g.cps[g.cpIdx];if(!cp||cp.x*T<s.arena+3*T||P.x<cp.x*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
-  if(s.intro===1){s.introT+=dt;g.lock=true;const q=s.introT;
-   s.open=q<0.9?sstep(0,0.9,q)*0.85:q<2.7?0.85:Math.max(0,0.85-(q-2.7)*1.5);
-   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4;g.lock=false}
+  // prima volta che entri: l'occhio si apre un attimo, lo vedi (non e' ancora pericoloso)
+  if(s.intro===0){s.intro=1;s.introT=0;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
+  if(s.intro===1){s.introT+=dt;const q=s.introT;
+   s.open=q<0.8?sstep(0,0.8,q)*0.8:q<1.8?0.8:Math.max(0,0.8-(q-1.8)*1.6);
+   if(q>2.4){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4}
    s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*4));return}
   s.t+=dt;s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*5));
   if(s.ph==='sleep'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);
@@ -1662,18 +1692,12 @@ registerMechanic('boss',{
  },
  contrib(g,s){return{rate:0,expo:0}},
  glow(ctx,g,s){
-  if(s.state==='dead'&&s.lit<=0.01)return;const E=MECH.boss.eye(s);if(E.x<g.camX-340||E.x>g.camX+W/sc+340)return;
+  if(s.state==='dead')return;const E=MECH.boss.eye(s);if(E.x<g.camX-200||E.x>g.camX+W/sc+200)return;
   const a=s.state==='lid'?0.5*Math.max(0,1-s.lidT/3.6):0.5*s.light+0.25*s.open,r=s.red;if(a<=0.01)return;
   ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(E.x,E.y,10,E.x,E.y,170);
   const c=r>0.05||s.state==='lid'?'255,70,45':'255,225,190';gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=gr;ctx.fillRect(E.x-170,E.y-170,340,340);ctx.restore()
  },
- drawPost(ctx,g,s){MECH.boss.glow(ctx,g,s);if(s.lit<=0.05)MECH.boss.body(ctx,g,s)},
- // quando la camera inquadra l'occhio viene disegnato sopra al buio, illuminato
- drawTop(ctx,g,s){if(s.lit>0.05){const E=MECH.boss.eye(s);if(E.x>g.camX-340&&E.x<g.camX+W/sc+340){MECH.boss.body(ctx,g,s);MECH.boss.litglow(ctx,g,s,E)}}},
- litglow(ctx,g,s,E){
-  if(s.lit>0.01){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(E.x,E.y,16,E.x,E.y,340),c0=s.state==='lid'||s.red>0.05?'255,150,110':'255,236,210';
-   lg.addColorStop(0,`rgba(${c0},${0.5*s.lit})`);lg.addColorStop(0.35,`rgba(${c0},${0.22*s.lit})`);lg.addColorStop(1,`rgba(${c0},0)`);ctx.fillStyle=lg;ctx.fillRect(E.x-340,E.y-340,680,680);ctx.restore()}
- },
+ drawPost(ctx,g,s){MECH.boss.glow(ctx,g,s);MECH.boss.body(ctx,g,s)},
  body(ctx,g,s){
   const E=MECH.boss.eye(s),ex=E.x,ey=E.y,t=g.time,R=44,vw=W/sc,vh=H/sc,live=s.state==='live',inArena=g.P.x>=s.arena&&g.P.x<=s.xe;
   // 1) la luce che inonda la sala, con le zone d'ombra dietro le casse
@@ -1698,7 +1722,7 @@ registerMechanic('boss',{
   if(s.state!=='dead'&&ex>g.camX-160&&ex<g.camX+vw+160){
    ctx.save();ctx.translate(ex,ey);
    const br=Math.sin(s.pulse*1.3)*1.5;
-   {const ha=(0.3+0.45*s.open+0.3*s.red)+0.5*s.lit,hg=ctx.createRadialGradient(0,0,R*0.6,0,0,190);hg.addColorStop(0,`rgba(${s.red>0.05||s.state==='lid'?'170,60,48':'120,95,85'},${ha})`);hg.addColorStop(1,'rgba(120,80,70,0)');ctx.fillStyle=hg;ctx.fillRect(-190,-190,380,380)}
+   {const ha=(0.3+0.45*s.open+0.3*s.red)*(s.state==='lid'?1:1),hg=ctx.createRadialGradient(0,0,R*0.6,0,0,190);hg.addColorStop(0,`rgba(${s.red>0.05||s.state==='lid'?'170,60,48':'120,95,85'},${ha})`);hg.addColorStop(1,'rgba(120,80,70,0)');ctx.fillStyle=hg;ctx.fillRect(-190,-190,380,380)}
    // massa scura con tentacoli sulla parete
    ctx.fillStyle='#040505';ctx.beginPath();ctx.ellipse(0,0,R+22+br,R+26+br,0,0,6.2832);ctx.fill();
    ctx.strokeStyle='#040505';ctx.lineCap='round';
@@ -2262,10 +2286,10 @@ extendChapter(2,392,{},(o,L)=>{
  L.clear(272,12,12,3);o.lifts.push({id:'LB3',x:272,y:12,tx:282,w:2,speed:45,loop:true});o.keys.push({x:277,y:11.6,g:'B'});
  o.mech.eyes.push(ce(278,0.6,0.7,1));
  gateKeys(o,L,298,'B');o.lamps.push({x:226,y:12},{x:270,y:12},{x:318,y:12},{x:384,y:12});
- // la sala dell'occhio: quattro casse inchiodate per nascondersi, la leva dietro l'ultima (a 9 tile dall'occhio). In fondo il muro con l'occhio.
- o.cps.push({x:316,y:12},{x:322,y:12},{x:339,y:12},{x:351,y:12},{x:364,y:12});
- o.boxes.push({x:324,y:11,fix:true},{x:341,y:11,fix:true},{x:353,y:11,fix:true},{x:366,y:11,fix:true});
- o.levers.push({id:'lBoss',x:363,y:12});
+ // la sala dell'occhio: tre casse inchiodate per nascondersi, una leva dietro l'ultima. In fondo il muro con l'occhio.
+ o.cps.push({x:316,y:12},{x:322,y:12},{x:339,y:12},{x:351,y:12});
+ o.boxes.push({x:324,y:11,fix:true},{x:341,y:11,fix:true},{x:354,y:11,fix:true});
+ o.levers.push({id:'lBoss',x:351,y:12});
  L.solid(372,3,4,9);
  o.mech.boss=[{x:372,y:12,arena:312,lever:'lBoss',wall:4}];
  o.hints.push({x:314,t:'non farti vedere.',late:1});
@@ -3396,7 +3420,6 @@ function render(){
  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
  if(k>0.55){ctx.fillStyle=`rgba(120,20,16,${(k-0.55)*0.22*g.pulse})`;ctx.fillRect(0,0,W,H)}
  if(g.endGlow>0){ctx.save();ctx.globalCompositeOperation='screen';ctx.fillStyle=`rgba(255,176,104,${0.2*g.endGlow})`;ctx.fillRect(0,0,W,H);ctx.restore()}
- ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);for(const m of g.mech)if(m.impl.drawTop)m.impl.drawTop(ctx,g,m.s);ctx.setTransform(1,0,0,1,0,0);
  // barra tensione, sottile
  if(g.state!=='ending'){const bw=110*dpr,bx=(W-bw)/2,by=20*dpr;ctx.fillStyle='rgba(255,255,255,0.08)';ctx.fillRect(bx,by,bw,2.5*dpr);
  ctx.fillStyle=k>0.6?`rgba(194,87,74,${0.5+0.4*g.pulse})`:`rgba(232,201,143,${0.3+0.3*g.pulse})`;ctx.fillRect(bx,by,bw*k,2.5*dpr);}
@@ -3508,8 +3531,12 @@ $('bHome').onclick=showSplash;
 function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
  // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
  // su schermi stretti (telefono) sta al centro, su schermi larghi un po' a sinistra
- {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.72;else if(P.x>s.arena&&s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
+ {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.72;else if(P.x>s.arena&&s.state!=='dead'){const f=zoomK<0.95?0.3:lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
 function camera(dt,snap){
+ // telefono in verticale: nella sala del boss si allontana la visuale per vedere ombre, luce e occhio
+ {const bm=G.mech.find(q=>q.name==='boss');let zt=1;
+  if(bm&&W/baseSc<420&&G.P.x>bm.s.arena-6*T&&!(bm.s.state==='dead'&&bm.s.deadT>3))zt=0.6;
+  const nz=snap?zt:zoomK+(zt-zoomK)*(1-Math.exp(-3*dt));if(Math.abs(nz-zoomK)>1e-4){zoomK=nz;sc=baseSc*zoomK;bgGrad=null}}
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
  g.camY=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
