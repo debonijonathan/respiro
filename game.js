@@ -111,6 +111,7 @@ Object.assign(TR.en,{'qualcosa rotola verso di te. sali in alto!':'something is 
 Object.assign(TR.fr,{'qualcosa rotola verso di te. sali in alto!':'quelque chose roule vers toi. monte !',"quell'albero pende sul vuoto. spingilo.":'cet arbre penche au-dessus du vide. pousse-le.','un albero per ogni baratro.':'un arbre pour chaque gouffre.'});
 Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt auf dich zu. klettere hoch!',"quell'albero pende sul vuoto. spingilo.":'dieser Baum hängt über dem Abgrund. schieb ihn.','un albero per ogni baratro.':'ein Baum für jeden Abgrund.'});
 Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
+Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
 Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
@@ -1364,6 +1365,40 @@ registerMechanic('swarm',{
  }
 });
 
+/* ===== Meccanica: corrente d'aria =====
+   Colonne di vento visibili con palloncini: sollevano il bambino finché non esce dalla cima. Il controllo orizzontale resta. */
+registerMechanic('wind',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{z:(Array.isArray(d)?d:[d]).map(o=>({x:o.x*T,w:(o.w||5)*T,top:o.top*T,bot:(o.bot||12)*T,ph:hash(o.x)*6,on:0}))}},
+ update(g,dt,s){
+  const P=g.P;if(g.state!=='play')return;
+  const pc=P.x+6,py=P.y+12;
+  for(const z of s.z){
+   const inx=pc>z.x&&pc<z.x+z.w&&P.y<z.bot&&P.y>z.top-40;
+   z.on+=((inx?1:0)-z.on)*Math.min(1,dt*6);
+   if(!inx)continue;
+   const k=clamp((P.y-(z.top-40))/50,0,1);   // si spegne vicino alla cima
+   const tv=-125*k;
+   if(P.vy>tv)P.vy=tv-25*k;
+   P.on=false;
+  }
+ },
+ drawBack(ctx,g,s){
+  const t=g.time;
+  for(const z of s.z){
+   const h=z.bot-z.top;
+   const gr=ctx.createLinearGradient(0,z.bot,0,z.top);gr.addColorStop(0,'rgba(210,235,255,0.0)');gr.addColorStop(0.3,`rgba(210,235,255,${0.10+0.08*z.on})`);gr.addColorStop(1,'rgba(210,235,255,0)');
+   ctx.fillStyle=gr;ctx.fillRect(z.x,z.top,z.w,h);
+   ctx.lineWidth=1;
+   for(let i=0;i<7;i++){const f=(t*0.35+i*0.143+z.ph)%1,x=z.x+z.w*(0.1+0.8*((i*0.37+z.ph)%1))+Math.sin(t*1.5+i)*4,y=z.bot-f*h;
+    ctx.strokeStyle=`rgba(110,125,150,${0.32*Math.sin(f*3.14)})`;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y-9,x,y-18);ctx.stroke()}
+   for(let i=0;i<3;i++){const f=(t*0.12+i/3+z.ph)%1,x=z.x+z.w*(0.2+0.3*i)+Math.sin(t*0.9+i*2)*6,y=z.bot-20-f*(h-30);
+    ctx.strokeStyle=`rgba(200,210,225,${0.5*Math.sin(f*3.14)})`;ctx.beginPath();ctx.moveTo(x,y+8);ctx.quadraticCurveTo(x+2,y+14,x-1,y+22);ctx.stroke();
+    ctx.fillStyle=['#c9aab4','#a9bccb','#d3c8a0'][i];ctx.globalAlpha=0.85*Math.sin(f*3.14);ctx.beginPath();ctx.ellipse(x,y,5.5,7,0,0,6.2832);ctx.fill();ctx.globalAlpha=1}
+  }
+ }
+});
+
 /* ===== Meccanica: paura (evitamento) =====
    Masse che bloccano il passaggio. Se resti vicino e fermo si restringono (respirare le scioglie più in fretta).
    Se scappi voltando loro le spalle, ricrescono: tranne dove una cassa occupa il loro posto. */
@@ -2422,8 +2457,8 @@ extendChapter(8,300,{noCeil:true},(o,L)=>{
  L.solid(234,7,3,5);L.solid(237,10,1,2);o.lifts.push({id:'LL2',x:232,y:12,ty:7,w:2,speed:40,loop:true});o.mech.lantern.push({x:235,y:7,key:'L'});o.mech.noise.push(nz(236,7,5,.3,0,.4));
  o.mech.fear=[{x:248,y:12}];o.mech.lantern.push({x:252,y:12,key:'L'});
  gateKeys(o,L,264,'L');
- L.solid(272,10,3,2);L.solid(276,8,3,4);L.solid(280,6,14,6);o.exit={x:290,y:6};
- o.hints.push({x:213,t:"tre luci aprono l'ultima porta."});
+ L.solid(280,6,14,6);o.mech.wind={x:271,w:9,top:6,bot:12};o.cps.push({x:268,y:12});o.exit={x:290,y:6};
+ o.hints.push({x:213,t:"tre luci aprono l'ultima porta."},{x:267,t:'i palloncini salgono. lasciati portare, poi vai a destra.',late:1});
 });
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
 function fxAdd(type,x,y,vx,vy,life,size){G.fx.push({type,x,y,vx,vy,life,max:life,size,r:Math.random()*6.28,vr:(Math.random()-.5)*8})}
