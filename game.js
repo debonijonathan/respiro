@@ -1232,7 +1232,7 @@ registerMechanic('crumble',{
 /* ===== Meccanica: passante (capitolo III) =====
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[126.2,35.8],[120.7,35.8]],[[123.2,35.8],[112.6,35.8]],[[116.7,35.8],[103.0,35.8]],[[107.5,35.8],[92.5,35.8]],[[107.5,35.1],[92.5,35.1]],[[107.5,46.7],[92.5,46.7]]];
+const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[161.1,64.1],[153.9,64.1]],[[157.8,64.1],[144.2,64.1]],[[150.5,64.1],[132.7,64.1]],[[139.6,64.1],[120.4,64.1]],[[139.6,61.4],[120.4,61.4]],[[139.6,66.6],[120.4,66.6]]];
 // frame dell'atlante: 0-7 passo (profilo), 8-12 rotazione verso di te, 13-14 si china guardandoti
 function giantFrames(turn,stoop,ph){
  if(turn<0.02&&stoop<0.02)return[[Math.floor(((ph/2)%1+1)%1*8)%8,1]];
@@ -1256,14 +1256,16 @@ registerMechanic('passer',{
  },
  contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
  drawBack(c,g,s){if(s.state!=='walk'||!GIANT.complete||!GIANT.naturalWidth)return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;
-  // modello 3D renderizzato (atlante giant.png), visto lontano nella nebbia
-  const K=70.4/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=200*K,dh=360*K,top=gy-347*K;
-  c.save();c.translate(s.wx,0);c.scale(s.dir,1);
-  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=0.8*Math.min(1,w*1.4);c.drawImage(GIANT,k*200,0,200,360,-dw/2,top,dw,dh)}
+  // creatura (atlante giant.png, modello 3D renderizzato), vista lontano nella nebbia: sfocata e appena intuita
+  const K=70/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=260*K,dh=360*K,sp=Math.sin(s.ph*Math.PI)*(1-s.turn),bob=Math.abs(sp)*2.4,sway=sp*0.014;
+  c.save();c.translate(s.wx,gy-bob);c.rotate(sway*s.dir);c.scale(s.dir,1);
+  if('filter' in c)c.filter='blur(2.2px)';
+  const A=0.36;
+  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=A*Math.min(1,w*1.4);c.drawImage(GIANT,k*260,0,260,360,-dw/2,-347*K,dw,dh)}
   c.restore();
   if(s.turn>0.3){let best=fr[0];for(const f of fr)if(f[1]>best[1])best=f;const eyes=GEYES[best[0]];
-   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.9;
-   for(const e of eyes){const px=s.wx+s.dir*(e[0]-100)*K,py=gy+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,8);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-8,py-8,16,16)}c.restore()}
+   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.8;
+   for(const e of eyes){const px=s.wx+s.dir*(e[0]-130)*K,py=gy-bob+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,7);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-7,py-7,14,14)}c.restore()}
  }
 });
 

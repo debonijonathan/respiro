@@ -1,6 +1,6 @@
 import numpy as np, json, sys, math
 from PIL import Image
-FW,FH=200,360
+FW,FH=260,360
 YMIN,YMAX=-0.1,2.7
 PPU=FH/(YMAX-YMIN)
 def smin(a,b,k):
@@ -19,54 +19,49 @@ def rotz(p,c,ang):
     ca,sa=math.cos(ang),math.sin(ang);q=p-c
     x=q[:,0]*ca+q[:,1]*sa; y=-q[:,0]*sa+q[:,1]*ca
     return np.stack([x,y,q[:,2]],1)+c
-HIP=np.array([0,1.15,0],np.float32)
+HIP=np.array([0,1.0,0],np.float32)
+TH0=0.38
 def sdf(P,yaw,phase,amp,stoop):
     cy,sy=math.cos(yaw),math.sin(yaw)
     p=np.stack([P[:,0]*cy+P[:,2]*sy,P[:,1],-P[:,0]*sy+P[:,2]*cy],1)
     body=np.full(len(p),9.0,np.float32);skin=body.copy()
-    # gambe
+    # gambe corte e tozze, passo strascicato
     for k,side in enumerate([1,-1]):
-        ph=phase+k*math.pi;a=amp*0.45*math.sin(ph);bend=amp*0.8*max(0,math.cos(ph))
-        hip=HIP+np.array([0,0,0.1*side],np.float32)
-        knee=hip+0.56*np.array([math.sin(a),-math.cos(a),0],np.float32);b=a-bend
-        ank=knee+0.55*np.array([math.sin(b),-math.cos(b),0],np.float32)
-        body=np.minimum(body,capsule(p,hip,knee,0.115,0.08));body=np.minimum(body,capsule(p,knee,ank,0.078,0.056))
-        body=np.minimum(body,capsule(p,ank+[-0.03,0.0,0],ank+[0.2,-0.035,0],0.048,0.042))
-    th=0.05+stoop*0.55
+        ph=phase+k*math.pi;a=amp*0.3*math.sin(ph);bend=amp*0.55*max(0,math.cos(ph))
+        hip=HIP+np.array([0,0,0.16*side],np.float32)
+        knee=hip+0.5*np.array([math.sin(a),-math.cos(a),0],np.float32);b=a-bend
+        ank=knee+0.48*np.array([math.sin(b),-math.cos(b),0],np.float32)
+        body=np.minimum(body,capsule(p,hip,knee,0.15,0.1));body=np.minimum(body,capsule(p,knee,ank,0.095,0.07))
+        body=np.minimum(body,capsule(p,ank+[-0.04,0.0,0],ank+[0.24,-0.04,0],0.075,0.065))
+    th=TH0+stoop*0.45
     u=rotz(p,HIP,th)
-    ang=np.arctan2(u[:,2],u[:,0]*1.15)
-    q=u.copy();q[:,0]*=1.15
-    r0=0.31+0.02*np.sin(11*ang);
-    coat=np.minimum(capsule(q,(0,0.5,0),(0,1.2,0),0.31,0.23),capsule(q,(0,1.2,0),(0,1.88,0),0.23,0.2))
-    coat=np.maximum(coat,0.52-u[:,1])
-    coat+=0.018*np.sin(9*ang+u[:,1]*4)+0.012*np.sin(23*ang-u[:,1]*9)+0.025*np.sin(7*ang)*np.clip((1.1-u[:,1])*2,0,1)
-    hump=ell(u,(-0.08,1.86,0),(0.15,0.17,0.2));sh=ell(u,(0,1.9,0),(0.13,0.1,0.31))
-    c2=smin(coat,hump,0.1);c2=smin(c2,sh,0.08)
+    ang=np.arctan2(u[:,2],u[:,0])
+    q=u
+    coat=np.minimum(capsule(q,(0,0.42,0),(0,1.1,0),0.4,0.34),capsule(q,(0,1.1,0),(0,1.75,0),0.34,0.3))
+    coat=np.maximum(coat,0.4-u[:,1])
+    coat+=0.022*np.sin(9*ang+u[:,1]*4)+0.014*np.sin(21*ang-u[:,1]*8)+0.03*np.sin(6*ang)*np.clip((1.0-u[:,1])*2,0,1)
+    hump=ell(u,(-0.14,1.72,0),(0.3,0.28,0.36));sh=ell(u,(0.0,1.72,0),(0.2,0.14,0.44))
+    c2=smin(coat,hump,0.15);c2=smin(c2,sh,0.1)
     body=np.minimum(body,c2)
-    # braccia
+    # braccia lunghissime che arrivano a terra
     for k,side in enumerate([1,-1]):
-        s=-amp*0.45*math.sin(phase+k*math.pi)*(-1)  # opposto alla gamba dello stesso lato
-        s=amp*0.55*math.sin(phase+k*math.pi+math.pi)
-        sh0=np.array([0,1.9,0.29*side],np.float32)
-        el=sh0+0.52*np.array([math.sin(s),-math.cos(s),0.0],np.float32)+[0,0,0.05*side]
-        s2=s*1.3+0.14
-        hd=el+0.56*np.array([math.sin(s2),-math.cos(s2),0],np.float32)+[0,0,0.01*side]
-        body=np.minimum(body,capsule(u,sh0,el,0.065,0.05));body=np.minimum(body,capsule(u,el,hd,0.05,0.036))
-        skin=np.minimum(skin,ell(u,hd+[0,-0.06,0],(0.03,0.08,0.045)))
-        for j in range(4):
-            zz=(j-1.5)*0.022;fa=s2*0.5+0.04*(j-1.5)
-            skin=np.minimum(skin,capsule(u,hd+[0,-0.1,zz],hd+[math.sin(fa)*0.04,-0.32+0.01*(j%2),zz*1.3],0.011,0.008))
-    # collo e testa
-    skin=np.minimum(skin,capsule(u,(0.02,1.96,0),(0.14,2.22,0),0.056,0.048))
-    head=ell(u,(0.18,2.4,0),(0.145,0.25,0.118))
-    jaw=ell(u,(0.2,2.2,0),(0.1,0.1,0.074));head=smin(head,jaw,0.06)
-    nose=ell(u,(0.32,2.36,0),(0.055,0.075,0.022));head=smin(head,nose,0.03)
-    brow=ell(u,(0.27,2.45,0),(0.05,0.028,0.1));head=smin(head,brow,0.03)
-    cheek=ell(u,(0.27,2.27,0),(0.04,0.06,0.075));head=np.maximum(head,-cheek*0.0-1)  # noop
-    for z in(-0.058,0.058):head=np.maximum(head,-ell(u,(0.26,2.41,z),(0.06,0.055,0.05)))
-    head=np.maximum(head,-ell(u,(0.29,2.22,0),(0.03,0.008,0.075)))
-    for z in(-0.105,0.105):head=np.maximum(head,-ell(u,(0.23,2.26,z),(0.06,0.07,0.04)))
-    for z in(-0.07,0.07):head=np.maximum(head,-ell(u,(0.29,2.29,z),(0.04,0.05,0.03))*0.6+0.0*head) if False else head
+        s_=amp*0.28*math.sin(phase+k*math.pi+math.pi)
+        sh0=np.array([0.02,1.72,0.45*side],np.float32)
+        el=sh0+0.8*np.array([math.sin(s_),-math.cos(s_),0.0],np.float32)+[0.03,0,0.07*side]
+        s2=s_*1.2+0.05
+        hd=el+0.88*np.array([math.sin(s2),-math.cos(s2),0],np.float32)+[0.02,0,0.02*side]
+        body=np.minimum(body,capsule(u,sh0,el,0.1,0.07));body=np.minimum(body,capsule(u,el,hd,0.07,0.05))
+        skin=np.minimum(skin,ell(u,hd+[0.02,-0.08,0],(0.06,0.13,0.07)))
+        for j in range(5):
+            zz=(j-2)*0.03;fa=0.12+0.05*(j-2)
+            skin=np.minimum(skin,capsule(u,hd+[0,-0.14,zz],hd+[math.sin(fa)*0.12,-0.46+0.02*(j%2),zz*1.4],0.016,0.009))
+    # testa piccola e bassa, coperta da un sacco, collo assente
+    skin=np.minimum(skin,capsule(u,(0.1,1.82,0),(0.4,1.95,0),0.11,0.1))
+    head=ell(u,(0.5,2.0,0),(0.19,0.25,0.16))
+    head+=0.005*np.sin(5*np.arctan2(u[:,2],u[:,1]-2.0)+u[:,0]*6)
+    tie=ell(u,(0.36,1.9,0),(0.1,0.035,0.13));head=smin(head,tie,0.02)
+    for z in(-0.075,0.075):head=np.maximum(head,-ell(u,(0.64,2.03,z),(0.06,0.06,0.045)))
+    head=np.maximum(head,-ell(u,(0.66,1.9,0),(0.05,0.01,0.06)))
     skin=np.minimum(skin,head)
     return body,skin
 def render(yaw,phase,amp,stoop,Dz=7.0):
@@ -102,17 +97,16 @@ def render(yaw,phase,amp,stoop,Dz=7.0):
         hh=0.05*k;ao-=np.clip(hh-f(P+n*hh),0,1)*(0.5/k)
     ao=np.clip(ao,0.1,1)
     v=-d[idx];rim=np.clip(1-np.einsum('ij,ij->i',n,v),0,1)**3
-    alb=np.where(skinm,0.5,0.17)
+    alb=np.where(skinm,0.42,0.14)
     sky=np.clip(0.5+0.5*n[:,1],0,1)
     lum=alb*(0.18+0.55*dif+0.25*sky)*ao+rim*np.where(skinm,0.25,0.22)*ao
     L[idx]=np.clip(lum,0,1)
     # occhi (centri nel frame), per le luci rosse
     return L.reshape(FH,FW),alpha.reshape(FH,FW)
 def eyepos(yaw,stoop):
-    th=0.05+stoop*0.55;res=[]
-    for z in(-0.058,0.058):
-        x,y=0.26-0,2.41  # modello
-        # inverso della rotazione locale: da locale a modello
+    th=TH0+stoop*0.45;res=[]
+    for z in(-0.075,0.075):
+        x,y=0.66,2.03
         c=HIP;qx,qy=x-c[0],y-c[1];ca,sa=math.cos(th),math.sin(th)
         mx=qx*ca-qy*sa+c[0];my=qx*sa+qy*ca+c[1]
         xw=mx*math.cos(yaw)-z*math.sin(yaw);zw=mx*math.sin(yaw)+z*math.cos(yaw)
@@ -129,5 +123,5 @@ if __name__=='__main__':
         if only is not None and k!=only:eyes.append(None);continue
         L,A=render(yaw,ph,amp,st);atlas[:,k*FW:(k+1)*FW,0]=(L*255).astype(np.uint8);atlas[:,k*FW:(k+1)*FW,1]=(A*255).astype(np.uint8)
         eyes.append(eyepos(yaw,st));print('frame',k,flush=True)
-    Image.fromarray(atlas,'LA').save('/tmp/gen/giant.png',optimize=True)
-    json.dump(eyes,open('/tmp/gen/eyes.json','w'))
+    Image.fromarray(atlas,'LA').save('/tmp/gen/giant2.png',optimize=True)
+    json.dump(eyes,open('/tmp/gen/eyes2.json','w'))
