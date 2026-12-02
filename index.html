@@ -323,7 +323,7 @@ const Snd={
   this.tg.gain.setTargetAtTime(0.0015+0.012*sstep(0.35,1,k),t,0.2);
   this.hg.gain.setTargetAtTime(0.004+g.noiseLvl*0.5,t,0.05);
   this.hum.frequency.setTargetAtTime(98+g.noiseLvl*30+k*8,t,0.1);
-  this.dg.gain.setTargetAtTime(0.1+0.1*k,t,0.3);
+  this.dg.gain.setTargetAtTime(0.008+0.075*k*k,t,0.3);
   this.dlp.frequency.setTargetAtTime(100+170*k,t,0.3);
   this.bp.frequency.setTargetAtTime(g.guided?420:650+400*k,t,0.2);
   this.bg.gain.setTargetAtTime(g.breathAmp,t,0.05);
@@ -371,16 +371,35 @@ const Snd={
  beat(k){const v=0.35+0.4*k;this.tone(64,34,v,0.22);setTimeout(()=>this.tone(54,30,v*0.7,0.2),150-60*k)},
  boom(v){if(!this.ctx)return;this.env(this.bb,0,'lowpass',200,0.7*v,0.8,0,0.35);this.tone(52,28,0.5*v,0.7,'sine',0.3)},
  // passi: cambiano con la superficie e variano un poco a ogni passo
- step(){const s=this.surf(),r=0.85+Math.random()*0.3,v=0.8+Math.random()*0.4,tn=(...a)=>{if(!this.lite)this.tone(...a)};
+ step(){if(this.inW>0.05){this.wade();return}const s=this.surf(),r=0.85+Math.random()*0.3,v=0.8+Math.random()*0.4,tn=(...a)=>{if(!this.lite)this.tone(...a)};
   if(s==='wood'){tn(150*r,85*r,0.045*v,0.09,'sine',0.18);this.env(this.wb,0,'bandpass',520*r,0.03*v,0.06,1.2,0.18)}
   else if(s==='metal'){this.env(this.wb,0,'bandpass',1700*r,0.03*v,0.09,4,0.3);tn(620*r,600*r,0.008*v,0.25,'sine',0.4)}
-  else if(s==='wet'){this.env(this.wb,0,'bandpass',420*r,0.045*v,0.14,0.6,0.25)}
+  else if(s==='wet'){this.splash(0.55*v,r)}
   else if(s==='grass'){this.env(this.wb,0,'bandpass',2800*r,0.02*v,0.11,0.5,0.1);tn(90*r,60*r,0.02*v,0.07,'sine',0.1)}
   else{this.env(this.wb,0,'bandpass',900*r,0.035*v,0.055,1.2,0.22);tn(110*r,70*r,0.03*v,0.06,'sine',0.2)}},
  jump(){this.env(this.wb,0,'bandpass',380+Math.random()*120,0.04,0.1,1)},
- land(){const s=this.surf(),r=0.9+Math.random()*0.2;if(!this.lite)this.tone(75*r,42,0.16,0.18,'sine',0.25);
+ // acqua: sciacquio (rumore che sale di tono) + gocce che sciolgono. v = intensità, r = variazione
+ splash(v,r){r=r||1;this.env(this.wb,0,'bandpass',500*r,0.05*v,0.16,0.9,0.3,1300*r);this.env(this.wb,0,'highpass',3000,0.014*v,0.07,0,0.25);
+  if(!this.lite){const n=1+(Math.random()*2|0);for(let i=0;i<n;i++)setTimeout(()=>{const f=700+Math.random()*900;this.tone(f,f*1.7,0.016*v,0.07,'sine',0.5)},30+Math.random()*110)}},
+ // camminare nell'acqua: sciabordio basso e lento
+ wade(){const r=0.85+Math.random()*0.3,d=Math.min(1,this.inW*1.4);this.env(this.wb,0,'bandpass',330*r,0.05+0.04*d,0.22+0.1*d,0.7,0.35,700*r);this.env(this.bb,0,'lowpass',260,0.05*d,0.2,0,0.3);
+  if(Math.random()<0.5&&!this.lite){const f=500+Math.random()*500;this.tone(f,f*1.8,0.012,0.08,'sine',0.5)}},
+ // bracciata: uno sciacquio più ampio con una piccola onda in uscita
+ swim(){const r=0.9+Math.random()*0.2;this.env(this.wb,0,'bandpass',420*r,0.075,0.34,0.7,0.4,1100*r);this.env(this.bb,0,'lowpass',300,0.08,0.3,0,0.3);this.env(this.wb,0,'highpass',2800,0.015,0.12,0,0.3);
+  if(!this.lite)for(let i=0;i<2;i++)setTimeout(()=>{const f=600+Math.random()*800;this.tone(f,f*1.8,0.014,0.07,'sine',0.5)},80+i*90+Math.random()*60)},
+ // tuffo o uscita dall'acqua
+ plunge(v){v=v||1;this.env(this.wb,0,'bandpass',700,0.14*v,0.4,0.6,0.4,250);this.env(this.bb,0,'lowpass',240,0.2*v,0.35,0,0.35);this.env(this.wb,0,'highpass',2500,0.03*v,0.2,0,0.3)},
+ // blocco che cede: schiocco secco del legno/pietra che si spezza, poi frammenti che cadono
+ snap(){const r=0.9+Math.random()*0.2;
+  this.env(this.wb,0,'bandpass',2600*r,0.16,0.035,2.5,0.25);this.tone(1100*r,300,0.06,0.04,'square',0.15);
+  setTimeout(()=>{this.env(this.wb,0,'bandpass',1900*r,0.13,0.03,3,0.25);this.tone(780*r,240,0.04,0.035,'square',0.15)},70+Math.random()*50);
+  setTimeout(()=>{this.env(this.wb,0,'bandpass',3200*r,0.08,0.02,3,0.2)},170+Math.random()*60)},
+ // pezzi che cadono e rotolano dopo il crollo del blocco
+ debris(){for(let i=0;i<5;i++)setTimeout(()=>{this.env(this.wb,0,'bandpass',900+Math.random()*1800,0.03+Math.random()*0.03,0.035,3,0.2)},i*(35+Math.random()*45));
+  this.env(this.bb,0,'lowpass',280,0.12,0.25,0,0.3)},
+ land(){if(this.inW>0.05){this.plunge(0.7);return}const s=this.surf(),r=0.9+Math.random()*0.2;if(!this.lite)this.tone(75*r,42,0.16,0.18,'sine',0.25);
   if(s==='metal')this.env(this.wb,0,'bandpass',1500,0.06,0.18,3,0.4);
-  else if(s==='wet')this.env(this.wb,0,'bandpass',380,0.1,0.22,0.6,0.3);
+  else if(s==='wet')this.splash(1.4,0.9);
   else if(s==='grass')this.env(this.wb,0,'bandpass',2200,0.04,0.14,0.5,0.1);
   else this.env(this.bb,0,'lowpass',320,0.12,0.14,0,0.2)},
  click(){this.env(this.wb,0,'bandpass',1400,0.05,0.05,2.5,0.3);this.tone(220,130,0.08,0.09,'sine',0.25)},
@@ -436,7 +455,7 @@ const Snd={
  every(key,t,a,b,fn){const n=this.evT[key];if(n==null){this.evT[key]=t+a+Math.random()*(b-a);return}if(t>=n){this.evT[key]=t+a+Math.random()*(b-a);fn()}},
  amb(g,t){
   const id=g.def.id,end=g.state==='ending';
-  if(this.ambCh!==id){this.ambCh=id;this.evT={};const A=AMB[id]||AMB[1];
+  if(this.ambCh!==id){this.ambCh=id;this.evT={};this.inW=0;const A=AMB[id]||AMB[1];
    this.af1.type=A[0][0];this.af1.frequency.setTargetAtTime(A[0][1],t,0.5);this.af1.Q.value=A[0][2];
    this.af2.type=A[1][0];this.af2.frequency.setTargetAtTime(A[1][1],t,0.5);this.af2.Q.value=A[1][2];this.ambV=[A[0][3],A[1][3]];
    this.revOut.gain.setTargetAtTime(this.lite?0:(REV[id]||0.5),t,1.2)}
@@ -447,8 +466,8 @@ const Snd={
   else v1*=0.72+0.28*Math.sin(t*0.23+1)*Math.sin(t*0.11);                  // raffiche lente
   if(id!==7)v2*=0.8+0.2*Math.sin(t*0.09+2);
   const fade=end?Math.max(0,1-g.endT/6):1;
-  this.ag1.gain.setTargetAtTime(v1*fade,t,0.08);this.ag2.gain.setTargetAtTime(v2*fade,t,0.3);
-  if(end){this.dg.gain.setTargetAtTime(0.1*fade,t,0.5);return}
+  const am=id===7?0.55:0.28;this.ag1.gain.setTargetAtTime(v1*fade*am,t,0.08);this.ag2.gain.setTargetAtTime(v2*fade*am,t,0.3);
+  if(end){this.dg.gain.setTargetAtTime(0.01*fade,t,0.5);return}
   if(g.state!=='play')return;
   const S=this;
   // pochi suoni, naturali e lontani; il resto è silenzio
@@ -1226,10 +1245,10 @@ registerMechanic('crumble',{
   if(g.state==='collapse')s.dead=true;
   if(s.dead&&g.state==='play'){s.dead=false;for(const c of s.a){c.t=-1;c.down=false;set(c,1)}}
   if(P.on&&g.state==='play'){const fj=Math.floor((P.y+P.h+1)/T);
-   for(const qx of[P.x+1,P.x+P.w-1]){const fi=Math.floor(qx/T);for(const c of s.a)if(c.i===fi&&c.j===fj&&c.t<0&&!c.down){c.t=0;Snd.crack()}}}
+   for(const qx of[P.x+1,P.x+P.w-1]){const fi=Math.floor(qx/T);for(const c of s.a)if(c.i===fi&&c.j===fj&&c.t<0&&!c.down){c.t=0;Snd.snap()}}}
   for(const c of s.a){
    if(c.t>=0&&!c.down){c.t+=dt;if(Math.random()<dt*20)fxAdd('dust',c.i*T+Math.random()*T,c.j*T+T,(Math.random()-.5)*10,12,0.5,1);
-    if(c.t>=0.5){c.down=true;c.dt=0;set(c,0);for(let k=0;k<12;k++)fxAdd('frag',c.i*T+Math.random()*T,c.j*T+Math.random()*T,(Math.random()-.5)*70,-Math.random()*50,1.3,2+Math.random()*3.5);Snd.land()}}
+    if(c.t>=0.5){c.down=true;c.dt=0;set(c,0);for(let k=0;k<12;k++)fxAdd('frag',c.i*T+Math.random()*T,c.j*T+Math.random()*T,(Math.random()-.5)*70,-Math.random()*50,1.3,2+Math.random()*3.5);Snd.debris()}}
    else if(c.down){c.dt+=dt;if(c.dt>3.5&&!ov(P,{x:c.i*T,y:c.j*T,w:T,h:T})){c.down=false;c.t=-1;set(c,1)}}
   }
  },
@@ -1356,6 +1375,7 @@ registerMechanic('tide',{
   for(const b of g.boxes){const lv=MECH.tide.lvAt(s,b.x+b.w/2);if(lv==null)continue;const c=b.y+b.h*0.6;if(c>lv)b.vy=Math.min(b.vy,(lv-c)*7)}
   const lv=MECH.tide.lvAt(s,P.x+6);
   s.inW=lv==null?0:clamp((P.y+P.h-lv)/P.h,0,1);s.sub=lv!=null&&P.y>lv+1;
+  {const w=s.inW>0.25;if(g.state==='play'&&s.wasW!==undefined&&w!==s.wasW)Snd.plunge(w?1:0.6);s.wasW=w;Snd.inW=s.inW}
   if(g.state!=='play'){return}
   // il mare aperto: qualcosa sotto l'acqua afferra chi ci entra
   {const ap=s.pools.find(p=>p.abyss&&P.x+6>=p.x0&&P.x+6<p.x1);
@@ -1373,7 +1393,7 @@ registerMechanic('tide',{
      for(let k=0;k<5;k++)fxAdd('dust',P.x+6,blv,(Math.random()-.5)*30,-12,0.4,1.2);return}}}
   if(s.inW>0&&P.mode==='normal'){
    const hp=s.pools.find(p=>P.x+6>=p.x0&&P.x+6<p.x1);P.vy-=GRAV*dt*(hp&&hp.heavy?0.55:1.18)*s.inW;P.vy*=1-2.2*dt*s.inW;P.vx*=1-1.8*dt*s.inW;
-   if(P.buf>0&&s.inW>0.3){P.vy=-340;P.buf=0;Snd.jump();for(let k=0;k<4;k++)fxAdd('dust',P.x+6,lv,(Math.random()-.5)*30,-10,0.4,1.2)}
+   if(P.buf>0&&s.inW>0.3){P.vy=-340;P.buf=0;Snd.swim();for(let k=0;k<4;k++)fxAdd('dust',P.x+6,lv,(Math.random()-.5)*30,-10,0.4,1.2)}
   }
   // sott'acqua sotto una cassa: scivola di lato per poter risalire
   if(s.sub)for(const b of g.boxes)if(b.x<P.x+P.w&&b.x+b.w>P.x&&b.y+b.h<=P.y+3&&b.y+b.h>P.y-8){moveX(P,Math.sign(P.x+6-(b.x+b.w/2)||1)*200*dt,false);P.hitX=false}
