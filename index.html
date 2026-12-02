@@ -468,6 +468,7 @@ function newGame(def,b){
  g.cps.forEach((c,i)=>g.lamps.push({x:c.x*T+12,y:c.y*T,cp:true,i}));
  g.exit=b.exit;g.mech=[];g.boatDef=b.boat||null;g.boatDone=false;g.boatT=0;
  for(const n in (b.mech||{}))if(MECH[n])g.mech.push({impl:MECH[n],name:n,s:MECH[n].init(g,b.mech[n])});
+ if(CRIT[def.id]&&MECH.critter)g.mech.push({impl:MECH.critter,name:'critter',s:MECH.critter.init(g,CRIT[def.id])});
  g.par=makePar(def.theme.far,b.L.w*T);g.par.forEach(ly=>{if(ly.cv)ly.cv=limboLayer(ly.cv,ly.par)});
  return g;
 }
@@ -1168,6 +1169,17 @@ registerMechanic('tide',{
   // il mare aperto: qualcosa sotto l'acqua afferra chi ci entra
   {const ap=s.pools.find(p=>p.abyss&&P.x+6>=p.x0&&P.x+6<p.x1);
    if(ap&&s.inW>0.1){if(!s.grab){Snd.tone(70,38,0.25,1.2,'sawtooth')}s.grab+=dt;P.vx*=1-4*dt;if(s.grab>0.9){s.grab=0;collapse('panic');return}}else s.grab=Math.max(0,s.grab-dt*2)}
+  // salire su una cassa che galleggia: nuotandoci contro (o saltando) il bambino si arrampica sopra
+  if(s.cl){const c=s.cl,b=c.b;c.t+=dt;const k=Math.min(1,c.t/0.34),tx=c.side>0?b.x+1:b.x+b.w-P.w-1;
+   P.x=lerp(c.x0,tx,sstep(0.35,1,k));P.y=lerp(c.y0,b.y-P.h-0.01,sstep(0,0.7,k));P.vx=0;P.vy=0;P.buf=0;
+   if(k>=1){s.cl=null;P.on=true;P.coy=0.1;dust(P,2)}return}
+  if(s.inW>0.35&&P.mode==='normal'){const ax=Input.axis();
+   for(const b of g.boxes){const blv=MECH.tide.lvAt(s,b.x+b.w/2);if(blv==null||b.y+b.h<blv+6)continue;
+    const side=P.x+P.w<=b.x+2.5&&P.x+P.w>=b.x-2.5?1:P.x>=b.x+b.w-2.5&&P.x<=b.x+b.w+2.5?-1:0;
+    if(!side||b.y>P.y+P.h-2||b.y<P.y+P.h-58)continue;
+    const toward=ax===side;s.push=toward?(s.push||0)+dt:0;
+    if((toward&&s.push>0.14)||(P.buf>0&&(toward||ax===0))){s.cl={b,t:0,side,x0:P.x,y0:P.y};s.push=0;P.buf=0;P.face=side;Snd.jump();
+     for(let k=0;k<5;k++)fxAdd('dust',P.x+6,blv,(Math.random()-.5)*30,-12,0.4,1.2);return}}}
   if(s.inW>0&&P.mode==='normal'){
    const hp=s.pools.find(p=>P.x+6>=p.x0&&P.x+6<p.x1);P.vy-=GRAV*dt*(hp&&hp.heavy?0.55:1.18)*s.inW;P.vy*=1-2.2*dt*s.inW;P.vx*=1-1.8*dt*s.inW;
    if(P.buf>0&&s.inW>0.3){P.vy=-340;P.buf=0;Snd.jump();for(let k=0;k<4;k++)fxAdd('dust',P.x+6,lv,(Math.random()-.5)*30,-10,0.4,1.2)}
@@ -1237,6 +1249,95 @@ registerMechanic('lantern',{
  }
 });
 
+/* ===== Meccanica: mostriciattoli =====
+   Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
+const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
+const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['roach',175,183,12],['roach',213,222,12]],
+ 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',312,317,12]],6:[['thorn',288,295,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
+registerMechanic('critter',{
+ init(g,d){return{list:d.map((o,i)=>{const K=CRIT_K[o[0]],c={kind:o[0],K,x0:o[1]*T+K.w/2,x1:(o[2]+1)*T-K.w/2,y:o[3]*T,dir:i%2?-1:1,ph:hash(o[1]*7)*6,pause:0,t:0,cry:0};c.sx=(c.x0+c.x1)/2;c.x=c.sx;return c}),dead:false}},
+ update(g,dt,s){
+  if(g.state==='collapse'){s.dead=true;return}
+  if(s.dead&&g.state==='play'){s.dead=false;for(const c of s.list){c.x=c.sx;c.pause=0}}
+  if(g.state!=='play')return;const P=g.P;
+  for(const c of s.list){c.t+=dt;c.cry-=dt;
+   if(c.pause>0)c.pause-=dt;
+   else{c.x+=c.dir*c.K.sp*dt;
+    if(c.x>c.x1){c.x=c.x1;c.dir=-1;c.pause=0.3+hash(c.t*13)*0.7}
+    else if(c.x<c.x0){c.x=c.x0;c.dir=1;c.pause=0.3+hash(c.t*17)*0.7}
+    else if(hash(Math.floor(c.t*3)+c.ph)<0.012)c.pause=0.4+hash(c.t)*0.6}
+   const hw=c.K.w/2-2.5,hh=c.K.h-1.5;
+   if(P.x+P.w-1>c.x-hw&&P.x+1<c.x+hw&&P.y+P.h>c.y-hh&&P.y<c.y){collapse('panic');return}
+   const d=Math.abs(P.x+6-c.x);if(d<4*T&&c.cry<=0){c.cry=1.5+hash(c.t)*2.5;Snd.tone(c.kind==='clock'?1400:c.kind==='crab'?500:900,c.kind==='clock'?1400:c.kind==='crab'?380:1500,0.025*(1-d/(4*T)),0.09,c.kind==='clock'?'square':'triangle')}
+  }},
+ contrib(g,s){let r=0;const P=g.P;for(const c of s.list){const d=Math.abs(P.x+6-c.x);if(d<3*T&&Math.abs(P.y+P.h-c.y)<30)r+=2.5*(1-d/(3*T))}return{rate:r,expo:0}},
+ drawFront(ctx,g,s){for(const c of s.list)drawCritter(ctx,g,c)},
+ drawPost(ctx,g,s){ctx.save();ctx.globalCompositeOperation='lighter';
+  for(const c of s.list)for(const e of critEyes(g,c)){const gl=ctx.createRadialGradient(e[0],e[1],0,e[0],e[1],3.2);gl.addColorStop(0,'rgba(255,45,25,0.55)');gl.addColorStop(1,'rgba(255,45,25,0)');ctx.fillStyle=gl;ctx.fillRect(e[0]-3.2,e[1]-3.2,6.4,6.4);
+   ctx.fillStyle='rgba(255,110,80,0.95)';ctx.beginPath();ctx.arc(e[0],e[1],e[2]||0.6,0,6.2832);ctx.fill()}
+  ctx.restore()}
+});
+function critEyes(g,c){const f=c.dir,x=c.x,y=c.y,t=g.time+c.ph,P=g.P;
+ switch(c.kind){
+  case'rat':return[[x+f*10.5,y-5,0.6]];
+  case'eye':{const a=Math.atan2(P.y+8-(y-7),P.x+6-x);return[[x+Math.cos(a)*1.6,y-7+Math.sin(a)*1.4,1.1]]}
+  case'roach':return[[x+f*8.2,y-3.4,0.45]];
+  case'clock':return[[x+f*3,y-10.5,0.5],[x+f*5.5,y-9.5,0.45]];
+  case'larva':{const hx=x+f*8;return[[hx+f*1.2,y-3.2-Math.max(0,Math.sin(t*4))*1.5,0.5]]}
+  case'thorn':return[[x+f*3,y-7,0.5],[x+f*4.6,y-6.2,0.45],[x+f*1.6,y-7.6,0.4]];
+  case'crab':{const o=Math.sin(t*3)*0.6;return[[x-2.5,y-11+o,0.55],[x+2.5,y-11-o,0.55]]}
+  case'slug':return[[x+f*11,y-11,0.5],[x+f*8.5,y-10,0.45]];
+ }return[]}
+function drawCritter(ctx,g,c){
+ const t=g.time+c.ph,mv=c.pause<=0,wk=mv?t*(c.K.sp*0.45):0;
+ ctx.save();ctx.translate(c.x,c.y);ctx.scale(c.dir,1);ctx.fillStyle='#030303';ctx.strokeStyle='#030303';ctx.lineCap='round';ctx.lineJoin='round';
+ const legs=(n,x0,x1,top,len,sp)=>{ctx.lineWidth=0.7;ctx.beginPath();for(let i=0;i<n;i++){const lx=lerp(x0,x1,n>1?i/(n-1):0.5),a=Math.sin(wk*sp+i*2.1)*2;ctx.moveTo(lx,top);ctx.lineTo(lx+a-1,top+len*0.5-1);ctx.lineTo(lx+a*1.4,0)}ctx.stroke()};
+ switch(c.kind){
+  case'rat':{ // ratto della città
+   legs(4,-5,5,-3,3,1.2);
+   ctx.beginPath();ctx.ellipse(-1,-4.2,8,3.6,0,0,6.2832);ctx.fill();
+   ctx.beginPath();ctx.moveTo(5,-6.6);ctx.quadraticCurveTo(10,-6,12.6,-3.4);ctx.lineTo(6,-1.4);ctx.fill();
+   ctx.beginPath();ctx.arc(6.4,-7,1.7,0,6.2832);ctx.fill();
+   ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(-8.5,-3.5);ctx.quadraticCurveTo(-16,-1+Math.sin(t*6)*1.5,-21,-4+Math.sin(t*5)*2.5);ctx.stroke();
+   ctx.lineWidth=0.3;ctx.strokeStyle='rgba(200,200,195,0.35)';ctx.beginPath();for(const k of[-1,0,1]){ctx.moveTo(12,-3.6);ctx.lineTo(15.5,-3.6+k*1.3)}ctx.stroke();break}
+  case'eye':{ // un occhio che cammina e ti fissa
+   ctx.lineWidth=0.8;ctx.beginPath();for(let i=0;i<4;i++){const lx=-4+i*2.7,a=Math.sin(wk*1.4+i*1.7)*1.6;ctx.moveTo(lx*0.6,-4);ctx.lineTo(lx+a,-2.6);ctx.lineTo(lx*1.2+a,0)}ctx.stroke();
+   ctx.beginPath();ctx.ellipse(0,-7,6,5.6,0,0,6.2832);ctx.fill();
+   ctx.scale(c.dir,1);const bl=((t*0.8)%3.4)<0.12?0.15:1;
+   ctx.fillStyle='rgba(222,216,204,0.95)';ctx.beginPath();ctx.ellipse(0,-7,4.2,3.4*bl,0,0,6.2832);ctx.fill();
+   ctx.fillStyle='#030303';ctx.beginPath();ctx.moveTo(-6,-10.5);ctx.quadraticCurveTo(0,-13.5,6,-10.5);ctx.lineTo(4,-9);ctx.quadraticCurveTo(0,-11,-4,-9);ctx.fill();break}
+  case'roach':{ // scarafaggio delle stanze
+   ctx.lineWidth=0.6;ctx.beginPath();for(let i=0;i<3;i++){const lx=-3+i*3.2,a=Math.sin(wk*2+i*2.4)*2.2;ctx.moveTo(lx,-2.5);ctx.lineTo(lx-2+a,-1);ctx.lineTo(lx-3.5+a*1.3,0);ctx.moveTo(lx,-2.5);ctx.lineTo(lx+1-a,-1);ctx.lineTo(lx+2-a*1.2,0)}ctx.stroke();
+   ctx.beginPath();ctx.ellipse(-0.5,-3.2,7,3,0,0,6.2832);ctx.fill();ctx.beginPath();ctx.ellipse(6.8,-2.8,2.2,1.7,0,0,6.2832);ctx.fill();
+   ctx.strokeStyle='rgba(200,200,190,0.22)';ctx.lineWidth=0.4;ctx.beginPath();ctx.moveTo(-7,-3.4);ctx.lineTo(5,-3.4);ctx.stroke();
+   ctx.strokeStyle='#030303';ctx.lineWidth=0.4;ctx.beginPath();for(const k of[-1,1]){ctx.moveTo(8,-3.4);ctx.quadraticCurveTo(12,-7+k+Math.sin(t*7+k)*1.5,16,-5.5+k*1.6+Math.sin(t*5+k)*2)}ctx.stroke();break}
+  case'clock':{ // insetto a molla, ticchetta
+   legs(4,-4,4,-4,4,1);
+   ctx.beginPath();ctx.arc(0,-6.5,5.6,0,6.2832);ctx.fill();
+   ctx.fillStyle='rgba(205,198,182,0.85)';ctx.beginPath();ctx.arc(0.6,-6.5,3.9,0,6.2832);ctx.fill();
+   const tk=Math.floor(t*2);ctx.strokeStyle='#030303';ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(0.6,-6.5);ctx.lineTo(0.6+Math.cos(tk*0.52-1.57)*3,-6.5+Math.sin(tk*0.52-1.57)*3);ctx.moveTo(0.6,-6.5);ctx.lineTo(0.6+Math.cos(t*0.2)*1.9,-6.5+Math.sin(t*0.2)*1.9);ctx.stroke();
+   ctx.fillStyle='#030303';ctx.save();ctx.translate(-5.8,-8);ctx.rotate(t*3);ctx.fillRect(-2.2,-0.6,4.4,1.2);ctx.fillRect(-0.6,-2.2,1.2,4.4);ctx.restore();
+   ctx.beginPath();ctx.arc(3.2,-10.2,1.8,0,6.2832);ctx.arc(5.4,-9.4,1.6,0,6.2832);ctx.fill();break}
+  case'larva':{ // larva della caverna, avanza a onde
+   for(let i=0;i<6;i++){const x=-7+i*3,a=Math.max(0,Math.sin(t*4-i*0.9))*(mv?2.6:0.6),r=1.8+Math.sin(i/5*Math.PI)*1.1;ctx.beginPath();ctx.arc(x,-r-a,r,0,6.2832);ctx.fill()}
+   ctx.beginPath();ctx.arc(8.5,-2.6-Math.max(0,Math.sin(t*4))*1.5,2.2,0,6.2832);ctx.fill();break}
+  case'thorn':{ // ragnetto spinoso, figlio del mostro
+   ctx.lineWidth=0.7;ctx.beginPath();for(let i=0;i<4;i++){for(const sd of[-1,1]){const hx=sd*1.5,ph=wk*1.5+i*1.3+(sd>0?0:3),fx=sd*(4+i*1.8)+Math.sin(ph)*1.6,kx=(hx+fx)/2+sd*0.5,ky=-11+i*0.6;ctx.moveTo(hx,-6);ctx.lineTo(kx,ky);ctx.lineTo(fx,-Math.max(0,Math.sin(ph+1.6))*1.4)}}ctx.stroke();
+   ctx.beginPath();ctx.ellipse(-1,-6.5,4.6,3.8,0,0,6.2832);ctx.fill();ctx.beginPath();ctx.arc(3,-6.2,2.6,0,6.2832);ctx.fill();
+   for(let i=0;i<6;i++){const a=Math.PI+0.2+i*0.5;ctx.beginPath();ctx.moveTo(-1+Math.cos(a-0.2)*4,-6.5+Math.sin(a-0.2)*3.4);ctx.lineTo(-1+Math.cos(a)*7.2,-6.5+Math.sin(a)*6);ctx.lineTo(-1+Math.cos(a+0.2)*4,-6.5+Math.sin(a+0.2)*3.4);ctx.fill()}break}
+  case'crab':{ // granchio della marea, cammina di lato e chiude le chele
+   ctx.scale(c.dir,1);ctx.lineWidth=0.8;ctx.beginPath();for(let i=0;i<3;i++)for(const sd of[-1,1]){const a=Math.sin(wk*1.6+i*2+(sd>0?1.5:0))*1.4,hx=sd*(3+i*1.6);ctx.moveTo(hx,-4);ctx.lineTo(hx+sd*3+a,-5.5);ctx.lineTo(hx+sd*5+a,0)}ctx.stroke();
+   ctx.beginPath();ctx.ellipse(0,-5.2,7.5,3.8,0,Math.PI,0);ctx.lineTo(6,-3.4);ctx.quadraticCurveTo(0,-1.6,-6,-3.4);ctx.fill();
+   const op=0.3+0.35*Math.abs(Math.sin(t*2.6));for(const sd of[-1,1]){ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(sd*5,-6);ctx.lineTo(sd*8,-10);ctx.stroke();
+    ctx.save();ctx.translate(sd*8.5,-11);ctx.scale(sd,1);ctx.rotate(-0.4);ctx.beginPath();ctx.ellipse(1.6,0,3,1.8,0,0,6.2832);ctx.fill();ctx.rotate(op);ctx.beginPath();ctx.ellipse(2.4,1.2,2.4,0.9,0,0,6.2832);ctx.fill();ctx.restore()}
+   ctx.lineWidth=0.6;ctx.beginPath();const o=Math.sin(t*3)*0.6;ctx.moveTo(-2,-7.6);ctx.lineTo(-2.5,-11+o);ctx.moveTo(2,-7.6);ctx.lineTo(2.5,-11-o);ctx.stroke();break}
+  case'slug':{ // lumaca d'ombra, lentissima, lascia una scia
+   ctx.strokeStyle='rgba(200,205,200,0.18)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-26,-0.4);ctx.lineTo(-8,-0.4);ctx.stroke();ctx.strokeStyle='#030303';
+   const st=mv?Math.sin(t*1.6)*1.2:0;ctx.beginPath();ctx.moveTo(-10-st,0);ctx.quadraticCurveTo(-6,-7.5,2,-6.5);ctx.quadraticCurveTo(9,-6,10.5+st,-1.5);ctx.lineTo(11+st,0);ctx.closePath();ctx.fill();
+   ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(8,-5);ctx.quadraticCurveTo(9.5,-8,11,-11);ctx.moveTo(7,-5.2);ctx.quadraticCurveTo(7.6,-8,8.5,-10);ctx.stroke();break}
+ }
+ ctx.restore();
+}
 /* ===== Meccanica: il mostro =====
    Una creatura dalle zampe lunghe che esce dal buio e insegue il bambino. È più lenta di lui.
    Si uccide facendole cadere addosso un'ancora pesante al momento giusto. Muore in agonia. */
@@ -1251,10 +1352,10 @@ registerMechanic('monster',{
   if(!s.dead){
    if(lv&&lv.on){s.avy+=1900*dt;s.ay=Math.min(down,s.ay+s.avy*dt);
     const near=Math.abs(s.x-(s.tx+T))<38&&s.state==='chase'&&s.rise>=1;
-    if(near&&s.ay+30>=bodyY-22){s.state='dying';s.dead=true;s.t=0;s.ay=bodyY-40;Snd.crack();Snd.boom(1);g.jolt=9;startCine(g,'mostro');
+    if(near&&s.ay+30>=bodyY-22){s.state='dying';s.dead=true;s.t=0;Snd.crack();Snd.boom(1);g.jolt=9;startCine(g,'mostro');
      for(let k=0;k<10;k++)fxAdd('smoke',s.x+(Math.random()-.5)*70,s.gy-4,(Math.random()-.5)*60,-6-Math.random()*10,1.1,2+Math.random()*2)}}
    else{s.avy=0;s.ay=Math.max(80,s.ay-140*dt)}}
-  if(s.state==='dying'){s.t+=dt;s.ay=Math.min(s.gy-34,bodyY-40+sstep(0,6,s.t)*36);
+  if(s.state==='dying'){s.t+=dt;s.ay=Math.max(s.ay,monCrush(s).top-30);
    if(Math.random()<dt*2.5)fxAdd('smoke',s.x+(Math.random()-.5)*40,s.gy-6,(Math.random()-.5)*20,-8,1,1.5+Math.random());
    if(s.t>0.15&&!s.sc){s.sc=1;Snd.tone(900,110,0.12,1.4,'sawtooth');Snd.env(Snd.wb,0,'bandpass',700,0.2,1.2,0.6)}
    if(s.t>1.8&&!s.g1){s.g1=1;Snd.tone(150,62,0.14,1.6,'sawtooth')}
@@ -1280,60 +1381,72 @@ registerMechanic('monster',{
   // la fune: dalla leva sale al soffitto, passa su due carrucole e regge l'ancora
   if(lv){ctx.strokeStyle='#060606';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(lv.x,lv.y-6);ctx.lineTo(lv.x,66);ctx.lineTo(ax+T,66);ctx.stroke();
    for(const px of[lv.x,ax+T]){ctx.fillStyle='#060606';ctx.beginPath();ctx.arc(px,66,4,0,6.2832);ctx.fill();ctx.strokeStyle='rgba(210,210,205,0.18)';ctx.lineWidth=0.7;ctx.beginPath();ctx.arc(px,66,4,3.4,5.6);ctx.stroke()}}
+  if(s.state!=='hidden')drawMonster(ctx,g,s);
   // catena e ancora
   ctx.strokeStyle='#060707';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax+T,70);ctx.lineTo(ax+T,s.ay);ctx.stroke();
   for(let y=76;y<s.ay;y+=6){ctx.strokeStyle='rgba(200,205,210,0.12)';ctx.lineWidth=0.8;ctx.beginPath();ctx.ellipse(ax+T,y,1.6,2.6,0,0,6.2832);ctx.stroke()}
   ctx.fillStyle='#08090a';ctx.beginPath();ctx.moveTo(ax+4,s.ay+30);ctx.lineTo(ax+2*T-4,s.ay+30);ctx.lineTo(ax+2*T-8,s.ay+6);ctx.lineTo(ax+T+5,s.ay);ctx.lineTo(ax+T-5,s.ay);ctx.lineTo(ax+8,s.ay+6);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(210,215,220,0.18)';ctx.fillRect(ax+6,s.ay+28,2*T-12,1.2);
-  if(s.state==='hidden')return;
-  drawMonster(ctx,g,s);
  },
- drawPost(ctx,g,s){if(s.state==='hidden')return;const M=monGeo(g,s);if(M.dead)return;
-  ctx.save();if(M.sink>0){ctx.beginPath();ctx.rect(M.bx-300,-500,600,500+s.gy+4);ctx.clip()}ctx.globalCompositeOperation='lighter';
+ drawPost(ctx,g,s){if(s.state==='hidden')return;drawMonEyes(ctx,g,s)}
+});
+function drawMonEyes(ctx,g,s){const M=monGeo(g,s);if(M.dead)return;const A=s.alpha==null?1:s.alpha;
+  ctx.save();if(M.sink>0){ctx.beginPath();ctx.rect(M.bx-300,-500,600,500+s.gy+4);ctx.clip()}ctx.globalCompositeOperation='lighter';ctx.globalAlpha=A;
   M.eyes.forEach(([x,y,r],i)=>{if(M.dying&&s.t>0.9+i*0.55)return;const f=(M.dying?(0.6+0.4*Math.sin(s.t*30+i)):1)*(((g.time+i*0.7)%3.3)<0.1?0.15:1);
    const gl=ctx.createRadialGradient(x,y,0,x,y,r*3.4);gl.addColorStop(0,`rgba(255,40,22,${0.55*f})`);gl.addColorStop(1,'rgba(255,40,22,0)');ctx.fillStyle=gl;ctx.fillRect(x-r*3.4,y-r*3.4,r*6.8,r*6.8);
    ctx.fillStyle=`rgba(255,120,90,${0.95*f})`;ctx.beginPath();ctx.ellipse(x,y,r,r*0.75,0,0,6.2832);ctx.fill();
    ctx.fillStyle=`rgba(40,0,0,${0.9*f})`;ctx.beginPath();ctx.ellipse(x+M.face*r*0.25,y,r*0.28,r*0.6,0,0,6.2832);ctx.fill()});
   ctx.restore()}
-});
 // geometria condivisa del mostro (corpo, testa, occhi)
 function monGeo(g,s){
  const t=g.time,dying=s.state==='dying',dead=s.state==='dead',k=dying?sstep(0,6,s.t):dead?1:0,sink=(1-sstep(0,1,s.rise==null?1:s.rise))*100;
- const spasm=dying?(1-k)*(0.5+0.5*Math.abs(Math.sin(s.t*23))):0,face=dead||dying?(s.face0||1):(Math.sign(g.P.x+6-s.x)||1);if(!dying&&!dead)s.face0=face;
- const bx=s.x+(dying?(Math.random()-.5)*6*spasm:0),by=s.gy-70+k*42+sink+(dying||dead?0:Math.sin(t*2.1)*1.6);
- const hx=bx+face*36,hy=by+10+k*4;
- const eyes=[[hx+face*6,hy-5,2.6],[hx+face*1,hy-7,2.2],[hx+face*9,hy-1,1.7],[hx+face*3,hy-2,1.5],[hx-face*3,hy-6,1.3],[hx+face*7,hy-9,1.2],[hx-face*1,hy-10,1.1],[hx+face*10,hy-6,1]];
- return{t,dying,dead,k,sink,spasm,face,bx,by,hx,hy,eyes};
+ const spasm=dying?(1-k)*(0.5+0.5*Math.abs(Math.sin(s.t*23))):0,face=s.fixFace||(dead||dying?(s.face0||1):(Math.sign(g.P.x+6-s.x)||1));if(!dying&&!dead)s.face0=face;
+ const C=monCrush(s),bx=s.x+(dying?(Math.random()-.5)*3*spasm:0),by=C.by+sink+(dying||dead?0:Math.sin(t*2.1)*1.6),sq=C.sq,sx=C.sx,gy=s.gy;
+ // mappa un punto del corpo nello spazio schiacciato (rispetto al suolo)
+ const mp=(x,y)=>[bx+(x-bx)*sx,gy+(y-gy)*sq];
+ const h0=mp(bx+face*36,by+10),hx=h0[0],hy=h0[1];
+ const eyes=[[6,-5,2.6],[1,-7,2.2],[9,-1,1.7],[3,-2,1.5],[-3,-6,1.3],[7,-9,1.2],[-1,-10,1.1],[10,-6,1]].map(([ex,ey,er])=>{const q=mp(bx+face*36+face*ex,by+10+ey);return[q[0],q[1],er]});
+ return{t,dying,dead,k,sink,spasm,face,bx,by,hx,hy,eyes,sq,sx,crush:C.crush,mp};
+}
+function monCrush(s){
+ const dying=s.state==='dying',dead=s.state==='dead',st=dying?s.t:dead?99:0,crush=sstep(0,0.22,st),gy=s.gy;
+ // rimbalzo breve dopo l'impatto, poi tremiti sempre più deboli
+ const wob=dying?Math.exp(-st*5)*Math.sin(st*38)*0.08*crush+Math.sin(st*27)*0.015*(1-sstep(1,6,st)):0;
+ const sq=1-0.52*crush+wob,sx=1+0.16*crush,by=lerp(gy-70,gy-25,crush);
+ return{crush,sq,sx,by,top:gy+(by-31-gy)*sq};
 }
 function taper(x0,y0,x1,y1,w0,w1){const dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;
  ctx.beginPath();ctx.moveTo(x0+nx*w0/2,y0+ny*w0/2);ctx.lineTo(x1+nx*w1/2,y1+ny*w1/2);ctx.lineTo(x1-nx*w1/2,y1-ny*w1/2);ctx.lineTo(x0-nx*w0/2,y0-ny*w0/2);ctx.closePath();ctx.fill();
  ctx.beginPath();ctx.arc(x0,y0,w0/2,0,6.2832);ctx.fill()}
 function drawMonster(ctx,g,s){
- const M=monGeo(g,s),{t,dying,dead,k,sink,spasm,face,bx,by,hx,hy}=M,gy=s.gy;
- ctx.save();if(sink>0){ctx.beginPath();ctx.rect(bx-300,-500,600,500+gy+4);ctx.clip()}
+ const M=monGeo(g,s),{t,dying,dead,k,sink,spasm,face,bx,by,mp,sq,sx,crush}=M,gy=s.gy,A=s.alpha==null?1:s.alpha;
+ ctx.save();ctx.globalAlpha=A;if(sink>0){ctx.beginPath();ctx.rect(bx-300,-500,600,500+gy+4);ctx.clip()}
  // luce fredda dall'alto mentre muore, perché si veda bene
  if(dying||dead){const a=0.22*sstep(0,0.6,dying?s.t:9)*(dead?0.6:1);ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(bx,by,0,bx,by,120);lg.addColorStop(0,`rgba(225,228,230,${a})`);lg.addColorStop(1,'rgba(225,228,230,0)');ctx.fillStyle=lg;ctx.fillRect(bx-120,by-120,240,240);ctx.restore()}
  // pozza nera che si allarga
- if(dying||dead){const r=6+70*k;ctx.fillStyle='rgba(1,1,1,0.96)';ctx.beginPath();ctx.ellipse(bx,gy+1.5,r,2.2+2.5*k,0,0,6.2832);ctx.fill()}
+ if(dying||dead){const r=10+68*sstep(0.1,6,dying?s.t:9);ctx.fillStyle='rgba(1,1,1,0.96)';ctx.beginPath();ctx.ellipse(bx,gy+1.5,r,2.2+2.5*k,0,0,6.2832);ctx.fill()}
  ctx.fillStyle='#020202';ctx.strokeStyle='#020202';ctx.lineCap='round';ctx.lineJoin='round';
  // otto zampe lunghe e appuntite: prima quelle lontane, poi quelle vicine
  const curl=dying?sstep(1.6,5.6,s.t):dead?1:0;
  for(let pass=0;pass<2;pass++)for(let i=0;i<4;i++){
-  const n=pass*4+i,hipX=bx+face*(-20+i*13),hipY=by+6,spread=(-46+i*30+(pass?6:-6))*face,ph=s.wp+n*1.3+(pass?Math.PI:0);
+  const n=pass*4+i,hp=mp(bx+face*(-20+i*13),by+6),hipX=hp[0],hipY=hp[1],spread=(-46+i*30+(pass?6:-6))*face*(1+0.5*crush),ph=s.wp+n*1.3+(pass?Math.PI:0);
   let fx=hipX+spread+Math.sin(ph)*16*face,fy=gy-Math.max(0,Math.sin(ph+1.57))*12;
-  if(dying){const w=Math.sin(s.t*(22-14*k)+n*1.9)*30*spasm;fx=hipX+spread*(1-0.5*curl)+w;fy=gy-Math.abs(Math.sin(s.t*(17-10*k)+n))*34*spasm}
-  if(curl>0){const cx=bx+face*(-6+i*8)*0.6,cy=by+16;fx=lerp(fx,cx,curl*0.9);fy=lerp(fy,cy,curl*0.9)}
+  if(dying){const w=Math.sin(s.t*(22-14*k)+n*1.9)*24*spasm;fx=hipX+spread*(1-0.4*curl)+w;fy=gy-Math.abs(Math.sin(s.t*(17-10*k)+n))*26*spasm}
+  if(curl>0){const cx=bx+face*(-30+i*20)*1.2,cy=gy-2;fx=lerp(fx,cx,curl*0.75);fy=lerp(fy,cy,curl*0.75)}
   const L1=58-12*curl,L2=60-14*curl,kn=ik(hipX,hipY,fx,fy,L1,L2,(fx-hipX)>0?-1:1);
-  ctx.globalAlpha=pass?1:0.92;
+  ctx.globalAlpha=(pass?1:0.92)*A;
   taper(hipX,hipY,kn[0],kn[1],5.4,3.4);taper(kn[0],kn[1],kn[2],kn[3],3.2,0.5);
   // spina sul ginocchio
   ctx.beginPath();ctx.moveTo(kn[0]-2,kn[1]);ctx.lineTo(kn[0]+face*1.5,kn[1]-7);ctx.lineTo(kn[0]+2,kn[1]+0.5);ctx.fill();
   if(pass){ctx.strokeStyle='rgba(205,210,210,0.16)';ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(hipX,hipY-2);ctx.lineTo(kn[0],kn[1]-1.5);ctx.stroke();ctx.strokeStyle='#020202'}
  }
- ctx.globalAlpha=1;
+ ctx.globalAlpha=A;
+ // il corpo: schiacciato verso il suolo quando l'ancora lo colpisce
+ ctx.save();ctx.translate(bx,gy);ctx.scale(sx,sq);ctx.translate(-bx,-gy);
+ const hx=bx+face*36,hy=by+10;
  // addome gonfio e irsuto
  const ax0=bx-face*18,ay0=by-6+(dying?Math.sin(s.t*9)*2*spasm:0),br=1+0.04*Math.sin(t*(dying?8:1.8));
- ctx.beginPath();for(let i=0;i<=36;i++){const a=i/36*6.2832,r=1+0.07*Math.sin(a*5+1)+0.05*hash(i*3+1);ctx.lineTo(ax0+Math.cos(a)*34*r*br,ay0+Math.sin(a)*(25-6*k)*r*br)}ctx.closePath();ctx.fill();
+ ctx.beginPath();for(let i=0;i<=36;i++){const a=i/36*6.2832,r=1+0.07*Math.sin(a*5+1)+0.05*hash(i*3+1);ctx.lineTo(ax0+Math.cos(a)*34*r*br,ay0+Math.sin(a)*25*r*br)}ctx.closePath();ctx.fill();
  ctx.lineWidth=1.1;ctx.beginPath();for(let i=0;i<46;i++){const a=Math.PI*0.95+i/45*Math.PI*1.1,r0=33,l=5+hash(i*7)*8+Math.sin(t*3+i)*1.2;
   const x=ax0+Math.cos(a)*r0,y=ay0+Math.sin(a)*(24-6*k);ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a+0.25*face)*l,y+Math.sin(a+0.25*face)*l)}ctx.stroke();
  // torace
@@ -1351,7 +1464,7 @@ function drawMonster(ctx,g,s){
  if(!dead){ctx.strokeStyle='rgba(190,192,188,0.35)';ctx.lineWidth=0.5;ctx.beginPath();for(let j=0;j<2;j++){const x=hx+face*(20+j*3),l=6+((t*7+j*3)%10);ctx.moveTo(x,hy+6);ctx.lineTo(x+Math.sin(t+j)*0.6,hy+6+l)}ctx.stroke()}
  // contorno appena illuminato
  ctx.strokeStyle='rgba(210,214,214,0.2)';ctx.lineWidth=0.9;ctx.beginPath();ctx.ellipse(ax0,ay0,34,25-6*k,0,3.5,5.7);ctx.stroke();
- ctx.restore();
+ ctx.restore();ctx.restore();
 }
 /* La barchetta: scena del capitolo VII. Il bambino attraversa il mare di notte; sotto la barca passa un'ombra con tanti occhi. */
 function drawBoatScene(g,t,len){
@@ -1692,10 +1805,12 @@ extendChapter(6,310,{},(o,L)=>{
 extendChapter(7,406,{floorTop:9},(o,L)=>{
  // rive rialzate: l'acqua che sale resta dentro la vasca
  L.solid(184,7,2,2);L.solid(256,7,2,2);
+ // nessuna fossa senza uscita: chiudo il pozzo tra i gradini e metto un gradino nella vasca dell'onda
+ L.solid(205,6,1,6);
  o.cps.push({x:224,y:9},{x:242,y:9},{x:254,y:9});
  L.clear(231,9,7,3);L.solid(233,3,3,7);o.keys.push({x:234,y:11.6,g:'T'});
  L.clear(246,9,6,3);L.solid(250,11,1,1);o.boxes.push({x:247,y:11});o.levers.push({id:'lT2',x:244,y:9});o.keys.push({x:248.6,y:6.4,g:'T'});
- L.clear(258,9,12,3);L.solid(270,5,3,4);o.keys.push({x:271,y:5,g:'T'});
+ L.clear(258,9,12,3);L.solid(270,5,3,4);L.solid(258,10,1,2);o.keys.push({x:271,y:5,g:'T'});
  o.mech.tide.push({x0:231,x1:238,lo:9.05,hi:9.05,heavy:true},{x0:246,x1:252,lo:11.6,hi:9.05,levers:['lT2']},{x0:258,x1:270,lo:11.8,hi:7.6,wave:1,per:10});
  gateKeys(o,L,284,'T',9);o.lamps.push({x:242,y:9},{x:289,y:9},{x:334,y:9},{x:394,y:9});
  // il mare aperto: troppo profondo per nuotare. Al molo è legata una barca.
@@ -2111,17 +2226,10 @@ function cageFar(lw){const par=0.12,wid=Math.ceil(lw*par+1900),L=layerCanvas(wid
 // il mostro passa dietro le inferriate, lontano nel buio (una volta sola, verso la fine del capitolo)
 function cageGlimpse(){return{par:0.3,draw(g,ly){
  const P=g.P;if(!g.glimpse&&g.state==='play'&&P.x>131*T){g.glimpse={t0:g.time,x0:g.camX*ly.par+W/sc*0.95};Snd.tone(66,40,0.22,2.4,'sawtooth');g.T=Math.min(99,g.T+14)}
- const gl=g.glimpse;if(!gl)return;const a=g.time-gl.t0;if(a>7)return;
- const vis=sstep(0,1.2,a)*(1-sstep(5.5,7,a)),x=gl.x0-a*24,gy=312,s=0.9,wp=a*2.2;
- ctx.save();ctx.globalAlpha=vis;ctx.strokeStyle='#020303';ctx.fillStyle='#020303';ctx.lineCap='round';
- const by=gy-74*s;
- [-26,-14,-4,6,16,28].forEach((hx,i)=>{const ph=wp+i*1.05,fx=x+hx*1.6*s+Math.sin(ph)*16*s,fy=gy-Math.max(0,Math.sin(ph+1.57))*8*s,kn=ik(x+hx*s,by,fx,fy,52*s,50*s,hx<0?1:-1);
-  ctx.lineWidth=3*s;ctx.beginPath();ctx.moveTo(x+hx*s,by);ctx.lineTo(kn[0],kn[1]);ctx.lineTo(kn[2],kn[3]);ctx.stroke()});
- ctx.beginPath();ctx.ellipse(x,by,36*s,24*s,0,0,6.2832);ctx.fill();ctx.beginPath();ctx.ellipse(x-22*s,by+4*s,20*s,15*s,0,0,6.2832);ctx.fill();
- [[18,-6,4],[26,-1,3],[12,2,3],[22,7,2.4],[30,-9,2.2]].forEach(([ex,ey,er],i)=>{const bl=((g.time+i*0.6)%2.7)<0.14?0.15:1;
-  ctx.fillStyle='rgba(230,224,206,0.85)';ctx.beginPath();ctx.ellipse(x-ex*s,by+ey*s,er*s,er*0.8*s*bl,0,0,6.2832);ctx.fill();
-  ctx.fillStyle='#a01a14';ctx.beginPath();ctx.arc(x-ex*s-0.6,by+ey*s,er*0.45*s,0,6.2832);ctx.fill()});
- ctx.restore()}}}
+ const gl=g.glimpse;g.glimpseS=null;if(!gl)return;const a=g.time-gl.t0;if(a>7)return;
+ const vis=sstep(0,1.2,a)*(1-sstep(5.5,7,a));
+ const m=gl.m||(gl.m={state:'chase',gy:312,rise:1,t:0,fixFace:-1});m.x=g.camX*ly.par+W/sc*0.95-a*30;m.wp=a*2.2*0.9;m.alpha=vis*0.9;
+ drawMonster(ctx,g,m);g.glimpseS={m,tr:ctx.getTransform?ctx.getTransform():null}}}}
 function cageMid(lw){const par=0.4,wid=Math.ceil(lw*par+1900),L=layerCanvas(wid),x=L.x,r=rng(93);x.fillStyle='#1d2621';
  for(let px=0;px<wid;px+=9){const top=200+Math.sin(px*0.01)*16;x.fillRect(px,top,2.2,130);x.beginPath();x.moveTo(px-2,top);x.lineTo(px+1.1,top-8);x.lineTo(px+4.2,top);x.fill()}
  x.fillRect(0,236,wid,3);x.fillRect(0,300,wid,4);
@@ -2609,7 +2717,7 @@ function render(){
  {const fb=ctx.createLinearGradient(0,0,0,H);fb.addColorStop(0,'rgba(170,170,164,0)');fb.addColorStop(0.62,`rgba(170,170,164,${0.22*gloom})`);fb.addColorStop(1,'rgba(170,170,164,0)');ctx.fillStyle=fb;ctx.fillRect(0,0,W,H)}
  ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawWorld(g);
  const dsa=Math.sqrt(clamp(gloom,0,1));desat(dsa);
- ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawAccents(g);for(const m of g.mech)if(m.impl.drawPost)m.impl.drawPost(ctx,g,m.s);
+ ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawAccents(g);for(const m of g.mech)if(m.impl.drawPost)m.impl.drawPost(ctx,g,m.s);if(g.glimpseS&&g.glimpseS.tr){ctx.save();ctx.setTransform(g.glimpseS.tr);drawMonEyes(ctx,g,g.glimpseS.m);ctx.restore()}
  ctx.setTransform(1,0,0,1,0,0);
  drawForeground(g);ctx.setTransform(1,0,0,1,0,0);
  limboRays(g,gloom);
