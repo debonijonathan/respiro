@@ -110,6 +110,7 @@ let LANG='it';
 Object.assign(TR.en,{'qualcosa rotola verso di te. sali in alto!':'something is rolling toward you. get up high!',"quell'albero pende sul vuoto. spingilo.":'that tree hangs over the void. push it.','un albero per ogni baratro.':'one tree for each chasm.'});
 Object.assign(TR.fr,{'qualcosa rotola verso di te. sali in alto!':'quelque chose roule vers toi. monte !',"quell'albero pende sul vuoto. spingilo.":'cet arbre penche au-dessus du vide. pousse-le.','un albero per ogni baratro.':'un arbre pour chaque gouffre.'});
 Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt auf dich zu. klettere hoch!',"quell'albero pende sul vuoto. spingilo.":'dieser Baum hängt über dem Abgrund. schieb ihn.','un albero per ogni baratro.':'ein Baum für jeden Abgrund.'});
+Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
 Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
@@ -1314,6 +1315,55 @@ registerMechanic('echo',{
  }
 });
 
+/* ===== Meccanica: sciame di echi =====
+   Nel tunnel basso gli echi avanzano verso di te e ti bloccano. Ferma e respira: si sciolgono uno alla volta. */
+registerMechanic('swarm',{
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,n:d.n||4,ents:[],on:false,acc:0,touch:0,done:false,prog:0}},
+ update(g,dt,s){
+  const P=g.P,pc=P.x+6;
+  if(g.state!=='play'){if(g.state==='collapse'){s.on=false;s.ents=[];s.done=false}return}
+  if(pc<s.x0-30){s.on=false;s.ents=[];s.acc=0;s.done=false}
+  if(!s.on&&!s.done&&pc>=s.x0+10&&pc<s.x1-60){
+   s.on=true;s.acc=0;s.ents=[];
+   for(let k=0;k<s.n;k++)s.ents.push({x:Math.min(s.x1-14,pc+110+k*34),y:P.y+2,w:10,h:21,f:-1,o:null,d:2+k,a:1,dying:0,ph:k*1.7});
+  }
+  s.touch=0;
+  if(!s.on)return;
+  if(g.guided){s.acc+=dt}else s.acc=Math.max(0,s.acc-dt*1.5);
+  s.prog=Math.min(1,s.acc/2.2);
+  const live=s.ents.filter(e=>!e.dying);
+  if(s.acc>=2.2&&live.length){
+   let n=live[0];for(const e of live)if(e.x<n.x)n=e;
+   n.dying=1;s.acc=0;Snd.chime();
+   for(let i=0;i<10;i++)fxAdd('mote',n.x+5,n.y+10,(Math.random()-0.5)*30,-10-Math.random()*20,1.2,2);
+  }
+  let front=pc+12;
+  for(const e of s.ents){
+   if(e.dying){e.a-=dt*1.1;continue}
+   e.y=P.y+2;
+   if(!g.guided)e.x-=24*dt;
+   if(e.x<front){e.x=front}
+   front=Math.max(front,e.x+11);
+  }
+  s.ents=s.ents.filter(e=>e.a>0);
+  for(const e of s.ents)if(!e.dying){g.xe.push(e);if(ov(P,e))s.touch=1}
+  if(!s.ents.length){s.on=false;s.done=true;Snd.chime()}
+ },
+ contrib(g,s){return s.touch?{rate:20,expo:0.6}:{rate:0,expo:0}},
+ drawBack(ctx,g,s){
+  const t=g.time;
+  for(const e of s.ents){
+   const cx=e.x+5,cy=e.y+11,al=Math.max(0,e.a);
+   const hz=ctx.createRadialGradient(cx,cy,0,cx,cy,30);hz.addColorStop(0,`rgba(58,44,112,${0.38*al})`);hz.addColorStop(1,'rgba(58,44,112,0)');
+   ctx.fillStyle=hz;ctx.fillRect(cx-30,cy-30,60,60);
+   ctx.save();ctx.globalAlpha=0.9*al;ctx.translate(e.x+5,e.y+21+Math.sin(t*3+e.ph)*0.6);ctx.scale(e.f,1);
+   drawRig(STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore();
+  }
+  if(s.on&&s.acc>0.05){const P=g.P;ctx.strokeStyle='rgba(190,175,255,0.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(P.x+6,P.y-8,7,-1.5708,-1.5708+6.2832*s.prog);ctx.stroke()}
+  if(s.touch){ctx.strokeStyle='rgba(170,150,255,0.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(g.P.x+6,g.P.y+12,16+Math.sin(t*20)*2,0,6.2832);ctx.stroke()}
+ }
+});
+
 /* ===== Meccanica: paura (evitamento) =====
    Masse che bloccano il passaggio. Se resti vicino e fermo si restringono (respirare le scioglie più in fretta).
    Se scappi voltando loro le spalle, ricrescono: tranne dove una cassa occupa il loro posto. */
@@ -2315,7 +2365,7 @@ extendChapter(4,376,{},(o,L)=>{
 
 });
 // V · Eco — le porte che si rispondono
-extendChapter(5,330,{},(o,L)=>{
+extendChapter(5,368,{},(o,L)=>{
  o.cps.push({x:206,y:12},{x:238,y:12},{x:270,y:12});
  o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
@@ -2323,8 +2373,9 @@ extendChapter(5,330,{},(o,L)=>{
  L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
  o.boxes.push({x:272,y:11});L.solid(279,11,1,1);o.plates.push({id:'pE3a',x:278,y:12,w:1},{id:'pE3b',x:284,y:12,w:1},{id:'pE3c',x:290,y:12,w:1});
  L.solid(294,3,5,5);o.doors.push({id:'dE3',x:296,y:8,w:1,h:4,plates:['pE3a','pE3b','pE3c'],all:true,latch:true});o.keys.push({x:300,y:12,g:'E'});
- gateKeys(o,L,308,'E');o.lamps.push({x:320,y:12});o.exit={x:322,y:12};
- o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1});
+ gateKeys(o,L,308,'E');o.lamps.push({x:318,y:12});o.cps.push({x:322,y:12});
+ L.solid(326,3,30,7);o.mech.swarm={x0:328,x1:354,n:4};o.lamps.push({x:358,y:12});o.exit={x:360,y:12};
+ o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:324,t:'se ti bloccano, fermati e respira.',late:1});
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,372,{},(o,L)=>{
