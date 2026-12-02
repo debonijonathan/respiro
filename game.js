@@ -1941,7 +1941,7 @@ registerMechanic('boss',{
    Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
 const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
 const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['roach',175,183,12],['roach',213,222,12]],
- 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',312,317,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
+ 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',288,293,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
 registerMechanic('critter',{
  init(g,d){return{list:d.map((o,i)=>{const K=CRIT_K[o[0]],c={kind:o[0],K,x0:o[1]*T+K.w/2,x1:(o[2]+1)*T-K.w/2,y:o[3]*T,dir:i%2?-1:1,ph:hash(o[1]*7)*6,pause:0,t:0,cry:0};c.sx=(c.x0+c.x1)/2;c.x=c.sx;return c}),dead:false}},
  update(g,dt,s){
@@ -2425,13 +2425,13 @@ extendChapter(1,330,{},(o,L)=>{
  o.cps.push({x:228,y:12},{x:266,y:12},{x:284,y:12});
  o.lifts.push({id:'LH1',x:232,y:12,ty:6,w:2,speed:40,loop:true});
  L.solid(234,6,16,1);o.keys.push({x:248,y:6,g:'A'});
- o.levers.push({id:'lT',x:238,y:12,timer:6},{id:'lT2',x:263,y:12});L.solid(256,3,5,5);o.doors.push({id:'dT',x:258,y:8,w:1,h:4,levers:['lT','lT2']});o.keys.push({x:262,y:12,g:'A'});
+ L.solid(256,3,5,5);o.keys.push({x:262,y:12,g:'A'});
  L.clear(270,12,7,3);L.solid(277,8,4,4);o.keys.push({x:279,y:8,g:'A'});
  o.mech.crumble=(o.mech.crumble||[]).concat([{x:271,y:11},{x:273,y:10},{x:275,y:9}]);
  o.mech.noise.push(nz(240,6,5,.4,0,1),nz(246,6,5,.4,2.5,1),nz(263,8,5,.35,1,.9));
  gateKeys(o,L,296,'A');L.clear(302,12,2,3);L.solid(306,10,2,2);
  o.lamps.push({x:241,y:6},{x:300,y:12},{x:318,y:12});o.exit={x:320,y:12};
- o.hints.push({x:229,t:'tre frammenti aprono il cancello.'},{x:236,t:'questa leva tiene la porta aperta solo per poco.',late:1});
+ o.hints.push({x:229,t:'tre frammenti aprono il cancello.'});
 });
 // II · Sguardi — la galleria degli sguardi
 extendChapter(2,392,{},(o,L)=>{
@@ -2483,26 +2483,23 @@ extendChapter(4,376,{},(o,L)=>{
 
 });
 // V · Eco — le porte che si rispondono
-extendChapter(5,368,{},(o,L)=>{
+extendChapter(5,344,{},(o,L)=>{
  o.cps.push({x:206,y:12},{x:238,y:12},{x:270,y:12});
  o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
  o.doors.push({id:'dEa',x:216,y:8,w:1,h:4,plates:['pE1'],inv:true},{id:'dEb',x:222,y:8,w:1,h:4,plates:['pE1']});o.keys.push({x:228,y:12,g:'E'});
  L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
- o.boxes.push({x:272,y:11});L.solid(279,11,1,1);o.plates.push({id:'pE3a',x:278,y:12,w:1},{id:'pE3b',x:284,y:12,w:1},{id:'pE3c',x:290,y:12,w:1});
- L.solid(294,3,5,5);o.doors.push({id:'dE3',x:296,y:8,w:1,h:4,plates:['pE3a','pE3b','pE3c'],all:true,latch:true});o.keys.push({x:300,y:12,g:'E'});
- gateKeys(o,L,308,'E');o.lamps.push({x:318,y:12});o.cps.push({x:322,y:12});
- L.solid(326,3,30,7);o.mech.swarm={x0:328,x1:354,n:4};o.lamps.push({x:358,y:12});o.exit={x:360,y:12};
- o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:324,t:'se ti bloccano, fermati e respira.',late:1});
+ gateKeys(o,L,284,'E');o.doors[o.doors.length-1].keys.n=2;o.lamps.push({x:294,y:12});o.cps.push({x:298,y:12});
+ L.solid(302,3,30,7);o.mech.swarm={x0:304,x1:330,n:4};o.lamps.push({x:334,y:12});o.exit={x:336,y:12};
+ o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1});
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,372,{},(o,L)=>{
  o.cps.push({x:212,y:12},{x:232,y:12},{x:252,y:12});
- o.levers.push({id:'lG1',x:216,y:12,timer:9});o.lifts.push({id:'LG1',x:220,y:12,ty:7,w:2,speed:50,levers:['lG1']});L.solid(222,7,4,1);o.keys.push({x:224,y:7,g:'G'});
  o.plates.push({id:'pG2',x:236,y:12,w:1});L.solid(242,3,5,5);o.doors.push({id:'dG2',x:244,y:8,w:1,h:4,plates:['pG2'],inv:true});o.keys.push({x:248,y:12,g:'G'});
  o.keys.push({x:251,y:12,g:'G'});o.doors.push({id:'cage',x:251,y:11,w:1,h:1,levers:['lG3']});o.boxes.push({x:264,y:11});o.levers.push({id:'lG3',x:270,y:12});
- o.mech.fear.push({x:222,y:7},{x:236,y:12,once:true},{x:266,y:12});
- gateKeys(o,L,284,'G');o.lamps.push({x:258,y:12},{x:306,y:12},{x:350,y:12});
+ o.mech.fear.push({x:236,y:12,once:true},{x:266,y:12});
+ gateKeys(o,L,284,'G');o.doors[o.doors.length-1].keys.n=2;o.lamps.push({x:258,y:12},{x:306,y:12},{x:350,y:12});
  // oltre il cancello: due baratri. Gli alberi quasi caduti, spinti, fanno da ponte (il secondo ha un isolotto a metà)
  o.cps.push({x:295,y:12},{x:309,y:12},{x:326,y:12},{x:341,y:12});
  L.clear(298,12,7,3);L.clear(318,12,18,3);L.solid(325,12,4,3);
