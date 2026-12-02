@@ -3612,7 +3612,8 @@ function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
- g.camY=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
+ const ty=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
+ g.camY=snap?ty:g.camY+(ty-g.camY)*(1-Math.exp(-5*dt));
 }
 
 /* ===== UI: menu capitoli ===== */
