@@ -61,7 +61,7 @@ body.splash #splash{display:flex}
 #tut .ring{transform-origin:50px 52px;animation:tutR 1.6s ease-out infinite}
 @keyframes tutR{from{transform:scale(.4);opacity:.9}to{transform:scale(1.6);opacity:0}}
 #tut .key{fill:none;stroke:#e8c98f;stroke-width:1.5}#tut .gl{fill:#e8c98f;font:600 15px Inter,sans-serif;text-anchor:middle}
-#tutb{position:fixed;left:0;right:0;bottom:calc(14vh + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity 1s;text-align:center;font:500 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d8cdb4;text-shadow:0 0 12px rgba(0,0,0,.9)}
+#tutb{position:fixed;left:0;right:50%;bottom:calc(14vh + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity 1s;text-align:center;font:500 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d8cdb4;text-shadow:0 0 12px rgba(0,0,0,.9)}
 #tutb.on{display:flex;opacity:1}#tutb.out{opacity:0}
 #tutb svg{width:92px;height:92px;overflow:visible}
 #tutb .bc{transform-origin:50px 50px;animation:tbR 10s ease-in-out infinite}
