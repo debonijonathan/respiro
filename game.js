@@ -1078,7 +1078,7 @@ registerMechanic('loop',{
  update(g,dt,s){
   const P=g.P,pc=P.x+6,cpx=g.cps[g.cpIdx].x*T;
   if(g.state==='collapse')s.dead=true;
-  if(s.dead&&g.state==='play'){s.dead=false;for(const z of s.zones){z.rec=[];z.ok=false;z.prev=pc}}
+  if(s.dead&&g.state==='play'){s.dead=false;for(const z of s.zones){z.rec=[];z.ok=false;z.acc=0;z.prev=pc}}
   for(const z of s.zones){
    const x0=z.x0*T,x1=z.x1*T;z.blink=Math.max(0,z.blink-dt*2.2);
    if(x1<=cpx)z.done=true;
@@ -1089,7 +1089,14 @@ registerMechanic('loop',{
    if(z.plate){const p=g.plates.find(p=>p.id===z.plate);ok=ok&&!!(p&&p.on)}
    if(z.plates)ok=ok&&z.plates.every(id=>{const p=g.plates.find(p=>p.id===id);return!!(p&&p.on)});
    if(z.keys)ok=ok&&gotKeys(g,z.keys.g)>=z.keys.n;
-   if(z.breath){if(g.guided&&pc>x0&&pc<x1&&g.bt>=z.breath&&!z.ok){z.ok=true;Snd.chime();z.msg='ora puoi andare.';z.msgT=g.time}ok=ok&&z.ok}
+   if(z.breath){
+    // basta stare fermi sotto la luce (respirare guidato e' piu' veloce): barra di progresso sopra la testa
+    const lx=(z.lamp!=null?z.lamp*T+12:(x0+x1)/2),near=Math.abs(pc-lx)<4.5*T;z.acc=z.acc||0;
+    if(!z.ok){
+     if(near&&g.state==='play'&&P.on){if(g.guided)z.acc+=dt*1.6;else if(Math.abs(P.vx)<14)z.acc+=dt;else z.acc=Math.max(0,z.acc-dt*0.8)}
+     else z.acc=Math.max(0,z.acc-dt*1.5);
+     if(z.acc>=z.breath){z.ok=true;Snd.chime();z.msg='ora puoi andare.';z.msgT=g.time}}
+    ok=ok&&z.ok}
    if(ok&&!z.solved&&!z.breath)Snd.chime();
    z.solved=ok;z.sa+=((ok?0:1)-z.sa)*Math.min(1,dt*3);
    const inside=pc>x0&&pc<x1;
@@ -1152,6 +1159,12 @@ registerMechanic('loop',{
    if(z.blink>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,z.blink*1.5)})`;ctx.fillRect(g.camX-60,g.camY-60,W/sc+120,H/sc+120)}
    const a=g.time-z.msgT;
    if(a>0&&a<4.5)worldText(g,L(z.msg),g.P.x+6,g.P.y-16,Math.min(1,a*2)*Math.min(1,(4.5-a)));
+   if(z.breath&&!z.ok&&!z.done&&g.state==='play'){
+    const lx=(z.lamp!=null?z.lamp*T+12:(z.x0+z.x1)*T/2),pc=g.P.x+6,d=Math.abs(pc-lx);
+    if(d<8*T&&!(a>0&&a<4.5))worldText(g,L('fermati sotto la luce. respira.'),pc,g.P.y-62,Math.min(1,(8*T-d)/(2*T)));
+    if(z.acc>0.05){const fr=Math.min(1,z.acc/z.breath),cx=pc,cy=g.P.y-46;ctx.save();
+     ctx.strokeStyle='rgba(232,201,143,0.25)';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(cx,cy,9,0,6.2832);ctx.stroke();
+     ctx.strokeStyle='rgba(245,225,175,0.95)';ctx.beginPath();ctx.arc(cx,cy,9,-Math.PI/2,-Math.PI/2+6.2832*fr);ctx.stroke();ctx.restore()}}
   }
  }
 });
@@ -1218,43 +1231,61 @@ registerMechanic('crumble',{
 /* ===== Meccanica: passante (capitolo III) =====
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-function drawPasser(c,x,y,dir,t,turn,al){
- c.save();c.translate(x,y);c.scale(dir*0.92,0.92);c.globalAlpha=al;
- const sw=Math.sin(t*2.2),D='#080706';
- // cappotto lungo che sfiora il pavimento, con l'orlo che ondeggia
- c.fillStyle=D;c.beginPath();c.moveTo(-5.5,-55);c.quadraticCurveTo(-10,-30,-9+sw*1.2,-1);c.lineTo(8+sw*1.2,-1);c.quadraticCurveTo(9.5,-30,5.5,-55);c.quadraticCurveTo(0,-58,-5.5,-55);c.closePath();c.fill();
- // spalle curve e collo piegato in avanti
- c.beginPath();c.moveTo(-3,-54);c.quadraticCurveTo(2,-60,6,-60);c.lineTo(5,-56);c.quadraticCurveTo(1,-55,-1,-52);c.closePath();c.fill();
- // braccia lunghissime che pendono fino alle ginocchia
- c.strokeStyle=D;c.lineCap='round';c.lineWidth=2.1;
- c.beginPath();c.moveTo(-3,-52);c.quadraticCurveTo(-7+sw*1.5,-30,-6+sw*2.5,-10);c.stroke();
- c.beginPath();c.moveTo(3,-52);c.quadraticCurveTo(8-sw*1.5,-30,5-sw*2.5,-9);c.stroke();
- c.fillStyle='#8f897c';c.beginPath();c.ellipse(-6+sw*2.5,-8.6,1.1,2.4,0.1,0,6.2832);c.fill();c.beginPath();c.ellipse(5-sw*2.5,-7.6,1.1,2.4,-0.1,0,6.2832);c.fill();
- // testa: ovale pallido e vuoto, inclinato; quando si gira verso di te compare una fessura rossa
- c.save();c.translate(6.5,-64);c.rotate(0.14*Math.sin(t*0.7)-0.32*turn);
- const g2=c.createRadialGradient(1.5,-1,0.5,0,0,7.5);g2.addColorStop(0,'#cfc8b8');g2.addColorStop(1,'#6e685c');c.fillStyle=g2;
- c.beginPath();c.ellipse(0,0,4.6,6.6,0,0,6.2832);c.fill();
- const fx=lerp(2.6,0.2,turn);c.fillStyle=`rgba(40,10,8,${0.25+0.7*turn})`;c.fillRect(fx-0.35,-2.6,0.7,4.6);
+function drawPasser(c,x,y,dir,t,turn,al,stoop){
+ stoop=stoop||0;
+ const sw=Math.sin(t*0.9),sw2=Math.sin(t*1.7+1),D='#040303',breath=Math.sin(t*0.8)*2;
+ c.save();c.translate(x,y);c.scale(dir*0.7,0.7);c.globalAlpha=al;c.lineCap='round';c.lineJoin='round';
+ // cappotto lacero: spalle strette, orlo a brandelli che sfiora il pavimento
+ c.fillStyle=D;c.beginPath();c.moveTo(-34,-214+breath);c.quadraticCurveTo(-48,-120,-58+sw*3,-4);
+ for(let k=0;k<9;k++){const px=-58+k*13+sw*3,py=-4+(k%2?-9-hash(k*2.1)*9:6);c.lineTo(px+6,py)}
+ c.lineTo(60+sw*3,-4);c.quadraticCurveTo(50,-120,36,-214+breath);c.quadraticCurveTo(0,-226+breath,-34,-214+breath);c.closePath();c.fill();
+ // gobba e collo lunghissimo piegato in avanti
+ const hx=18+stoop*46,hy=-250+stoop*34+breath*0.5;
+ c.beginPath();c.moveTo(-30,-214+breath);c.quadraticCurveTo(-20,-244,6,-240);c.lineTo(22,-230+breath);c.quadraticCurveTo(6,-226,-4,-212+breath);c.closePath();c.fill();
+ c.strokeStyle=D;c.lineWidth=15;c.beginPath();c.moveTo(4,-226+breath);c.quadraticCurveTo(10+stoop*20,-244,hx-2,hy+24);c.stroke();
+ // braccia sproporzionate, mani a ragno che quasi toccano terra
+ c.lineWidth=7;
+ for(const side of[-1,1]){const w=side>0?sw:sw2,sx=side*30,ex=side*(52+w*3),hx2=side*(56+w*8),hy2=-14;
+  c.beginPath();c.moveTo(sx,-208+breath);c.quadraticCurveTo(ex+side*8,-150,ex,-96);c.quadraticCurveTo(hx2-side*6,-52,hx2,hy2);c.stroke();
+  c.lineWidth=2.4;for(let f=0;f<5;f++){const a=(f-2)*0.28+side*0.1,l=26+hash(f*3.7+side)*14,tw=Math.sin(t*2.3+f+side)*2.5;
+   c.beginPath();c.moveTo(hx2,hy2);c.quadraticCurveTo(hx2+Math.sin(a)*l*0.5+tw,hy2+Math.cos(a)*l*0.5,hx2+Math.sin(a)*l*0.9+tw*1.6,hy2+Math.cos(a)*l+8);c.stroke()}
+  c.lineWidth=7}
+ // testa: lunga, pallida, svuotata. di profilo mentre cammina, di fronte quando si gira verso di te
+ c.save();c.translate(hx,hy);c.rotate(0.1*Math.sin(t*0.6)-0.22*turn+stoop*0.18);
+ const sx=lerp(0.42,1,turn);c.scale(sx*1.3,1.3);
+ const g2=c.createLinearGradient(-18,-30,18,30);g2.addColorStop(0,'#8d877a');g2.addColorStop(1,'#26231e');c.fillStyle=g2;
+ c.beginPath();c.moveTo(0,-34);c.bezierCurveTo(24,-30,22,10,10,34);c.quadraticCurveTo(0,42,-10,34);c.bezierCurveTo(-22,10,-24,-30,0,-34);c.closePath();c.fill();
+ // occhiaie vuote
+ c.fillStyle='#030202';const ey=-9;
+ for(const ex of[-8.5,8.5]){c.beginPath();c.ellipse(ex*lerp(0.8,1,turn),ey,5.4,9.5,ex*0.014,0,6.2832);c.fill()}
+ // bocca: sorriso sottile e troppo largo, con denti a tacche
+ const mw=lerp(10,15,turn),my=17+stoop*1.5;
+ c.strokeStyle='#030202';c.lineWidth=1.8;c.beginPath();c.moveTo(-mw,my-4);c.quadraticCurveTo(0,my+7+turn*2,mw,my-4);c.stroke();
+ c.lineWidth=0.9;c.beginPath();for(let k=-5;k<=5;k++){const px=k*mw/5.4,py=my-4+(1-Math.pow(k/5.4,2))*(7+turn*2)*0.5;c.moveTo(px,py-2.2);c.lineTo(px,py+2.2)}c.stroke();
  c.restore();c.restore();
- if(turn>0.2){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=al*turn;const ex=x+dir*0.92*(6.5+lerp(2.6,0.2,turn)),ey=y-0.92*64;
-  const eg=c.createRadialGradient(ex,ey,0,ex,ey,9);eg.addColorStop(0,'rgba(255,60,40,0.7)');eg.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=eg;c.fillRect(ex-9,ey-9,18,18);c.restore()}
+ // pupille che si accendono quando ti ha visto
+ if(turn>0.25){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=al*clamp((turn-0.25)*1.6,0,1);
+  for(const e of[-8.5,8.5]){const px=x+dir*0.7*(hx+e*sx*1.3),py=y+0.7*(hy-9*1.3);
+   const gr=c.createRadialGradient(px,py,0,px,py,15);gr.addColorStop(0,'rgba(255,70,45,0.95)');gr.addColorStop(0.3,'rgba(255,50,35,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(px-15,py-15,30,30)}
+  c.restore()}
 }
 registerMechanic('passer',{
- init(g,d){return{state:'wait',t:0,next:10+Math.random()*8,dir:1,dur:18,held:false,holdT:0,turn:0,ph:0,x:-999,seen:false}},
+ init(g,d){return{state:'wait',t:0,next:9+Math.random()*7,dir:1,dur:28,held:false,holdT:0,turn:0,stoop:0,ph:0,x:-999,seen:false}},
  update(g,dt,s){
   if(g.state!=='play')return;
-  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.dir=Math.random()<0.5?1:-1;s.dur=17+Math.random()*5;s.held=false;s.holdT=0;s.turn=0;s.stopAt=0.38+Math.random()*0.24}return}
-  const pause=s.held&&s.holdT<3;
+  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.dir=Math.random()<0.5?1:-1;s.dur=26+Math.random()*6;s.held=false;s.holdT=0;s.turn=0;s.stoop=0;s.stopAt=0.36+Math.random()*0.26;Snd.rumble()}return}
+  const HOLD=5,pause=s.held&&s.holdT<HOLD;
   if(pause)s.holdT+=dt;else s.t+=dt;
   const p=s.t/s.dur;
   if(!s.held&&p>=s.stopAt){s.held=true;s.holdT=0}
-  s.turn=pause?sstep(0,0.8,s.holdT)*(1-sstep(2.2,3,s.holdT)):0;
-  if(!pause){const o=s.ph;s.ph+=dt*0.95;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx)Snd.thud(0.16)}
-  const vw=W/sc,q=clamp(p,0,1);s.x=g.camX+vw*(s.dir>0?lerp(-0.15,1.15,q):lerp(1.15,-0.15,q));
-  if(p>=1){s.state='wait';s.t=0;s.next=20+Math.random()*18;s.x=-999}
+  s.turn=pause?sstep(0,1.6,s.holdT)*(1-sstep(4.1,5,s.holdT)):0;
+  s.stoop=pause?sstep(1.2,3.4,s.holdT)*(1-sstep(4.2,5,s.holdT)):0;
+  if(!pause){const o=s.ph;s.ph+=dt*0.55;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx){Snd.thud(0.32);g.jolt=Math.max(g.jolt||0,0.7)}}
+  const vw=W/sc,q=clamp(p,0,1);s.x=g.camX+vw*(s.dir>0?lerp(-0.3,1.3,q):lerp(1.3,-0.3,q));
+  if(p>=1){s.state='wait';s.t=0;s.next=18+Math.random()*16;s.x=-999}
  },
- contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.5?2:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk')return;drawPasser(c,s.x,12*T-2,s.dir,g.time,s.turn,0.72)}
+ contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
+ drawBack(c,g,s){if(s.state!=='walk')return;drawPasser(c,s.x,12*T-2,s.dir,g.time,s.turn,0.9,s.stoop)}
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
@@ -1590,111 +1621,151 @@ registerMechanic('tree',{
 });
 
 /* ===== Meccanica: l'occhio gigante =====
-   Un occhio incastrato nel muro in fondo alla sala. A intervalli regolari si apre e guarda tre punti, uno dopo l'altro
-   (lontano, medio, vicino): il fascio e' un vero raggio, fermato da casse e muri. Se ti prende diventa rosso e sei finito.
-   Ci si salva dietro le casse inchiodate. Una leva dietro l'ultima cassa fa cadere la palpebra di pietra e lo uccide. */
+   Un occhio enorme incastrato nel muro in fondo alla sala. Ritmo chiaro, sempre uguale:
+   1) DORMIENTE: occhio chiuso, l'icona in alto mostra il tempo che resta. Si corre.
+   2) AVVISO: l'occhio si apre a meta', rombo che sale, la sala si illumina piano. Ultimo momento per ripararsi.
+   3) SGUARDO: tutta la sala e' inondata di luce. Chi e' alla luce e' finito. Sono sicure solo le zone d'ombra dietro le casse.
+   Una leva nell'ultima zona d'ombra fa cadere la palpebra di pietra: l'occhio viene schiacciato e il muro si apre. */
 registerMechanic('boss',{
- init(g,d){const o=d[0];return{xe:o.x*T,gy:(o.y||12)*T,arena:o.arena*T,lever:o.lever,looks:o.looks,wall:o.wall,
-  k:0,t:-1.5,open:0,beam:0,red:0,seen:false,seenT:0,aim:Math.PI,aimFrom:Math.PI,state:'live',lid:0,lidT:0,hit:false,deadT:0,pdead:false}},
- aimFor(s,k){const ox=s.xe-12,oy=s.gy-34;return Math.atan2(s.gy-oy,-s.looks[k]*T)},
+ init(g,d){const o=d[0];return{xe:o.x*T,gy:(o.y||12)*T,arena:o.arena*T,lever:o.lever,wall:o.wall,
+  ph:'sleep',t:0,sleepFor:3.4,open:0,light:0,red:0,seen:false,seenT:0,aim:Math.PI,intro:0,introT:0,flash:0,
+  state:'live',lid:0,lidT:0,crush:0,hit:false,deadT:0,pdead:false,pulse:0}},
+ pockets(g,s){return g.boxes.filter(b=>b.fixed&&b.x>=s.arena&&b.x<s.xe)},
+ safe(g,s){const P=g.P,px=P.x+P.w/2;if(P.y+P.h<s.gy-10)return false;
+  for(const b of MECH.boss.pockets(g,s))if(px>=b.x-3.5*T&&px<=b.x+2)return true;return false},
+ eye(s){return{x:s.xe+36,y:s.gy-60}},
+ focus(s){return s.intro===1||s.state==='lid'||(s.state==='dead'&&s.deadT<1.8)},
  update(g,dt,s){
-  const P=g.P,ox=s.xe-12,oy=s.gy-34;
+  const P=g.P,E=MECH.boss.eye(s);
+  s.flash=Math.max(0,s.flash-dt*1.4);s.pulse+=dt;
   if(g.state==='collapse')s.pdead=true;
-  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.k=0;s.t=-1.5;s.open=0;s.beam=0;s.red=0;s.seen=false}}
+  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=2.6;s.open=0;s.light=0;s.red=0;s.seen=false}}
   if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
-   if(lv&&lv.on){s.state='lid';s.lidT=0;s.beam=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
+   if(lv&&lv.on){s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
   if(s.state==='lid'){
-   s.lidT+=dt;s.lid=Math.min(1,s.lidT/0.9);s.lid*=s.lid;s.open=Math.max(0,s.open-dt*3);
-   if(s.lidT>=0.9&&!s.hit){s.hit=true;Snd.boom(1);Snd.crack();g.jolt=Math.max(g.jolt||0,9);
-    for(let i=0;i<24;i++)fxAdd('dust',s.xe-10+(Math.random()-.5)*70,s.gy-34+(Math.random()-.5)*70,(Math.random()-.5)*90,(Math.random()-.5)*50,0.8+Math.random()*0.5,2)}
-   if(s.lidT>=2.6){s.state='dead';s.deadT=0;
+   const q=s.lidT+=dt;
+   if(q<0.7){s.open=Math.min(1,s.open+dt*3);s.red=Math.min(1,s.red+dt*2.5);if(Math.random()<dt*10)g.jolt=Math.max(g.jolt||0,2.5)}
+   else if(q<1.6)s.lid=Math.pow((q-0.7)/0.9,2);
+   if(q>=1.6&&!s.hit){s.hit=true;s.lid=1;Snd.boom(1);Snd.crack();Snd.rumble();s.flash=0.9;g.jolt=Math.max(g.jolt||0,12);
+    for(let i=0;i<34;i++)fxAdd('dust',E.x+(Math.random()-.5)*110,E.y+(Math.random()-.5)*90,(Math.random()-.5)*110,(Math.random()-.5)*70,0.9+Math.random()*0.6,2);
+    for(let i=0;i<18;i++)fxAdd('frag',E.x+(Math.random()-.5)*90,E.y-40,(Math.random()-.5)*140,-20-Math.random()*60,1+Math.random()*0.6,1.5+Math.random()*3)}
+   if(q>=1.6){s.crush=Math.min(1,(q-1.6)/2.0);if(Math.random()<dt*6){g.jolt=Math.max(g.jolt||0,3.5);fxAdd('mote',E.x+(Math.random()-.5)*60,E.y+(Math.random()-.5)*60,(Math.random()-.5)*40,-20-Math.random()*30,1.2,1)}}
+   if(q>=3.6){s.state='dead';s.deadT=0;s.flash=1;
     const i0=Math.round(s.xe/T);for(let j=8;j<=11;j++)for(let i=i0;i<i0+s.wall;i++)g.L.g[j*g.L.w+i]=0;
-    Snd.boom(1);Snd.chime();g.jolt=Math.max(g.jolt||0,10);g.T=Math.max(0,g.T-30);
-    for(let i=0;i<60;i++)fxAdd('ash',s.xe+(Math.random()-.5)*100,s.gy-34+(Math.random()-.5)*90,(Math.random()-.5)*50,-10-Math.random()*30,1.5+Math.random()*1.2,0.8+Math.random()*1.6);
-    for(let i=0;i<30;i++)fxAdd('frag',s.xe+Math.random()*60,s.gy-30-Math.random()*60,(Math.random()-.5)*160,-40-Math.random()*120,1.2+Math.random()*0.6,1.5+Math.random()*3);
-    for(let i=0;i<24;i++){const a=Math.random()*6.28;fxAdd('mote',s.xe,s.gy-34,Math.cos(a)*60,Math.sin(a)*60,1.4,1)}}
+    Snd.boom(1);Snd.boom(1);Snd.chime();Snd.crack();g.jolt=Math.max(g.jolt||0,14);g.T=Math.max(0,g.T-30);
+    for(let i=0;i<90;i++)fxAdd('ash',E.x+(Math.random()-.5)*120,E.y+(Math.random()-.5)*110,(Math.random()-.5)*90,-10-Math.random()*40,1.6+Math.random()*1.4,0.8+Math.random()*1.8);
+    for(let i=0;i<50;i++)fxAdd('frag',E.x+(Math.random()-.5)*60,E.y+(Math.random()-.5)*60,(Math.random()-.5)*260,-60-Math.random()*160,1.3+Math.random()*0.8,1.5+Math.random()*3.5);
+    for(let i=0;i<40;i++){const a=Math.random()*6.28,v=40+Math.random()*90;fxAdd('mote',E.x,E.y,Math.cos(a)*v,Math.sin(a)*v,1.6,1)}}
    return}
   if(s.state==='dead'){s.deadT+=dt;return}
-  // il ciclo parte solo quando sei nella sala
-  if(P.x<s.arena||P.x>s.xe){s.t=-1.5;s.k=0;s.open=Math.max(0,s.open-dt*3);s.beam=0;s.red=0;s.seen=false;return}
-  if(g.state==='collapse'){return}
+  // fuori dalla sala tutto si ferma
+  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1)s.intro=2;return}
   if(g.state!=='play')return;
-  s.t+=dt;
-  if(s.t<0){s.open=Math.max(0,s.open-dt*4);s.beam=0}
-  else{
-   const tg=MECH.boss.aimFor(s,s.k);
-   if(s.t-dt<0)s.aimFrom=s.aim;
-   s.aim=lerp(s.aimFrom,tg,sstep(0,0.7,s.t));
-   if(s.t<0.8){s.open=sstep(0,0.8,s.t);s.beam=sstep(0.15,0.8,s.t);if(s.t-dt<0)Snd.creak([90,135,200][s.k%3],[70,100,150][s.k%3],0.16,0.8)}
-   else if(s.t<1.8){s.open=1;s.beam=1}
-   else if(s.t<2.15){s.open=s.beam=1-sstep(1.8,2.15,s.t)}
-   else{s.open=s.beam=0;s.t=-0.9;s.k=(s.k+1)%s.looks.length}
-  }
-  // ti ha visto? tre punti del corpo, nel cono del raggio e in linea retta senza ostacoli
-  if(s.t>0.7&&s.t<2.0&&!s.seen){
-   const Lt=Math.hypot(-s.looks[s.k]*T,s.gy-oy)+10;
-   for(const hy of[4,12,20]){const px=P.x+6,py=P.y+hy,dx=px-ox,dy=py-oy,rho=Math.hypot(dx,dy);
-    if(dx<0&&rho<Lt){let df=Math.atan2(dy,dx)-s.aim;df=Math.atan2(Math.sin(df),Math.cos(df));
-     if(Math.abs(df)<0.05+5/rho&&los(ox,oy,px,py)){s.seen=true;s.seenT=0;Snd.tone(1100,320,0.22,0.5,'sawtooth');break}}}
-  }
-  if(s.seen){s.seenT+=dt;s.red=Math.min(1,s.red+dt*8);s.beam=1;s.open=1;
-   if(s.seenT>0.22){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
+  // prima volta che entri: l'occhio si apre un attimo, lo vedi (non e' ancora pericoloso)
+  if(s.intro===0){s.intro=1;s.introT=0;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
+  if(s.intro===1){s.introT+=dt;const q=s.introT;
+   s.open=q<0.8?sstep(0,0.8,q)*0.8:q<1.8?0.8:Math.max(0,0.8-(q-1.8)*1.6);
+   if(q>2.4){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4}
+   s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*4));return}
+  s.t+=dt;s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*5));
+  if(s.ph==='sleep'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);
+   if(s.t>=s.sleepFor){s.ph='warn';s.t=0;Snd.creak(60,150,0.22,1.1);Snd.tone(90,300,1.2,0.2,'sawtooth')}}
+  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.2,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
+   if(s.t>=1.2){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
+  else if(s.ph==='gaze'){s.open=1;s.light=Math.min(1,s.light+dt*5);
+   if(s.t>0.3&&!s.seen&&!MECH.boss.safe(g,s)){s.seen=true;s.seenT=0;Snd.tone(1100,320,0.22,0.5,'sawtooth')}
+   if(s.t>=1.4){s.ph='close';s.t=0}}
+  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.5){s.ph='sleep';s.t=0;s.sleepFor=3.4}}
+  if(s.seen){s.seenT+=dt;s.red=Math.min(1,s.red+dt*8);s.light=1;s.open=1;
+   if(s.seenT>0.2){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
+  else s.red=Math.max(0,s.red-dt*4);
  },
  contrib(g,s){return{rate:0,expo:0}},
- // alone dell'occhio sopra la vignetta: si deve vedere anche quando e' lontano e al buio
- drawPost(ctx,g,s){
-  const ex=s.xe-2,ey=s.gy-34;if(s.state==='dead'||ex<g.camX-160||ex>g.camX+W/sc+160)return;
-  const a=s.state==='lid'?0.5*Math.max(0,1-s.lidT/2.6):0.55*s.beam+0.2*s.open,r=s.red;if(a<=0.01)return;
-  ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(ex,ey,10,ex,ey,110);
-  const c=r>0.05||s.state==='lid'?'255,70,45':'255,240,215';gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=gr;ctx.fillRect(ex-110,ey-110,220,220);ctx.restore()
+ glow(ctx,g,s){
+  if(s.state==='dead')return;const E=MECH.boss.eye(s);if(E.x<g.camX-200||E.x>g.camX+W/sc+200)return;
+  const a=s.state==='lid'?0.5*Math.max(0,1-s.lidT/3.6):0.5*s.light+0.25*s.open,r=s.red;if(a<=0.01)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(E.x,E.y,10,E.x,E.y,170);
+  const c=r>0.05||s.state==='lid'?'255,70,45':'255,225,190';gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=gr;ctx.fillRect(E.x-170,E.y-170,340,340);ctx.restore()
  },
- drawFront(ctx,g,s){
-  const ex=s.xe-2,ey=s.gy-34,ox=ex-10,t=g.time,R=34;
-  if(ex<g.camX-140||ex>g.camX+W/sc+140)return;
-  // fascio: un vero raggio, si ferma sulle casse
-  if(s.beam>0.02&&s.state==='live'){
-   const a=s.aim,Lc=castRay(ox,ey,a,1700),c=Math.cos(a),sn=Math.sin(a),w=Math.tan(0.05)*Lc+3,ex2=ox+c*Lc,ey2=ey+sn*Lc,px=-sn*w,py=c*w,b=s.beam,r=s.red;
-   ctx.save();
-   const col=r>0.05?[255,Math.round(70-30*r),Math.round(48-20*r)]:[255,246,226];
-   const gr=ctx.createLinearGradient(ox,ey,ex2,ey2);gr.addColorStop(0,`rgba(${col},${(0.4+0.3*r)*b})`);gr.addColorStop(1,`rgba(${col},${(0.14+0.25*r)*b})`);
-   ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(ox,ey);ctx.lineTo(ex2+px,ey2+py);ctx.lineTo(ex2-px,ey2-py);ctx.closePath();ctx.fill();
-   ctx.strokeStyle=`rgba(20,20,22,${0.22*b})`;ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(ox,ey);ctx.lineTo(ex2+px,ey2+py);ctx.moveTo(ox,ey);ctx.lineTo(ex2-px,ey2-py);ctx.stroke();
-   ctx.strokeStyle=`rgba(${col},${0.75*b})`;ctx.lineWidth=1.3+1.5*r;ctx.beginPath();ctx.moveTo(ox,ey);ctx.lineTo(ex2,ey2);ctx.stroke();
-   if(!lowFx){ctx.globalCompositeOperation='lighter';const sg=ctx.createRadialGradient(ex2,ey2,0,ex2,ey2,30);sg.addColorStop(0,`rgba(${col},${0.5*b})`);sg.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=sg;ctx.fillRect(ex2-30,ey2-30,60,60)}
-   ctx.restore()}
-  ctx.save();ctx.translate(ex,ey);
-  // incavo di pietra con crepe
-  ctx.fillStyle='#050606';ctx.beginPath();ctx.arc(0,0,R+9,0,6.2832);ctx.fill();
-  ctx.strokeStyle='rgba(205,215,220,0.16)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,R+9,0,6.2832);ctx.stroke();
-  ctx.strokeStyle='rgba(205,215,220,0.1)';ctx.beginPath();for(let k=0;k<10;k++){const a=k*0.63+0.2,r0=R+9,r1=R+16+hash(k*2.3)*14;ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a+0.05)*r1,Math.sin(a+0.05)*r1)}ctx.stroke();
-  if(s.state!=='dead'){
-   const op=s.open,oh=R*(0.05+0.95*op),r=s.red,tw=Math.sin(t*2.1)*0.6;
-   ctx.save();ctx.beginPath();ctx.ellipse(0,0,R,oh,0,0,6.2832);ctx.clip();
-   ctx.fillStyle=r>0.05?`rgb(235,${Math.round(205-90*r)},${Math.round(195-100*r)})`:'#dcd7ca';ctx.fillRect(-R,-R,2*R,2*R);
-   ctx.strokeStyle=`rgba(150,40,35,${0.25+0.35*r})`;ctx.lineWidth=0.7;ctx.beginPath();
-   for(let k=0;k<9;k++){const a=k*0.7+0.4,x0=Math.cos(a)*R*0.98,y0=Math.sin(a)*R*0.7;ctx.moveTo(x0,y0);ctx.quadraticCurveTo(x0*0.7,y0*0.4+tw,x0*0.4,y0*0.25)}ctx.stroke();
-   const ix=Math.cos(s.aim)*11,iy=Math.sin(s.aim)*3;
-   ctx.fillStyle=r>0.05?`rgb(${Math.round(120+80*r)},${Math.round(60-30*r)},${Math.round(40-20*r)})`:'#6e6650';ctx.beginPath();ctx.arc(ix,iy,18,0,6.2832);ctx.fill();
-   ctx.strokeStyle='rgba(20,16,10,0.55)';ctx.lineWidth=1.2;ctx.stroke();
-   ctx.fillStyle='#050505';ctx.beginPath();ctx.ellipse(ix,iy,3.2+2.5*r,14,0,0,6.2832);ctx.fill();
-   ctx.fillStyle='rgba(255,255,255,0.7)';ctx.beginPath();ctx.arc(ix+5,iy-7,2.6,0,6.2832);ctx.fill();
+ drawPost(ctx,g,s){MECH.boss.glow(ctx,g,s);MECH.boss.body(ctx,g,s)},
+ body(ctx,g,s){
+  const E=MECH.boss.eye(s),ex=E.x,ey=E.y,t=g.time,R=44,vw=W/sc,vh=H/sc,live=s.state==='live',inArena=g.P.x>=s.arena&&g.P.x<=s.xe;
+  // 1) la luce che inonda la sala, con le zone d'ombra dietro le casse
+  if(live&&s.light>0.01&&g.camX<s.xe){
+   const xl=Math.max(g.camX-8,s.arena-80),xr=s.xe,yt=s.gy-130,yb=s.gy+3,L=s.light,col=s.red>0.05?[255,60,40]:s.ph==='gaze'?[255,200,160]:[255,190,130];
+   ctx.save();ctx.globalCompositeOperation='lighter';
+   const pk=MECH.boss.pockets(g,s);
+   ctx.beginPath();ctx.rect(xl,yt,xr-xl,yb-yt);
+   for(const b of pk){ctx.moveTo(b.x+2,s.gy-42);ctx.lineTo(b.x-3.5*T,s.gy-32);ctx.lineTo(b.x-3.5*T,yb+2);ctx.lineTo(b.x+2,yb+2);ctx.closePath()}
+   ctx.save();ctx.clip('evenodd');
+   const gr=ctx.createLinearGradient(0,yt,0,yb);gr.addColorStop(0,`rgba(${col},0)`);gr.addColorStop(0.55,`rgba(${col},${0.07*L})`);gr.addColorStop(1,`rgba(${col},${0.3*L})`);
+   ctx.fillStyle=gr;ctx.fillRect(xl,yt,xr-xl,yb-yt);
+   ctx.fillStyle=`rgba(${col},${0.5*L})`;ctx.fillRect(xl,s.gy-2,xr-xl,4);
+   ctx.strokeStyle=`rgba(${col},${0.08*L})`;ctx.lineWidth=7;ctx.beginPath();
+   for(let k=0;k<8;k++){const x0=xl+((k*97+Math.floor(g.camX/97)*97)%(xr-xl));ctx.moveTo(x0+60,yt);ctx.lineTo(x0-40,yb)}ctx.stroke();
    ctx.restore();
-   // bordo delle palpebre
-   ctx.strokeStyle='#050606';ctx.lineWidth=3.4;ctx.beginPath();ctx.ellipse(0,0,R,oh,0,0,6.2832);ctx.stroke();
-   if(op<0.25){ctx.lineWidth=1.2;ctx.beginPath();for(let k=-4;k<=4;k++){ctx.moveTo(k*7,oh);ctx.lineTo(k*7+k*0.8,oh+5+Math.abs(k)*0.4)}ctx.stroke()}
-   // la palpebra di pietra che cade
-   if(s.state==='lid'){
-    const H=2*R+24,top=-R-12-H*(1-s.lid);
-    ctx.fillStyle='#0b0c0c';ctx.beginPath();ctx.moveTo(-R-12,top);ctx.lineTo(R+12,top);ctx.lineTo(R+12,top+H-14);ctx.quadraticCurveTo(0,top+H+8,-R-12,top+H-14);ctx.closePath();ctx.fill();
-    ctx.strokeStyle='rgba(210,222,228,0.28)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-R-12,top+H-14);ctx.lineTo(-R-12,top);ctx.lineTo(R+12,top);ctx.stroke();
-    ctx.strokeStyle='rgba(210,222,228,0.1)';ctx.lineWidth=0.8;ctx.beginPath();for(let k=1;k<5;k++){ctx.moveTo(-R-8,top+k*H/5);ctx.lineTo(R+8,top+k*H/5)}ctx.stroke();
-    // catene che la reggono
-    ctx.strokeStyle='#060707';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-R*0.5,top);ctx.lineTo(-R*0.5,-ey+72);ctx.moveTo(R*0.5,top);ctx.lineTo(R*0.5,-ey+72);ctx.stroke();
-    if(s.lidT>0.9){const q=clamp((s.lidT-0.9)/1.5,0,1);ctx.strokeStyle=`rgba(255,80,50,${0.9*q})`;ctx.lineWidth=1.3;ctx.beginPath();
-     ctx.moveTo(-6,-R-10);ctx.lineTo(3,-22);ctx.lineTo(-5,-6);ctx.lineTo(6,8);ctx.lineTo(-2,24);ctx.moveTo(3,-22);ctx.lineTo(22,-12);ctx.moveTo(-5,-6);ctx.lineTo(-24,2);ctx.stroke()}
+   // le zone sicure: leggero riflesso freddo
+   ctx.fillStyle=`rgba(130,165,215,${0.09*L})`;
+   for(const b of pk){ctx.beginPath();ctx.moveTo(b.x+2,s.gy-42);ctx.lineTo(b.x-3.5*T,s.gy-32);ctx.lineTo(b.x-3.5*T,yb);ctx.lineTo(b.x+2,yb);ctx.closePath();ctx.fill()}
+   ctx.restore()}
+  // 2) il mostro: massa di carne nel muro, occhio, palpebra
+  if(s.state!=='dead'&&ex>g.camX-160&&ex<g.camX+vw+160){
+   ctx.save();ctx.translate(ex,ey);
+   const br=Math.sin(s.pulse*1.3)*1.5;
+   {const ha=(0.3+0.45*s.open+0.3*s.red)*(s.state==='lid'?1:1),hg=ctx.createRadialGradient(0,0,R*0.6,0,0,190);hg.addColorStop(0,`rgba(${s.red>0.05||s.state==='lid'?'170,60,48':'120,95,85'},${ha})`);hg.addColorStop(1,'rgba(120,80,70,0)');ctx.fillStyle=hg;ctx.fillRect(-190,-190,380,380)}
+   // massa scura con tentacoli sulla parete
+   ctx.fillStyle='#040505';ctx.beginPath();ctx.ellipse(0,0,R+22+br,R+26+br,0,0,6.2832);ctx.fill();
+   ctx.strokeStyle='#040505';ctx.lineCap='round';
+   for(let k=0;k<12;k++){const a=k*0.5236+0.2,l=R+30+hash(k*3.1)*46,w=5+hash(k*1.7)*7,sw=Math.sin(s.pulse*0.9+k)*5;
+    ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(Math.cos(a)*(R+10),Math.sin(a)*(R+10));
+    ctx.quadraticCurveTo(Math.cos(a+0.25)*(R+l*0.5)+sw,Math.sin(a+0.25)*(R+l*0.5),Math.cos(a+0.1)*(R+l),Math.sin(a+0.1)*(R+l)+sw);ctx.stroke()}
+   ctx.strokeStyle=`rgba(180,50,40,${0.18+0.3*s.light+0.3*s.red})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,R+22+br,0,6.2832);ctx.stroke();
+   ctx.strokeStyle='rgba(205,215,220,0.12)';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<12;k++){const a=k*0.55,r0=R+22,r1=R+34+hash(k*2.3)*16;ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a+0.05)*r1,Math.sin(a+0.05)*r1)}ctx.stroke();
+   const op=s.open,oh=R*(0.06+0.94*op),r=s.red,tw=Math.sin(t*2.1)*0.8,rg=s.state==='lid'?1:r;
+   ctx.save();ctx.beginPath();ctx.ellipse(0,0,R,oh,0,0,6.2832);ctx.clip();
+   ctx.fillStyle=rg>0.05?`rgb(235,${Math.round(205-100*rg)},${Math.round(195-110*rg)})`:s.ph==='warn'?'#e6cfa8':'#dcd7ca';ctx.fillRect(-R,-R,2*R,2*R);
+   ctx.strokeStyle=`rgba(150,40,35,${0.3+0.4*rg})`;ctx.lineWidth=0.9;ctx.beginPath();
+   for(let k=0;k<13;k++){const a=k*0.5+0.3,x0=Math.cos(a)*R*0.98,y0=Math.sin(a)*R*0.75;ctx.moveTo(x0,y0);ctx.quadraticCurveTo(x0*0.7,y0*0.4+tw,x0*0.4,y0*0.25)}ctx.stroke();
+   const ix=-Math.min(1,Math.abs(Math.cos(s.aim)))*15,iy=Math.sin(s.aim)*7;
+   ctx.fillStyle=rg>0.05?`rgb(${Math.round(120+90*rg)},${Math.round(60-30*rg)},${Math.round(40-20*rg)})`:s.ph==='warn'?'#8a6a32':'#6e6650';ctx.beginPath();ctx.arc(ix,iy,25,0,6.2832);ctx.fill();
+   ctx.strokeStyle='rgba(20,16,10,0.6)';ctx.lineWidth=1.6;ctx.stroke();
+   const sl=s.ph==='gaze'||s.seen||s.state==='lid'?7:4;
+   ctx.fillStyle='#050505';ctx.beginPath();ctx.ellipse(ix,iy,sl+2.5*rg,20,0,0,6.2832);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,0.75)';ctx.beginPath();ctx.arc(ix+8,iy-9,3.4,0,6.2832);ctx.fill();
+   ctx.restore();
+   ctx.strokeStyle='#050606';ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(0,0,R,oh,0,0,6.2832);ctx.stroke();
+   if(op<0.3){ctx.lineWidth=1.4;ctx.beginPath();for(let k=-5;k<=5;k++){ctx.moveTo(k*7.5,oh);ctx.lineTo(k*7.5+k*0.9,oh+6+Math.abs(k)*0.5)}ctx.stroke()}
+   // la palpebra di pietra
+   if(s.state==='lid'&&s.lid>0){
+    const H=2*R+36,top=-R-18-(H+ey)*(1-s.lid)+(s.hit?Math.sin(s.lidT*40)*Math.max(0,1-(s.lidT-1.6)*3)*2:0),hw=R+22;
+    ctx.strokeStyle='#060707';ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(-hw*0.55,top);ctx.lineTo(-hw*0.55,-ey);ctx.moveTo(hw*0.55,top);ctx.lineTo(hw*0.55,-ey);ctx.stroke();
+    {const lg=ctx.createLinearGradient(-hw,0,hw,0);lg.addColorStop(0,'#4a4e50');lg.addColorStop(0.5,'#2c2f31');lg.addColorStop(1,'#161819');ctx.fillStyle=lg}ctx.beginPath();ctx.moveTo(-hw,top);ctx.lineTo(hw,top);ctx.lineTo(hw,top+H-16);ctx.quadraticCurveTo(0,top+H+10,-hw,top+H-16);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(225,235,240,0.55)';ctx.lineWidth=1.8;ctx.beginPath();ctx.moveTo(-hw,top+H-16);ctx.lineTo(-hw,top);ctx.lineTo(hw,top);ctx.stroke();
+    ctx.strokeStyle='rgba(210,222,228,0.1)';ctx.lineWidth=0.9;ctx.beginPath();for(let k=1;k<5;k++){ctx.moveTo(-hw+4,top+k*H/5);ctx.lineTo(hw-4,top+k*H/5)}ctx.stroke();
+    if(s.crush>0){const q=s.crush,j=Math.sin(t*50)*q*1.5;ctx.strokeStyle=`rgba(150,22,20,${0.9*q})`;ctx.lineWidth=3;for(let k=0;k<6;k++){const x0=-hw*0.8+k*hw*0.32,l=(10+hash(k*5.3)*50)*q;ctx.beginPath();ctx.moveTo(x0,top+H-12);ctx.lineTo(x0+(hash(k)-.5)*5,top+H-12+l);ctx.stroke()}
+     ctx.save();ctx.globalCompositeOperation='lighter';
+     ctx.strokeStyle=`rgba(255,${Math.round(130+80*q)},90,${q})`;ctx.lineWidth=3+4*q;ctx.beginPath();
+     ctx.moveTo(-10+j,top+8);ctx.lineTo(5,top+H*0.25);ctx.lineTo(-8,top+H*0.5);ctx.lineTo(9,top+H*0.72);ctx.lineTo(-3,top+H-8);
+     ctx.moveTo(5,top+H*0.25);ctx.lineTo(34,top+H*0.34);ctx.moveTo(-8,top+H*0.5);ctx.lineTo(-36,top+H*0.58);ctx.moveTo(9,top+H*0.72);ctx.lineTo(30,top+H*0.86);ctx.stroke();
+     const gl=ctx.createRadialGradient(0,0,6,0,0,120);gl.addColorStop(0,`rgba(255,120,70,${0.55*q})`);gl.addColorStop(1,'rgba(255,60,40,0)');ctx.fillStyle=gl;ctx.fillRect(-120,-120,240,240);ctx.restore()}
    }
-  }
-  ctx.restore();
+   ctx.restore()}
+  // 3) segnali sullo schermo: fuori campo l'alone sul bordo, in alto l'icona con il tempo
+  if(live&&inArena){
+   const edge=ex>g.camX+vw;
+   if(edge&&(s.light>0.02||s.open>0.02)){const a=Math.min(0.55,0.12+0.5*s.light+0.2*s.open),c=s.red>0.05?'255,60,40':'255,215,170';
+    ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createLinearGradient(g.camX+vw-70,0,g.camX+vw,0);gr.addColorStop(0,`rgba(${c},0)`);gr.addColorStop(1,`rgba(${c},${a})`);ctx.fillStyle=gr;ctx.fillRect(g.camX+vw-70,g.camY-4,70,vh+8);ctx.restore()}
+   const hx=g.camX+vw/2,hy=g.camY+30,ph=s.ph,col=s.seen||ph==='gaze'?'255,90,70':ph==='warn'?'255,200,110':'200,205,200';
+   ctx.save();ctx.translate(hx,hy);ctx.globalAlpha=0.92;
+   ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.arc(0,0,19,0,6.2832);ctx.fill();
+   if(s.intro!==1){const fr=ph==='sleep'?clamp(1-s.t/s.sleepFor,0,1):ph==='warn'?clamp(1-s.t/1.2,0,1):ph==='gaze'?clamp(1-s.t/1.4,0,1):0;
+    ctx.strokeStyle=`rgba(${col},0.9)`;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,17,-Math.PI/2,-Math.PI/2+6.2832*fr);ctx.stroke()}
+   const o=ph==='gaze'||s.seen?1:ph==='warn'?0.55+0.2*Math.sin(t*20):0.06;
+   ctx.strokeStyle=`rgba(${col},1)`;ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(0,0,11,1+7*o,0,0,6.2832);ctx.stroke();
+   if(o>0.2){ctx.fillStyle=`rgba(${col},1)`;ctx.beginPath();ctx.arc(0,0,3.4*Math.min(1,o*1.4),0,6.2832);ctx.fill()}
+   ctx.restore()}
+  // 4) lampo bianco (schianto della palpebra, morte)
+  if(s.flash>0.01){ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=`rgba(255,235,215,${0.75*s.flash})`;ctx.fillRect(g.camX-10,g.camY-10,vw+20,vh+20);ctx.restore()}
  }
 });
 
@@ -2045,7 +2116,7 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
      {x0:9,x1:32,lever:'la',hint:"c'è qualcosa che stai evitando. guarda indietro."},
      {x0:37,x1:66,plate:'pb',hint:'la cassa deve salire. qualcosa può portarla su.'},
      {x0:69,x1:101,lever:'lc',hint:'il compito è lassù. aggrappati al bordo.'},
-     {x0:107,x1:127,breath:4,hint:'fermati sotto la luce. respira.'},
+     {x0:107,x1:127,breath:3.5,lamp:117,hint:'fermati sotto la luce. respira.'},
      {x0:133,x1:182,need:{e1:1,e2:0,e3:1},hint:'guarda il quadro. acceso, spento, acceso.'},
      {x0:189,x1:222,plates:['pf1','pf2'],hint:'due piastre, due casse. una è in alto.'}],
     lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:150,y:12,r:4},{x:176,y:12,r:4},{x:214,y:12,r:4}]},passer:[{}]}};
@@ -2210,7 +2281,7 @@ extendChapter(2,392,{},(o,L)=>{
  o.boxes.push({x:324,y:11,fix:true},{x:341,y:11,fix:true},{x:354,y:11,fix:true});
  o.levers.push({id:'lBoss',x:351,y:12});
  L.solid(372,3,4,9);
- o.mech.boss=[{x:372,y:12,arena:312,lever:'lBoss',wall:4,looks:[49.5,35.5,20.5]}];
+ o.mech.boss=[{x:372,y:12,arena:312,lever:'lBoss',wall:4}];
  o.hints.push({x:314,t:'non farti vedere.',late:1});
  o.exit={x:386,y:12};
 
@@ -3450,7 +3521,7 @@ $('bHome').onclick=showSplash;
 function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
  // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
  // su schermi stretti (telefono) sta al centro, su schermi larghi un po' a sinistra
- {const bm=g.mech.find(q=>q.name==='boss');if(bm&&P.x>bm.s.arena&&bm.s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
+ {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.88;else if(P.x>s.arena&&s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
