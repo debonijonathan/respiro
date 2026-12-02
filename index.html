@@ -242,6 +242,9 @@ let LANG='it';
 Object.assign(TR.en,{'qualcosa rotola verso di te. sali in alto!':'something is rolling toward you. get up high!',"quell'albero pende sul vuoto. spingilo.":'that tree hangs over the void. push it.','un albero per ogni baratro.':'one tree for each chasm.'});
 Object.assign(TR.fr,{'qualcosa rotola verso di te. sali in alto!':'quelque chose roule vers toi. monte !',"quell'albero pende sul vuoto. spingilo.":'cet arbre penche au-dessus du vide. pousse-le.','un albero per ogni baratro.':'un arbre pour chaque gouffre.'});
 Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt auf dich zu. klettere hoch!',"quell'albero pende sul vuoto. spingilo.":'dieser Baum hängt über dem Abgrund. schieb ihn.','un albero per ogni baratro.':'ein Baum für jeden Abgrund.'});
+Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
+Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
+Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
 function L(s){const t=TR[LANG];return (t&&t[s])||s}
 function setLang(l){if(!LANGS.includes(l))l='en';LANG=l;Store.d.lang=l;Store.save();document.documentElement.lang=l;
  document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=L(e.getAttribute('data-i18n'))});
@@ -516,7 +519,7 @@ function moveX(e,dx,push){
  if(dx===0)return;e.x+=dx;
  forSolids(e,r=>{
   if(!ov(e,r))return;
-  if(push&&r.isBox){const bx=r.x;moveX(r,dx,false);if(r.x!==bx)e.pushing=true;if(!ov(e,r))return}
+  if(push&&r.isBox&&!r.fixed){const bx=r.x;moveX(r,dx,false);if(r.x!==bx)e.pushing=true;if(!ov(e,r))return}
   if(dx>0)e.x=r.x-e.w;else e.x=r.x+r.w;e.hitX=true;
  });
 }
@@ -542,7 +545,7 @@ function newGame(def,b){
   still:0,shelter:0,light:0,noiseLvl:0,breathAmp:0,expo:0,shake:0,camX:0,camY:0,cpIdx:0,nearLever:null,cpSnap:null,fx:[],death:null,domT:-99,domName:'',an:{run:0,sw:0,swv:0,hd:0,hdv:0,br:0,push:0,land:0,air:0},ba:0};
  g.P={mode:'normal',noGrab:0,ht:0,ct:0,top:0,hx0:0,hy0:0,hx1:0,hy1:0,x:0,y:0,w:12,h:23,vx:0,vy:0,on:false,face:1,walk:0,lx:0,coy:0,buf:0,snT:2,stumble:0,stepN:0,pushing:false,hitX:false};
  g.cps=b.cps.map(c=>({x:c.x,y:c.y,lit:false}));
- g.boxes=(b.boxes||[]).map(o=>({isBox:true,x:o.x*T+0.5,y:(o.y+1)*T-23,ox:o.x*T+0.5,oy:(o.y+1)*T-23,w:23,h:23,vx:0,vy:0,on:false}));
+ g.boxes=(b.boxes||[]).map(o=>({isBox:true,fixed:!!o.fix,x:o.x*T+0.5,y:(o.y+1)*T-23,ox:o.x*T+0.5,oy:(o.y+1)*T-23,w:23,h:23,vx:0,vy:0,on:false}));
  g.levers=(b.levers||[]).map(o=>({id:o.id,x:o.x*T+12,y:o.y*T,on:!!o.on,timer:o.timer||0,t:0}));
  g.keys=(b.keys||[]).map(o=>({x:o.x*T+12,y:o.y*T-16,g:o.g||'A',got:false,ph:hash(o.x)*6}));
  g.gbal=CHAPTERS[def.id]?{x:(b.exit.x-4)*T+12,y:b.exit.y*T,got:false}:null;
@@ -1570,6 +1573,115 @@ registerMechanic('tree',{
  }
 });
 
+/* ===== Meccanica: l'occhio gigante =====
+   Un occhio incastrato nel muro in fondo alla sala. A intervalli regolari si apre e guarda tre punti, uno dopo l'altro
+   (lontano, medio, vicino): il fascio e' un vero raggio, fermato da casse e muri. Se ti prende diventa rosso e sei finito.
+   Ci si salva dietro le casse inchiodate. Una leva dietro l'ultima cassa fa cadere la palpebra di pietra e lo uccide. */
+registerMechanic('boss',{
+ init(g,d){const o=d[0];return{xe:o.x*T,gy:(o.y||12)*T,arena:o.arena*T,lever:o.lever,looks:o.looks,wall:o.wall,
+  k:0,t:-1.5,open:0,beam:0,red:0,seen:false,seenT:0,aim:Math.PI,aimFrom:Math.PI,state:'live',lid:0,lidT:0,hit:false,deadT:0,pdead:false}},
+ aimFor(s,k){const ox=s.xe-12,oy=s.gy-34;return Math.atan2(s.gy-oy,-s.looks[k]*T)},
+ update(g,dt,s){
+  const P=g.P,ox=s.xe-12,oy=s.gy-34;
+  if(g.state==='collapse')s.pdead=true;
+  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.k=0;s.t=-1.5;s.open=0;s.beam=0;s.red=0;s.seen=false}}
+  if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
+   if(lv&&lv.on){s.state='lid';s.lidT=0;s.beam=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
+  if(s.state==='lid'){
+   s.lidT+=dt;s.lid=Math.min(1,s.lidT/0.9);s.lid*=s.lid;s.open=Math.max(0,s.open-dt*3);
+   if(s.lidT>=0.9&&!s.hit){s.hit=true;Snd.boom(1);Snd.crack();g.jolt=Math.max(g.jolt||0,9);
+    for(let i=0;i<24;i++)fxAdd('dust',s.xe-10+(Math.random()-.5)*70,s.gy-34+(Math.random()-.5)*70,(Math.random()-.5)*90,(Math.random()-.5)*50,0.8+Math.random()*0.5,2)}
+   if(s.lidT>=2.6){s.state='dead';s.deadT=0;
+    const i0=Math.round(s.xe/T);for(let j=8;j<=11;j++)for(let i=i0;i<i0+s.wall;i++)g.L.g[j*g.L.w+i]=0;
+    Snd.boom(1);Snd.chime();g.jolt=Math.max(g.jolt||0,10);g.T=Math.max(0,g.T-30);
+    for(let i=0;i<60;i++)fxAdd('ash',s.xe+(Math.random()-.5)*100,s.gy-34+(Math.random()-.5)*90,(Math.random()-.5)*50,-10-Math.random()*30,1.5+Math.random()*1.2,0.8+Math.random()*1.6);
+    for(let i=0;i<30;i++)fxAdd('frag',s.xe+Math.random()*60,s.gy-30-Math.random()*60,(Math.random()-.5)*160,-40-Math.random()*120,1.2+Math.random()*0.6,1.5+Math.random()*3);
+    for(let i=0;i<24;i++){const a=Math.random()*6.28;fxAdd('mote',s.xe,s.gy-34,Math.cos(a)*60,Math.sin(a)*60,1.4,1)}}
+   return}
+  if(s.state==='dead'){s.deadT+=dt;return}
+  // il ciclo parte solo quando sei nella sala
+  if(P.x<s.arena||P.x>s.xe){s.t=-1.5;s.k=0;s.open=Math.max(0,s.open-dt*3);s.beam=0;s.red=0;s.seen=false;return}
+  if(g.state==='collapse'){return}
+  if(g.state!=='play')return;
+  s.t+=dt;
+  if(s.t<0){s.open=Math.max(0,s.open-dt*4);s.beam=0}
+  else{
+   const tg=MECH.boss.aimFor(s,s.k);
+   if(s.t-dt<0)s.aimFrom=s.aim;
+   s.aim=lerp(s.aimFrom,tg,sstep(0,0.7,s.t));
+   if(s.t<0.8){s.open=sstep(0,0.8,s.t);s.beam=sstep(0.15,0.8,s.t);if(s.t-dt<0)Snd.creak([90,135,200][s.k%3],[70,100,150][s.k%3],0.16,0.8)}
+   else if(s.t<1.8){s.open=1;s.beam=1}
+   else if(s.t<2.15){s.open=s.beam=1-sstep(1.8,2.15,s.t)}
+   else{s.open=s.beam=0;s.t=-0.9;s.k=(s.k+1)%s.looks.length}
+  }
+  // ti ha visto? tre punti del corpo, nel cono del raggio e in linea retta senza ostacoli
+  if(s.t>0.7&&s.t<2.0&&!s.seen){
+   const Lt=Math.hypot(-s.looks[s.k]*T,s.gy-oy)+10;
+   for(const hy of[4,12,20]){const px=P.x+6,py=P.y+hy,dx=px-ox,dy=py-oy,rho=Math.hypot(dx,dy);
+    if(dx<0&&rho<Lt){let df=Math.atan2(dy,dx)-s.aim;df=Math.atan2(Math.sin(df),Math.cos(df));
+     if(Math.abs(df)<0.05+5/rho&&los(ox,oy,px,py)){s.seen=true;s.seenT=0;Snd.tone(1100,320,0.22,0.5,'sawtooth');break}}}
+  }
+  if(s.seen){s.seenT+=dt;s.red=Math.min(1,s.red+dt*8);s.beam=1;s.open=1;
+   if(s.seenT>0.22){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
+ },
+ contrib(g,s){return{rate:0,expo:0}},
+ // alone dell'occhio sopra la vignetta: si deve vedere anche quando e' lontano e al buio
+ drawPost(ctx,g,s){
+  const ex=s.xe-2,ey=s.gy-34;if(s.state==='dead'||ex<g.camX-160||ex>g.camX+W/sc+160)return;
+  const a=s.state==='lid'?0.5*Math.max(0,1-s.lidT/2.6):0.55*s.beam+0.2*s.open,r=s.red;if(a<=0.01)return;
+  ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(ex,ey,10,ex,ey,110);
+  const c=r>0.05||s.state==='lid'?'255,70,45':'255,240,215';gr.addColorStop(0,`rgba(${c},${a})`);gr.addColorStop(1,`rgba(${c},0)`);ctx.fillStyle=gr;ctx.fillRect(ex-110,ey-110,220,220);ctx.restore()
+ },
+ drawFront(ctx,g,s){
+  const ex=s.xe-2,ey=s.gy-34,ox=ex-10,t=g.time,R=34;
+  if(ex<g.camX-140||ex>g.camX+W/sc+140)return;
+  // fascio: un vero raggio, si ferma sulle casse
+  if(s.beam>0.02&&s.state==='live'){
+   const a=s.aim,Lc=castRay(ox,ey,a,1700),c=Math.cos(a),sn=Math.sin(a),w=Math.tan(0.05)*Lc+3,ex2=ox+c*Lc,ey2=ey+sn*Lc,px=-sn*w,py=c*w,b=s.beam,r=s.red;
+   ctx.save();
+   const col=r>0.05?[255,Math.round(70-30*r),Math.round(48-20*r)]:[255,246,226];
+   const gr=ctx.createLinearGradient(ox,ey,ex2,ey2);gr.addColorStop(0,`rgba(${col},${(0.4+0.3*r)*b})`);gr.addColorStop(1,`rgba(${col},${(0.14+0.25*r)*b})`);
+   ctx.fillStyle=gr;ctx.beginPath();ctx.moveTo(ox,ey);ctx.lineTo(ex2+px,ey2+py);ctx.lineTo(ex2-px,ey2-py);ctx.closePath();ctx.fill();
+   ctx.strokeStyle=`rgba(20,20,22,${0.22*b})`;ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(ox,ey);ctx.lineTo(ex2+px,ey2+py);ctx.moveTo(ox,ey);ctx.lineTo(ex2-px,ey2-py);ctx.stroke();
+   ctx.strokeStyle=`rgba(${col},${0.75*b})`;ctx.lineWidth=1.3+1.5*r;ctx.beginPath();ctx.moveTo(ox,ey);ctx.lineTo(ex2,ey2);ctx.stroke();
+   if(!lowFx){ctx.globalCompositeOperation='lighter';const sg=ctx.createRadialGradient(ex2,ey2,0,ex2,ey2,30);sg.addColorStop(0,`rgba(${col},${0.5*b})`);sg.addColorStop(1,`rgba(${col},0)`);ctx.fillStyle=sg;ctx.fillRect(ex2-30,ey2-30,60,60)}
+   ctx.restore()}
+  ctx.save();ctx.translate(ex,ey);
+  // incavo di pietra con crepe
+  ctx.fillStyle='#050606';ctx.beginPath();ctx.arc(0,0,R+9,0,6.2832);ctx.fill();
+  ctx.strokeStyle='rgba(205,215,220,0.16)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,R+9,0,6.2832);ctx.stroke();
+  ctx.strokeStyle='rgba(205,215,220,0.1)';ctx.beginPath();for(let k=0;k<10;k++){const a=k*0.63+0.2,r0=R+9,r1=R+16+hash(k*2.3)*14;ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a+0.05)*r1,Math.sin(a+0.05)*r1)}ctx.stroke();
+  if(s.state!=='dead'){
+   const op=s.open,oh=R*(0.05+0.95*op),r=s.red,tw=Math.sin(t*2.1)*0.6;
+   ctx.save();ctx.beginPath();ctx.ellipse(0,0,R,oh,0,0,6.2832);ctx.clip();
+   ctx.fillStyle=r>0.05?`rgb(235,${Math.round(205-90*r)},${Math.round(195-100*r)})`:'#dcd7ca';ctx.fillRect(-R,-R,2*R,2*R);
+   ctx.strokeStyle=`rgba(150,40,35,${0.25+0.35*r})`;ctx.lineWidth=0.7;ctx.beginPath();
+   for(let k=0;k<9;k++){const a=k*0.7+0.4,x0=Math.cos(a)*R*0.98,y0=Math.sin(a)*R*0.7;ctx.moveTo(x0,y0);ctx.quadraticCurveTo(x0*0.7,y0*0.4+tw,x0*0.4,y0*0.25)}ctx.stroke();
+   const ix=Math.cos(s.aim)*11,iy=Math.sin(s.aim)*3;
+   ctx.fillStyle=r>0.05?`rgb(${Math.round(120+80*r)},${Math.round(60-30*r)},${Math.round(40-20*r)})`:'#6e6650';ctx.beginPath();ctx.arc(ix,iy,18,0,6.2832);ctx.fill();
+   ctx.strokeStyle='rgba(20,16,10,0.55)';ctx.lineWidth=1.2;ctx.stroke();
+   ctx.fillStyle='#050505';ctx.beginPath();ctx.ellipse(ix,iy,3.2+2.5*r,14,0,0,6.2832);ctx.fill();
+   ctx.fillStyle='rgba(255,255,255,0.7)';ctx.beginPath();ctx.arc(ix+5,iy-7,2.6,0,6.2832);ctx.fill();
+   ctx.restore();
+   // bordo delle palpebre
+   ctx.strokeStyle='#050606';ctx.lineWidth=3.4;ctx.beginPath();ctx.ellipse(0,0,R,oh,0,0,6.2832);ctx.stroke();
+   if(op<0.25){ctx.lineWidth=1.2;ctx.beginPath();for(let k=-4;k<=4;k++){ctx.moveTo(k*7,oh);ctx.lineTo(k*7+k*0.8,oh+5+Math.abs(k)*0.4)}ctx.stroke()}
+   // la palpebra di pietra che cade
+   if(s.state==='lid'){
+    const H=2*R+24,top=-R-12-H*(1-s.lid);
+    ctx.fillStyle='#0b0c0c';ctx.beginPath();ctx.moveTo(-R-12,top);ctx.lineTo(R+12,top);ctx.lineTo(R+12,top+H-14);ctx.quadraticCurveTo(0,top+H+8,-R-12,top+H-14);ctx.closePath();ctx.fill();
+    ctx.strokeStyle='rgba(210,222,228,0.28)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(-R-12,top+H-14);ctx.lineTo(-R-12,top);ctx.lineTo(R+12,top);ctx.stroke();
+    ctx.strokeStyle='rgba(210,222,228,0.1)';ctx.lineWidth=0.8;ctx.beginPath();for(let k=1;k<5;k++){ctx.moveTo(-R-8,top+k*H/5);ctx.lineTo(R+8,top+k*H/5)}ctx.stroke();
+    // catene che la reggono
+    ctx.strokeStyle='#060707';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(-R*0.5,top);ctx.lineTo(-R*0.5,-ey+72);ctx.moveTo(R*0.5,top);ctx.lineTo(R*0.5,-ey+72);ctx.stroke();
+    if(s.lidT>0.9){const q=clamp((s.lidT-0.9)/1.5,0,1);ctx.strokeStyle=`rgba(255,80,50,${0.9*q})`;ctx.lineWidth=1.3;ctx.beginPath();
+     ctx.moveTo(-6,-R-10);ctx.lineTo(3,-22);ctx.lineTo(-5,-6);ctx.lineTo(6,8);ctx.lineTo(-2,24);ctx.moveTo(3,-22);ctx.lineTo(22,-12);ctx.moveTo(-5,-6);ctx.lineTo(-24,2);ctx.stroke()}
+   }
+  }
+  ctx.restore();
+ }
+});
+
 /* ===== Meccanica: mostriciattoli =====
    Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
 const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
@@ -2067,7 +2179,7 @@ extendChapter(1,330,{},(o,L)=>{
  o.hints.push({x:229,t:'tre frammenti aprono il cancello.'},{x:236,t:'questa leva tiene la porta aperta solo per poco.'});
 });
 // II · Sguardi — la galleria degli sguardi
-extendChapter(2,332,{},(o,L)=>{
+extendChapter(2,392,{},(o,L)=>{
  o.cps.push({x:216,y:12},{x:248,y:12},{x:268,y:12},{x:288,y:12});
  L.solid(222,3,24,3);L.solid(231,10,1,2);L.solid(239,10,1,2);o.keys.push({x:235,y:12,g:'B'});
  const lowEye=(x,ph)=>({x,y:6.3,dir:Math.PI/2,sw:0.8,sp:0.8,ph,fov:0.12,range:7});
@@ -2076,7 +2188,15 @@ extendChapter(2,332,{},(o,L)=>{
  o.mech.eyes.push({x:264.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:18,stalk:false,lever:'lE'});
  L.clear(272,12,12,3);o.lifts.push({id:'LB3',x:272,y:12,tx:282,w:2,speed:45,loop:true});o.keys.push({x:277,y:11.6,g:'B'});
  o.mech.eyes.push(ce(278,0.6,0.7,1));
- gateKeys(o,L,298,'B');o.lamps.push({x:226,y:12},{x:270,y:12},{x:318,y:12});o.exit={x:320,y:12};
+ gateKeys(o,L,298,'B');o.lamps.push({x:226,y:12},{x:270,y:12},{x:318,y:12},{x:384,y:12});
+ // la sala dell'occhio: tre casse inchiodate per nascondersi, una leva dietro l'ultima. In fondo il muro con l'occhio.
+ o.cps.push({x:316,y:12},{x:322,y:12},{x:339,y:12},{x:351,y:12});
+ o.boxes.push({x:324,y:11,fix:true},{x:341,y:11,fix:true},{x:354,y:11,fix:true});
+ o.levers.push({id:'lBoss',x:351,y:12});
+ L.solid(372,3,4,9);
+ o.mech.boss=[{x:372,y:12,arena:312,lever:'lBoss',wall:4,looks:[49.5,35.5,20.5]}];
+ o.hints.push({x:314,t:'non farti vedere.'});
+ o.exit={x:386,y:12};
 
 });
 // III · Ritorno — la stanza dei rimandi (il loop aiuta a tornare indietro)
@@ -3085,6 +3205,7 @@ function drawCrate(c,b){
  c.strokeStyle='rgba(220,226,228,0.22)';c.lineWidth=0.8;c.beginPath();c.moveTo(x+0.4,y+h);c.lineTo(x+0.4,y+0.4);c.lineTo(x+w,y+0.4);c.stroke();
  c.strokeStyle='rgba(220,226,228,0.1)';c.lineWidth=0.7;c.strokeRect(x+pad,y+pad,w-pad*2,h-pad*2);
  c.fillStyle='rgba(200,205,207,0.32)';for(const n of[[1.3,1.3],[w-1.3,1.3],[1.3,h-1.3],[w-1.3,h-1.3]]){c.beginPath();c.arc(x+n[0],y+n[1],0.6,0,6.2832);c.fill()}
+ if(b.fixed){c.fillStyle='#040505';c.fillRect(x-1,y+h*0.62,w+2,3.4);c.fillRect(x-1,y+h*0.12,w+2,2.6);c.fillStyle='rgba(210,218,220,0.35)';for(const rx of[2,w-2])for(const ry of[h*0.62+1.7,h*0.12+1.3]){c.beginPath();c.arc(x+rx,y+ry,0.7,0,6.2832);c.fill()}}
 }
 // leva: base smussata imbullonata, perno, impugnatura con pomolo
 function drawLever(c,l,g){
@@ -3286,7 +3407,9 @@ $('splash').addEventListener('click',enterGame);
 function showSplash(){menu.classList.remove('open');paused=true;Input.clear();hideTut();{const c=$('card');c.classList.remove('on','end')}
  Splash.on=true;Splash.t0=performance.now();$('splash').classList.remove('out');document.body.classList.add('splash');Snd.music(true)}
 $('bHome').onclick=showSplash;
-function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*36)-vw/2;return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw)}
+function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*36)-vw/2;
+ // sala dell'occhio: la camera guarda avanti, verso il muro, cosi' si vedono il raggio e l'occhio
+ {const bm=g.mech.find(q=>q.name==='boss');if(bm&&P.x>bm.s.arena&&bm.s.state!=='dead')tx+=9*T}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw)}
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
