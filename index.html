@@ -598,7 +598,7 @@ function newGame(def,b){
  g.lifts=(b.lifts||[]).map(o=>{const l={id:o.id,isLift:true,ax:o.x*T,ay:o.y*T,bx:(o.tx!=null?o.tx:o.x)*T,by:(o.ty!=null?o.ty:o.y)*T,w:(o.w||2)*T,h:8,p:0,dir:1,wait:0,sp:o.speed||40,
   levers:o.levers||[],plates:o.plates||[],loop:!!o.loop,inv:!!o.inv,boat:!!o.boat};l.x=l.ax;l.y=l.ay;l.len=Math.max(1,Math.hypot(l.bx-l.ax,l.by-l.ay));return l});
  g.xs=[];g.xe=[];g.sayT=-99;g.sayMsg='';g.bal=makeBalloons(def.id);g.endT=0;g.endGlow=0;
- g.hints=(b.hints||[]).map(h=>({x:h.x,t:h.t,done:false}));
+ g.hints=(b.hints||[]).map(h=>({x:h.x,t:h.t,done:!!h.late}));
  // colori: ogni porta/ascensore ha un colore, le sue leve e piastre lo condividono
  const PAL=['#e8c98f','#86b7e0','#e0897a','#93cf8b','#c79be0','#e0d36e'];let ci=0;
  for(const o of [...g.doors,...g.lifts]){if(!o.levers.length&&!o.plates.length)continue;o.col=PAL[ci++%PAL.length];
@@ -972,10 +972,38 @@ const CINE={
   },
   end(g){showCard(ROMAN[0],g.def.name);setTimeout(showTut,1400)}},
  // arrivo in un nuovo capitolo: la luce bianca dell'uscita si dirada e il bambino si guarda intorno
- ingresso:{len:2.6,
-  step(g,t,dt){g.fadeW=1-sstep(0,1.8,t);g.fade=0;g.T=Math.max(0,g.T-10*dt)},
-  pose(g,t){const o={...STAND,closed:0};o.chest=1+0.05*Math.sin(t*2.4);o.headT=0.1-0.28*sstep(0.5,1.2,t)+0.2*sstep(1.4,2.2,t);o.hipY=-8.4+0.15*Math.abs(Math.sin(t*2.4));
-   o.hx0=lerp(1.4,1,sstep(0,1,t));o.hy0=-9.8-1.2*(1-sstep(0,1.2,t));return{o}},
+ ingresso:{len:3,
+  step(g,t,dt){const c=g.ch,cw=g.cw||(g.cw={});g.fadeW=1-sstep(0,c===8?2.6:1.8,t);g.fade=0;g.T=Math.max(0,g.T-10*dt);
+   const ev=(k,at,fn)=>{if(!cw[k]&&t>=at){cw[k]=1;fn()}};
+   if(c===2){ev('a',0.5,()=>Snd.cloth(0.8));ev('b',1.4,()=>Snd.cloth(0.6))}
+   if(c===3){ev('a',0.3,()=>Snd.thud(0.8));ev('b',1.4,()=>Snd.step())}
+   if(c===4){for(let i=0;i<6;i++)ev('p'+i,0.2+i*0.42,()=>Snd.gust(i%2?420:520,i%2?220:300,0.03,0.35,0.7,0.1));ev('s',0.1,()=>Snd.step())}
+   if(c===5){ev('a',0.3,()=>Snd.step());ev('b',0.75,()=>Snd.step());ev('c',1.1,()=>Snd.step())}
+   if(c===6){ev('a',0.3,()=>Snd.cloth(0.7));ev('b',1.7,()=>Snd.cloth(1))}
+   if(c===7){ev('a',0.1,()=>Snd.plunge(0.7));ev('b',0.8,()=>Snd.wade());ev('c',1.6,()=>Snd.wade());
+    if(t<2.2&&Math.random()<dt*14)fxAdd('dust',g.P.x+6+(Math.random()-.5)*8,g.P.y+14,(Math.random()-.5)*10,10,0.6,1.1)}
+   if(c===8){ev('a',0.8,()=>Snd.gust(300,520,0.03,1.6,0.6,0.1));ev('b',1.8,()=>Snd.chime())}
+  },
+  pose(g,t){const c=g.ch,br=Math.sin(t*2.4),o={...STAND,closed:0};let face;
+   o.chest=1+0.05*br;o.headT=0.1-0.28*sstep(0.5,1.2,t)+0.2*sstep(1.4,2.2,t);o.hipY=-8.4+0.15*Math.abs(br);
+   o.hx0=lerp(1.4,1,sstep(0,1,t));o.hy0=-9.8-1.2*(1-sstep(0,1.2,t));
+   if(c===2){ // sguardi: spalle strette, occhi che cercano da ogni parte
+    o.lean=0.1;o.hipY=-8.1;o.headT=0.18*Math.sin(t*3.2)+0.06;o.hx0=2.4;o.hy0=-12.2;o.hx1=1.6;o.hy1=-12;o.chest=1+0.03*br}
+   else if(c===3){ // ritorno: guarda indietro da dove è venuto, poi si volta
+    if(t<1.3)face=-1;o.headT=0.05+0.12*Math.sin(t*2);o.lean=lerp(-0.06,0.04,sstep(0.8,1.6,t))}
+   else if(c===4){ // scadenza: arriva di corsa, mani sulle ginocchia, fiatone
+    const up=sstep(1.9,2.7,t),pant=Math.sin(t*11);const B={hipY:-6.4+0.25*pant,lean:0.62,fx0:-1.6,fy0:0,fx1:2.6,fy1:0,hx0:3.4,hy0:-5.2,hx1:2.6,hy1:-5.4,headT:0.1,chest:1+0.1*pant,closed:0.15};
+    return{o:lerpPose(B,{...o,chest:1},up)}}
+   else if(c===5){ // eco: sente i propri passi tornare indietro
+    o.headT=0.12*Math.sin(t*2.6)-0.06;o.hx1=lerp(0.4,1.8,sstep(0.7,1.2,t));o.hy1=lerp(-9.4,-17.6,sstep(0.7,1.2,t))*(1-sstep(2,2.6,t))+(-9.4)*sstep(2,2.6,t)}
+   else if(c===6){ // gabbia: arriva accucciato, poi si alza piano
+    const up=sstep(1.2,2.6,t);const B={hipY:-6.2,lean:0.6,fx0:-0.8,fy0:0,fx1:2.4,fy1:0,hx0:4.4,hy0:-6.5,hx1:3.2,hy1:-6.2,headT:0.2,chest:1+0.04*br,closed:0};
+    return{o:lerpPose(B,{...o,chest:1},up)}}
+   else if(c===7){ // marea: fradicio, trema e tossisce
+    const tr=Math.sin(t*38)*0.12*(1-sstep(1.8,2.8,t));o.hipY+=tr;o.lean=0.1+tr*0.05;o.hx0=2;o.hy0=-11.5;o.hx1=1.2;o.hy1=-11.2;o.headT=0.15+Math.sin(t*14)*0.03*(t>1.1&&t<1.7?1:0)}
+   else if(c===8){ // respiro: occhi chiusi verso la luce, un respiro profondo, poi li apre
+    const o8=sstep(1.6,2.2,t);o.closed=1-o8;o.headT=lerp(-0.4,0.02,sstep(2,2.9,t));o.chest=1+0.1*Math.sin(Math.min(t,1.9)*1.6);o.lean=-0.03}
+   return{o,face}},
   end(g){g.fadeW=0;showCard(ROMAN[g.ch-1],g.def.name)}},
  // Capitolo VII, a metà: la traversata in barca e l'ombra sotto l'acqua.
  barca:{len:15,draw(g,t){drawBoatScene(g,t,15)},
@@ -2068,8 +2096,8 @@ registerChapter({id:1,name:'Rumore',sub:'sovraccarico sensoriale',theme:{top:'#8
     {id:'d4',x:160,y:8,w:1,h:4,levers:['l4a','l4b'],all:true},{id:'d5',x:212,y:8,w:1,h:4,plates:['p5a','p5b'],all:true,latch:true}],
    lifts:[{id:'L1',x:135,y:12,ty:7,w:2,speed:42,loop:true}],
    lamps:[{x:36,y:12},{x:62,y:12},{x:98,y:12},{x:117,y:12},{x:150,y:7},{x:188,y:12},{x:220,y:12}],
-   hints:[{x:92,t:'la porta resta aperta solo finché la piastra è premuta.'},{x:126,t:'quel muro è troppo alto senza una cassa.'},
-    {x:132,t:'le leve dello stesso colore aprono la stessa porta.'},{x:180,t:'due piastre, una cassa sola.'}],
+   hints:[{x:92,t:'la porta resta aperta solo finché la piastra è premuta.'},{x:126,t:'quel muro è troppo alto senza una cassa.',late:1},
+    {x:132,t:'le leve dello stesso colore aprono la stessa porta.'},{x:180,t:'due piastre, una cassa sola.',late:1}],
    mech:{noise:[nz(28,7,4.6,.24,0,.55),nz(40,8,5,.3,1.1,.85),nz(56,8,5,.3,3.6,.85),nz(66,9,4.2,.36,.4,.95),
     nz(104,8,6,.34,0,1),nz(119,8,6,.34,2,1),nz(143,6,5,.4,0,1),nz(153,6,5,.4,2.5,1),nz(197,8,5,.3,0,1),nz(207,8,5,.3,2.5,1)]}};
  }});
@@ -2091,7 +2119,7 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
    doors:[{id:'d3',x:156,y:8,w:1,h:4,levers:['l2']},{id:'d5',x:175,y:8,w:1,h:4,levers:['l5']}],
    lifts:[{id:'L2',x:200,y:12,tx:208,w:2,speed:52,loop:true}],
    lamps:[{x:19,y:12},{x:30,y:12},{x:80,y:12},{x:90,y:12},{x:197,y:12},{x:230,y:12}],
-   hints:[{x:30,t:'una cassa ferma gli sguardi.'},{x:163,t:'aprire quella porta ti esporrà.'},{x:196,t:'aspetta che gli occhi guardino altrove.'}],
+   hints:[{x:30,t:'una cassa ferma gli sguardi.'},{x:163,t:'aprire quella porta ti esporrà.',late:1},{x:196,t:'aspetta che gli occhi guardino altrove.',late:1}],
    mech:{eyes:[
     ce(22,0.9,0.7,0),ce(34,0.9,0.9,2),
     {x:65.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false},
@@ -2143,7 +2171,7 @@ registerChapter({id:4,name:'Scadenza',sub:'urgenza',theme:{top:'#a5705a',bot:'#2
    levers:[{id:'l4',x:54,y:12},{id:'l5a',x:166,y:12},{id:'l5b',x:174,y:8}],
    doors:[{id:'d4',x:58,y:8,w:1,h:4,levers:['l4']},{id:'d5',x:186,y:8,w:1,h:4,levers:['l5a','l5b'],all:true}],
    lamps:[{x:232,y:12}],
-   hints:[{x:162,t:'due leve. una è in alto.'}],
+   hints:[{x:162,t:'due leve. una è in alto.',late:1}],
    mech:{
     deadline:{speeds:[98,98,98,98,94],gaps:[6,7,7,8,10],stop:226},
     crumble:[{x:33,y:12},{x:34,y:12},{x:35,y:12},{x:36,y:12},{x:37,y:12},{x:38,y:12},{x:77,y:12},
@@ -2173,8 +2201,8 @@ registerChapter({id:5,name:'Eco',sub:'ruminazione',theme:{top:'#6c6f86',bot:'#1a
     {id:'d4',x:128,y:8,w:1,h:4,plates:['p4a','p4b','p4c'],all:true,latch:true},{id:'d6',x:150,y:8,w:1,h:4,levers:['l6']},
     {id:'d7',x:200,y:8,w:1,h:4,plates:['p7a','p7b'],all:true,latch:true}],
    lamps:[{x:8,y:12},{x:58,y:12},{x:92,y:12},{x:156,y:12},{x:178,y:12},{x:220,y:12}],
-   hints:[{x:5,t:'i pensieri rifanno i tuoi passi, qualche secondo dopo.'},{x:14,t:'aspetta davanti alla porta. il pensiero arriverà alla piastra.'},
-    {x:30,t:'due piastre insieme: tu e il tuo pensiero.'},{x:65,t:'più resti fermo, più a lungo il pensiero ritorna.'},
+   hints:[{x:5,t:'i pensieri rifanno i tuoi passi, qualche secondo dopo.'},{x:14,t:'aspetta davanti alla porta. il pensiero arriverà alla piastra.',late:1},
+    {x:30,t:'due piastre insieme: tu e il tuo pensiero.',late:1},{x:65,t:'più resti fermo, più a lungo il pensiero ritorna.'},
     {x:100,t:'ora i pensieri sono due.'},{x:153,t:'se ti raggiungono, respira: si dissolvono.'}],
    mech:{echo:{zones:[{x0:0,x1:100,delays:[3]},{x0:100,x1:136,delays:[3,6]},{x0:136,x1:240,delays:[3]}]}}};
  }});
@@ -2197,7 +2225,7 @@ registerChapter({id:6,name:'Gabbia',sub:'evitamento',theme:{top:'#6f7d74',bot:'#
    lifts:[{id:'L7',x:147,y:12,ty:7,w:2,speed:34,levers:['l7c']}],
    lamps:[{x:14,y:12},{x:64,y:12},{x:100,y:12},{x:140,y:12},{x:186,y:12},{x:194,y:12},{x:218,y:12}],
    hints:[{x:5,t:'la paura cresce se le volti le spalle. avvicinati e resta fermo.'},{x:13,t:'respirare vicino a lei la scioglie più in fretta.'},
-    {x:27,t:'quella paura tiene premuta la piastra.'},{x:88,t:'se scappi, ricresce. ma non dove c\'è qualcosa.'},{x:131,t:'due leve. una è dietro una paura.'}],
+    {x:27,t:'quella paura tiene premuta la piastra.',late:1},{x:88,t:'se scappi, ricresce. ma non dove c\'è qualcosa.',late:1},{x:131,t:'due leve. una è dietro una paura.',late:1}],
    mech:{fear:[{x:18,y:12},{x:44,y:12},{x:71,y:8},{x:74,y:6},{x:102,y:12},{x:117,y:12},{x:150,y:7},{x:160,y:12},
     {x:182,y:12},{x:190,y:12},{x:198,y:12}]}};
  }});
@@ -2217,8 +2245,8 @@ registerChapter({id:7,name:'Marea',sub:'panico',theme:{top:'#4f6874',bot:'#0e171
    plates:[{id:'p4',x:156,y:12,w:2}],
    levers:[{id:'l1',x:25,y:9}],
    lamps:[{x:8,y:9},{x:63,y:9},{x:75,y:9},{x:101,y:9},{x:163,y:9},{x:209,y:6}],
-   hints:[{x:5,t:'in acqua la paura sale. puoi nuotare premendo salto.'},{x:22,t:'quella leva fa salire l\'acqua.'},
-    {x:48,t:"qui l'acqua sale con il panico. sulle isole puoi respirare."},{x:100,t:'la marea va e viene. aspetta che scenda.'},
+   hints:[{x:5,t:'in acqua la paura sale. puoi nuotare premendo salto.'},{x:22,t:'quella leva fa salire l\'acqua.',late:1},
+    {x:48,t:"qui l'acqua sale con il panico. sulle isole puoi respirare."},{x:100,t:'la marea va e viene. aspetta che scenda.',late:1},
     {x:146,t:"una cassa può muovere un'altra acqua."}],
    mech:{tide:[{x0:14,x1:20,lo:11.3,hi:11.3},{x0:28,x1:36,lo:11.6,hi:9.05,levers:['l1']},
     {x0:52,x1:90,lo:11.7,hi:8.9,panic:true},{x0:104,x1:140,lo:11.9,hi:9.0,wave:1,per:14},
@@ -2270,7 +2298,7 @@ extendChapter(1,330,{},(o,L)=>{
  o.mech.noise.push(nz(240,6,5,.4,0,1),nz(246,6,5,.4,2.5,1),nz(263,8,5,.35,1,.9));
  gateKeys(o,L,296,'A');L.clear(302,12,2,3);L.solid(306,10,2,2);
  o.lamps.push({x:241,y:6},{x:300,y:12},{x:318,y:12});o.exit={x:320,y:12};
- o.hints.push({x:229,t:'tre frammenti aprono il cancello.'},{x:236,t:'questa leva tiene la porta aperta solo per poco.'});
+ o.hints.push({x:229,t:'tre frammenti aprono il cancello.'},{x:236,t:'questa leva tiene la porta aperta solo per poco.',late:1});
 });
 // II · Sguardi — la galleria degli sguardi
 extendChapter(2,392,{},(o,L)=>{
@@ -2289,7 +2317,7 @@ extendChapter(2,392,{},(o,L)=>{
  o.levers.push({id:'lBoss',x:351,y:12});
  L.solid(372,3,4,9);
  o.mech.boss=[{x:372,y:12,arena:312,lever:'lBoss',wall:4,looks:[49.5,35.5,20.5]}];
- o.hints.push({x:314,t:'non farti vedere.'});
+ o.hints.push({x:314,t:'non farti vedere.',late:1});
  o.exit={x:386,y:12};
 
 });
@@ -2331,7 +2359,7 @@ extendChapter(5,330,{},(o,L)=>{
  o.boxes.push({x:272,y:11});L.solid(279,11,1,1);o.plates.push({id:'pE3a',x:278,y:12,w:1},{id:'pE3b',x:284,y:12,w:1},{id:'pE3c',x:290,y:12,w:1});
  L.solid(294,3,5,5);o.doors.push({id:'dE3',x:296,y:8,w:1,h:4,plates:['pE3a','pE3b','pE3c'],all:true,latch:true});o.keys.push({x:300,y:12,g:'E'});
  gateKeys(o,L,308,'E');o.lamps.push({x:320,y:12});o.exit={x:322,y:12};
- o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.'});
+ o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1});
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,372,{},(o,L)=>{
@@ -2345,7 +2373,7 @@ extendChapter(6,372,{},(o,L)=>{
  o.cps.push({x:295,y:12},{x:309,y:12},{x:326,y:12},{x:341,y:12});
  L.clear(298,12,7,3);L.clear(318,12,18,3);L.solid(325,12,4,3);
  o.mech.tree=[{x:298,w:7},{x:318,w:7},{x:329,w:7}];
- o.hints.push({x:292,t:"quell'albero pende sul vuoto. spingilo."},{x:320,t:'un albero per ogni baratro.'});
+ o.hints.push({x:292,t:"quell'albero pende sul vuoto. spingilo.",late:1},{x:320,t:'un albero per ogni baratro.',late:1});
  o.exit={x:360,y:12};
 
 });
@@ -2368,7 +2396,7 @@ extendChapter(7,406,{floorTop:9},(o,L)=>{
  // l'altro molo: ciò che nuotava sotto la barca esce dall'acqua e insegue
  o.cps.push({x:327,y:9});o.levers.push({id:'lM',x:369,y:9,timer:2});o.mech.monster={x:320,y:9,wake:330,trapX:362,lever:'lM',rise:true};
  L.solid(382,3,5,2);o.doors.push({id:'dM',x:384,y:5,w:1,h:4,mon:true});o.exit={x:398,y:9};
- o.hints.push({x:228,t:"quest'acqua è pesante. trattieni il fiato."});
+ o.hints.push({x:228,t:"quest'acqua è pesante. trattieni il fiato.",late:1});
 });
 // VIII · Respiro — le tre luci
 extendChapter(8,300,{noCeil:true},(o,L)=>{
