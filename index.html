@@ -456,7 +456,7 @@ function newGame(def,b){
  g.plates=(b.plates||[]).map(o=>({id:o.id,x:o.x*T,y:o.y*T-4,w:o.w*T,h:4,on:false}));
  g.doors=(b.doors||[]).map(o=>({id:o.id,x:o.x,y:o.y,w:o.w,h:o.h,levers:o.levers||[],plates:o.plates||[],latch:!!o.latch,all:!!o.all,inv:!!o.inv,keys:o.keys||null,mon:!!o.mon,open:o.inv?1:0,latched:false,rew:false,want:false}));
  g.lifts=(b.lifts||[]).map(o=>{const l={id:o.id,isLift:true,ax:o.x*T,ay:o.y*T,bx:(o.tx!=null?o.tx:o.x)*T,by:(o.ty!=null?o.ty:o.y)*T,w:(o.w||2)*T,h:8,p:0,dir:1,wait:0,sp:o.speed||40,
-  levers:o.levers||[],plates:o.plates||[],loop:!!o.loop,inv:!!o.inv};l.x=l.ax;l.y=l.ay;l.len=Math.max(1,Math.hypot(l.bx-l.ax,l.by-l.ay));return l});
+  levers:o.levers||[],plates:o.plates||[],loop:!!o.loop,inv:!!o.inv,boat:!!o.boat};l.x=l.ax;l.y=l.ay;l.len=Math.max(1,Math.hypot(l.bx-l.ax,l.by-l.ay));return l});
  g.xs=[];g.xe=[];g.sayT=-99;g.sayMsg='';g.bal=makeBalloons(def.id);g.endT=0;g.endGlow=0;
  g.hints=(b.hints||[]).map(h=>({x:h.x,t:h.t,done:false}));
  // colori: ogni porta/ascensore ha un colore, le sue leve e piastre lo condividono
@@ -466,7 +466,7 @@ function newGame(def,b){
   for(const id of o.plates){const p=g.plates.find(v=>v.id===id);if(p&&!p.col)p.col=o.col}}
  g.lamps=(b.lamps||[]).map(o=>({x:o.x*T+12,y:o.y*T,cp:false}));
  g.cps.forEach((c,i)=>g.lamps.push({x:c.x*T+12,y:c.y*T,cp:true,i}));
- g.exit=b.exit;g.mech=[];
+ g.exit=b.exit;g.mech=[];g.boatDef=b.boat||null;g.boatDone=false;g.boatT=0;
  for(const n in (b.mech||{}))if(MECH[n])g.mech.push({impl:MECH[n],name:n,s:MECH[n].init(g,b.mech[n])});
  g.par=makePar(def.theme.far,b.L.w*T);g.par.forEach(ly=>{if(ly.cv)ly.cv=limboLayer(ly.cv,ly.par)});
  return g;
@@ -684,7 +684,10 @@ function step(dt){
  for(const b of g.boxes){b.vy=Math.min(b.vy+GRAV*dt,600);moveY(b,b.vy*dt);if(b.y>g.L.h*T+80){b.x=b.ox;b.y=b.oy;b.vy=0;Snd.land()}}
  const ents=[P,...g.boxes,...g.xe];
  for(const h of g.hints)if(!h.done&&pc>h.x*T&&g.state==='play'){h.done=true;say(h.t)}
- if(g.state==='play'&&g.def.id===7&&!g.boatDone&&pc>146*T&&g.cpIdx<=3){g.boatDone=true;startCine(g,'barca')}
+ // la barca: il mare aperto non si attraversa a nuoto. Sali sulla barca e parte la traversata.
+ {const bd=g.boatDef;if(bd&&!g.boatDone&&g.state==='play'){const l=g.lifts.find(q=>q.boat);
+  if(g.cpIdx>=bd.cpi){g.boatDone=true;moveBoat(g)}
+  else if(l&&P.on&&P.mode==='normal'&&Math.abs(P.y+P.h-l.y)<3&&pc>l.x+6&&pc<l.x+l.w-6){g.boatT+=dt;if(g.boatT>0.5){g.boatDone=true;startCine(g,'barca')}}else g.boatT=0}}
  if(g.state==='play'){
   for(const k of g.keys)if(!k.got&&Math.abs(pc-k.x)<18&&Math.abs(P.y+12-k.y)<19){k.got=true;Snd.chime();const tot=g.keys.filter(q=>q.g===k.g).length;say(gotKeys(g,k.g)+' / '+tot);
    for(let q=0;q<18;q++){const a=Math.random()*6.28;fxAdd('mote',k.x,k.y,Math.cos(a)*36,Math.sin(a)*36,1,1)}}
@@ -721,7 +724,7 @@ function step(dt){
  if(g.hp>=1){g.hp-=1;g.pulse=1;Snd.beat(g.k)}g.pulse=Math.max(0,g.pulse-dt*4);
  if(g.guided){g.bph=(g.bt%10)/10;const a=g.bph<0.4?Math.sin(g.bph/0.4*Math.PI/2):Math.cos((g.bph-0.4)/0.6*Math.PI/2);g.ba=a;g.breathAmp=a*0.085}
  else{g.bph=(g.bph+(0.28+0.9*g.k)*dt)%1;g.ba=0.5-0.5*Math.cos(g.bph*Math.PI*2);g.breathAmp=g.ba*(0.02+0.07*g.k)}
- g.shake=g.noiseLvl*2.5+Math.max(0,g.k-0.6)*3;
+ g.jolt=Math.max(0,(g.jolt||0)-dt*12);g.shake=g.noiseLvl*2.5+Math.max(0,g.k-0.6)*3+g.jolt;
  animStep(g,dt);fxStep(dt);balloonsStep(g,dt);
 }
 
@@ -789,12 +792,34 @@ const CINE={
  // Capitolo VII, a metà: la traversata in barca e l'ombra sotto l'acqua.
  barca:{len:15,draw(g,t){drawBoatScene(g,t,15)},
   step(g,t,dt){const f=sstep(5.8,6.5,t)*(1-sstep(10,11.5,t));g.T=lerp(8,62,f);g.guided=false;if(!g.cf1&&t>5.9){g.cf1=1;Snd.tone(60,38,0.3,2.4,'sawtooth');Snd.boom(0.4)}},
-  pose(g,t){return{o:Object.assign({},STAND)}},end(g){g.T=Math.min(g.T,10)}},
+  pose(g,t){return{o:Object.assign({},STAND)}},
+  post(g,t){const s=H/VH,vw=W/s,sh=sstep(5,6.5,t)*(1-sstep(10.5,12,t));if(sh<=0)return;const sx=lerp(vw+160,-260,sstep(5,12,t)),sy=246;
+   ctx.setTransform(s,0,0,s,0,0);ctx.save();ctx.globalCompositeOperation='lighter';
+   for(let i=0;i<7;i++){const ex=sx-60+i*9+(i%2)*4,ey=sy-6+(i%3)*5,f=sh*(0.5+0.5*Math.sin(t*4+i));const gl=ctx.createRadialGradient(ex,ey,0,ex,ey,8);gl.addColorStop(0,`rgba(255,40,25,${0.45*f})`);gl.addColorStop(1,'rgba(255,40,25,0)');ctx.fillStyle=gl;ctx.fillRect(ex-8,ey-8,16,16);
+    ctx.fillStyle=`rgba(255,80,55,${0.9*f})`;ctx.beginPath();ctx.arc(ex,ey,1.1,0,6.2832);ctx.fill()}
+   ctx.restore();ctx.setTransform(1,0,0,1,0,0)},
+  end(g){g.T=Math.min(g.T,10);const d=g.boatDef;if(d){moveBoat(g);const P=g.P;P.x=d.land*T;P.y=d.ly*T-P.h-0.01;P.vx=P.vy=0;P.face=1;P.on=true;camera(0,true)}}},
  // Capitolo VII, fine: l'agonia del mostro schiacciato dall'ancora.
- mostro:{len:5,step(g,t,dt){g.T=Math.max(0,g.T-25*dt)},
+ mostro:{len:7,step(g,t,dt){g.T=Math.max(0,g.T-25*dt)},
   pose(g,t){const m=g.mech.find(q=>q.name==='monster').s,o=Object.assign({},STAND);o.headT=0.15;o.lean=-0.06;return{o,face:Math.sign(m.x-(g.P.x+6))||1}},end(g){}}
 };
-function startCine(g,name){g.state='cine';g.cine=name;g.cineT=0;g.cf1=g.cf2=0;g.fade=1;hideTut();if(name==='risveglio'){g.P.x=Math.max(20,g.P.x-34);resetBalloons(g);camera(0,true)}}
+function moveBoat(g){const l=g.lifts.find(q=>q.boat),d=g.boatDef;if(!l||!d)return;l.ax=l.bx=l.x=d.to*T}
+function drawBoatHull(l,g){const t=g.time,x=l.x,y=l.y+Math.sin(t*1.6)*0.7,w=l.w;
+ // corda legata al palo del molo (finché non parti)
+ if(!g.boatDone){const px=x-5;ctx.fillStyle='#050505';ctx.fillRect(px-1.5,y-14,3,30);ctx.strokeStyle='#060606';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(px,y-8);ctx.quadraticCurveTo(px+4,y+2,x+3,y+1);ctx.stroke()}
+ // lanterna a poppa: una piccola luce che attira lo sguardo
+ {const lx=x+3,ly=y-16;ctx.fillStyle='#070707';ctx.fillRect(lx-0.7,ly,1.4,16);ctx.save();ctx.globalCompositeOperation='lighter';const f=0.85+0.15*Math.sin(t*7);
+  const gl=ctx.createRadialGradient(lx,ly,0,lx,ly,34);gl.addColorStop(0,`rgba(255,222,165,${0.4*f})`);gl.addColorStop(1,'rgba(255,222,165,0)');ctx.fillStyle=gl;ctx.fillRect(lx-34,ly-34,68,68);ctx.restore();
+  ctx.fillStyle='#070707';ctx.fillRect(lx-2.4,ly-5,4.8,5.5);ctx.fillStyle=`rgba(255,228,175,${0.9*f})`;ctx.fillRect(lx-1.4,ly-4,2.8,3.4)}
+ ctx.fillStyle='#090807';ctx.beginPath();ctx.moveTo(x-6,y-6);ctx.lineTo(x-1,y-1);ctx.lineTo(x+w,y-1);ctx.lineTo(x+w+8,y-8);ctx.lineTo(x+w+5,y+1);ctx.lineTo(x-3,y+1);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.moveTo(x-3,y);ctx.lineTo(x+w+5,y-1.5);ctx.quadraticCurveTo(x+w+1,y+9,x+w-9,y+11);ctx.lineTo(x+8,y+11);ctx.quadraticCurveTo(x+1,y+9,x-3,y);ctx.fill();
+ ctx.strokeStyle='rgba(215,205,190,0.2)';ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(x-2,y+1.5);ctx.lineTo(x+w+3,y);ctx.stroke();
+ // remo appoggiato
+ ctx.strokeStyle='#0b0908';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x+w*0.25,y-1);ctx.lineTo(x+w*0.95,y+12);ctx.stroke();
+ ctx.fillStyle='#0b0908';ctx.beginPath();ctx.ellipse(x+w*0.98,y+13,2.2,4,0.6,0,6.2832);ctx.fill();
+}
+function focusX(g){const P=g.P;if(g.state==='cine'&&g.cine==='mostro'){const m=g.mech.find(q=>q.name==='monster');if(m)return(P.x+6+m.s.x)/2}return P.x+6}
+function startCine(g,name){g.state='cine';g.cine=name;g.cineT=0;g.cf1=g.cf2=0;g.fade=name==='mostro'?0:1;hideTut();if(name==='risveglio'){g.P.x=Math.max(20,g.P.x-34);resetBalloons(g);camera(0,true)}}
 function cineStep(g,dt){const C=CINE[g.cine];g.cineT+=dt;C.step(g,g.cineT,dt);const P=g.P;P.vx=0;P.vy=Math.min(P.vy+GRAV*dt,640);moveY(P,P.vy*dt);
  if(g.cineT>=C.len){g.state='play';g.guided=false;g.bt=0;g.T=Math.min(g.T,4);g.fade=0;C.end(g)}}
 function completeChapter(){
@@ -1123,7 +1148,11 @@ registerMechanic('fear',{
    Vasche d'acqua: il livello dipende da leve/piastre, da un'onda o dall'ansia stessa.
    In acqua sei lento e puoi nuotare (salto ripetuto); con la testa sotto finisci il fiato. Le casse galleggiano. */
 registerMechanic('tide',{
- init(g,d){return{pools:d.map(o=>({heavy:!!o.heavy,x0:o.x0*T,x1:o.x1*T,lo:o.lo*T,hi:o.hi*T,lv:o.lo*T,levers:o.levers||[],plates:o.plates||[],wave:o.wave?o.per||10:0,panic:!!o.panic,inv:!!o.inv,sp:o.sp||24,ph:o.ph||0})),air:3,inW:0,sub:false,bub:0}},
+ init(g,d){const r={pools:d.map(o=>({abyss:!!o.abyss,heavy:!!o.heavy,x0:o.x0*T,x1:o.x1*T,lo:o.lo*T,hi:o.hi*T,lv:o.lo*T,levers:o.levers||[],plates:o.plates||[],wave:o.wave?o.per||10:0,panic:!!o.panic,inv:!!o.inv,sp:o.sp||24,ph:o.ph||0})),air:3,inW:0,sub:false,bub:0,grab:0};
+  // l'acqua non può salire oltre la riva più bassa: altrimenti sembrerebbe un muro d'acqua sospeso
+  const L=g.L,bank=c=>{let j=L.h-1;if(!L.at(c,j))return L.h*T;while(j>=0&&L.at(c,j))j--;return(j+1)*T};
+  for(const p of r.pools){const m=Math.max(bank(Math.round(p.x0/T)-1),bank(Math.round(p.x1/T)))+1;p.hi=Math.max(p.hi,m);p.lo=Math.max(p.lo,m);p.lv=p.lo}
+  return r},
  lvAt(s,x){for(const p of s.pools)if(x>=p.x0&&x<p.x1)return p.lv;return null},
  update(g,dt,s){
   const P=g.P;
@@ -1136,6 +1165,9 @@ registerMechanic('tide',{
   const lv=MECH.tide.lvAt(s,P.x+6);
   s.inW=lv==null?0:clamp((P.y+P.h-lv)/P.h,0,1);s.sub=lv!=null&&P.y>lv+1;
   if(g.state!=='play'){return}
+  // il mare aperto: qualcosa sotto l'acqua afferra chi ci entra
+  {const ap=s.pools.find(p=>p.abyss&&P.x+6>=p.x0&&P.x+6<p.x1);
+   if(ap&&s.inW>0.1){if(!s.grab){Snd.tone(70,38,0.25,1.2,'sawtooth')}s.grab+=dt;P.vx*=1-4*dt;if(s.grab>0.9){s.grab=0;collapse('panic');return}}else s.grab=Math.max(0,s.grab-dt*2)}
   if(s.inW>0&&P.mode==='normal'){
    const hp=s.pools.find(p=>P.x+6>=p.x0&&P.x+6<p.x1);P.vy-=GRAV*dt*(hp&&hp.heavy?0.55:1.18)*s.inW;P.vy*=1-2.2*dt*s.inW;P.vx*=1-1.8*dt*s.inW;
    if(P.buf>0&&s.inW>0.3){P.vy=-340;P.buf=0;Snd.jump();for(let k=0;k<4;k++)fxAdd('dust',P.x+6,lv,(Math.random()-.5)*30,-10,0.4,1.2)}
@@ -1146,14 +1178,23 @@ registerMechanic('tide',{
    if(s.air<=0){s.air=3;collapse('panic')}}
   else s.air=Math.min(3,s.air+dt*2);
  },
- contrib(g,s){return s.inW>0.05?{rate:3+13*(s.sub?1:0)+2*s.inW,expo:0.15+0.5*(s.sub?1:0)}:{rate:0,expo:0}},
+ contrib(g,s){return s.inW>0.05?{rate:3+13*(s.sub?1:0)+2*s.inW+(s.grab?30:0),expo:0.15+0.5*(s.sub?1:0)}:{rate:0,expo:0}},
+ drawPost(ctx,g,s){const t=g.time;
+  for(const p of s.pools){if(!p.abyss)continue;ctx.save();ctx.globalCompositeOperation='lighter';
+   for(let i=0;i<3;i++){const per=11+i*4,ph=((t+i*5.3)/per)%1,x=lerp(p.x1+40,p.x0-40,ph),y=p.lv+22+i*9+Math.sin(t*0.7+i)*3,f=Math.sin(ph*Math.PI)*(((t*0.9+i)%4)<0.15?0.1:1);
+    if(x<p.x0+6||x>p.x1-6)continue;for(const dx of[-3.2,3.2]){const gl=ctx.createRadialGradient(x+dx,y,0,x+dx,y,7);gl.addColorStop(0,`rgba(255,45,30,${0.5*f})`);gl.addColorStop(1,'rgba(255,45,30,0)');ctx.fillStyle=gl;ctx.fillRect(x+dx-7,y-7,14,14);
+     ctx.fillStyle=`rgba(255,90,60,${0.8*f})`;ctx.beginPath();ctx.ellipse(x+dx,y,1.5,0.9,0,0,6.2832);ctx.fill()}}
+   ctx.restore()}},
  drawFront(ctx,g,s){
   const t=g.time,bot=g.L.h*T;
-  for(const p of s.pools){const top=p.lv;if(top>=bot)continue;
-   const gr=ctx.createLinearGradient(0,top,0,bot);gr.addColorStop(0,p.heavy?'rgba(22,40,48,0.78)':'rgba(40,78,88,0.55)');gr.addColorStop(1,'rgba(6,16,20,0.92)');ctx.fillStyle=gr;
-   ctx.beginPath();ctx.moveTo(p.x0,bot);for(let x=p.x0;x<=p.x1;x+=6)ctx.lineTo(Math.min(x,p.x1),top+Math.sin(x*0.08+t*2.2)*1.4+Math.sin(x*0.21-t*3)*0.6);ctx.lineTo(p.x1,top);ctx.lineTo(p.x1,bot);ctx.closePath();ctx.fill();
+  for(const p of s.pools){const top=p.lv;if(top>=bot)continue;const amp=p.abyss?2.6:1;
+   const gr=ctx.createLinearGradient(0,top,0,bot);gr.addColorStop(0,p.abyss?'rgba(10,18,22,0.9)':p.heavy?'rgba(22,40,48,0.78)':'rgba(40,78,88,0.55)');gr.addColorStop(1,p.abyss?'rgba(0,0,0,1)':'rgba(6,16,20,0.92)');ctx.fillStyle=gr;
+   ctx.beginPath();ctx.moveTo(p.x0,bot);for(let x=p.x0;x<=p.x1;x+=6)ctx.lineTo(Math.min(x,p.x1),top+(Math.sin(x*0.08+t*2.2)*1.4+Math.sin(x*0.21-t*3)*0.6)*amp);ctx.lineTo(p.x1,top);ctx.lineTo(p.x1,bot);ctx.closePath();ctx.fill();
    ctx.strokeStyle='rgba(180,220,228,0.45)';ctx.lineWidth=0.9;ctx.beginPath();
-   for(let x=p.x0;x<=p.x1;x+=6){const y=top+Math.sin(x*0.08+t*2.2)*1.4+Math.sin(x*0.21-t*3)*0.6;if(x===p.x0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}
+   for(let x=p.x0;x<=p.x1;x+=6){const y=top+(Math.sin(x*0.08+t*2.2)*1.4+Math.sin(x*0.21-t*3)*0.6)*amp;if(x===p.x0)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}
+  // tentacoli che afferrano
+  if(s.grab>0){const P=g.P,a=clamp(s.grab/0.9,0,1),cx=P.x+6,lv=MECH.tide.lvAt(s,cx)||P.y+P.h;ctx.fillStyle='#020202';
+   for(let i=0;i<4;i++){const ox=(i-1.5)*9,h=(18+i%2*10)*a,sw=Math.sin(t*6+i*2)*4;ctx.beginPath();ctx.moveTo(cx+ox-3,lv+8);ctx.quadraticCurveTo(cx+ox+sw,lv-h*0.5,cx+ox*0.3+sw*0.5,lv-h);ctx.quadraticCurveTo(cx+ox+sw+2,lv-h*0.4,cx+ox+3,lv+8);ctx.fill()}}
   if(s.air<2.95){const P=g.P,a=s.air/3;ctx.strokeStyle=a<0.35?'rgba(220,110,95,0.9)':'rgba(200,230,240,0.8)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(P.x+6,P.y-6,5,-1.5708,-1.5708+6.2832*a);ctx.stroke()}
  }
 });
@@ -1200,28 +1241,30 @@ registerMechanic('lantern',{
    Una creatura dalle zampe lunghe che esce dal buio e insegue il bambino. È più lenta di lui.
    Si uccide facendole cadere addosso un'ancora pesante al momento giusto. Muore in agonia. */
 registerMechanic('monster',{
- init(g,d){return{sx:d.x*T,x:d.x*T,gy:d.y*T,wake:d.wake*T,tx:d.trapX*T,lever:d.lever,state:'hidden',wp:0,vx:0,t:0,ay:80,avy:0,dead:false,dt:0,gr:0,step:0}},
- reset(s){if(s.dead)return;s.state='hidden';s.x=s.sx;s.vx=0;s.ay=80;s.avy=0},
+ init(g,d){return{sx:d.x*T,x:d.x*T,gy:d.y*T,wake:d.wake*T,tx:d.trapX*T,lever:d.lever,state:'hidden',wp:0,vx:0,t:0,ay:80,avy:0,dead:false,gr:0,step:0,riseOn:!!d.rise,rise:d.rise?0:1}},
+ reset(s){if(s.dead)return;s.state='hidden';s.x=s.sx;s.vx=0;s.ay=80;s.avy=0;s.rise=s.riseOn?0:1;s.sp=0},
  update(g,dt,s){
-  const P=g.P,pc=P.x+6,lv=g.levers.find(l=>l.id===s.lever),down=s.gy-30,bodyY=s.gy-74;
+  const P=g.P,pc=P.x+6,lv=g.levers.find(l=>l.id===s.lever),down=s.gy-30,bodyY=s.gy-70;
   if(g.state==='collapse'){s.dying0=true;return}
   if(s.dying0&&g.state==='play'){s.dying0=false;MECH.monster.reset(s)}
   // ancora
   if(!s.dead){
    if(lv&&lv.on){s.avy+=1900*dt;s.ay=Math.min(down,s.ay+s.avy*dt);
-    const near=Math.abs(s.x-(s.tx+T))<38&&s.state==='chase';
-    if(near&&s.ay+30>=bodyY-22){s.state='dying';s.dead=true;s.t=0;s.ay=bodyY-52;Snd.crack();Snd.boom(1);startCine(g,'mostro');
-     for(let k=0;k<40;k++)fxAdd('smoke',s.x+(Math.random()-.5)*60,bodyY+(Math.random()-.5)*30,(Math.random()-.5)*40,-20-Math.random()*30,1.6,2+Math.random()*3)}}
+    const near=Math.abs(s.x-(s.tx+T))<38&&s.state==='chase'&&s.rise>=1;
+    if(near&&s.ay+30>=bodyY-22){s.state='dying';s.dead=true;s.t=0;s.ay=bodyY-40;Snd.crack();Snd.boom(1);g.jolt=9;startCine(g,'mostro');
+     for(let k=0;k<10;k++)fxAdd('smoke',s.x+(Math.random()-.5)*70,s.gy-4,(Math.random()-.5)*60,-6-Math.random()*10,1.1,2+Math.random()*2)}}
    else{s.avy=0;s.ay=Math.max(80,s.ay-140*dt)}}
-  if(s.state==='dying'){s.t+=dt;s.ay=Math.min(s.gy-40,bodyY-52+s.t*6);
-   if(Math.random()<dt*14)fxAdd('smoke',s.x+(Math.random()-.5)*50,bodyY+(Math.random()-.5)*20,(Math.random()-.5)*30,-15-Math.random()*20,1.4,2+Math.random()*2.5);
+  if(s.state==='dying'){s.t+=dt;s.ay=Math.min(s.gy-34,bodyY-40+sstep(0,6,s.t)*36);
+   if(Math.random()<dt*2.5)fxAdd('smoke',s.x+(Math.random()-.5)*40,s.gy-6,(Math.random()-.5)*20,-8,1,1.5+Math.random());
    if(s.t>0.15&&!s.sc){s.sc=1;Snd.tone(900,110,0.12,1.4,'sawtooth');Snd.env(Snd.wb,0,'bandpass',700,0.2,1.2,0.6)}
-   if(s.t>1.6&&!s.g1){s.g1=1;Snd.tone(150,62,0.14,1.6,'sawtooth')}
-   if(s.t>3.0&&!s.g2){s.g2=1;Snd.tone(110,48,0.1,2,'sawtooth')}
-   if(s.t>4.2)s.state='dead';return}
+   if(s.t>1.8&&!s.g1){s.g1=1;Snd.tone(150,62,0.14,1.6,'sawtooth')}
+   if(s.t>3.4&&!s.g2){s.g2=1;Snd.tone(120,50,0.12,1.8,'sawtooth')}
+   if(s.t>5.0&&!s.g3){s.g3=1;Snd.tone(90,36,0.1,2.2,'sawtooth')}
+   if(s.t>6.4)s.state='dead';return}
   if(s.state==='dead'||g.state!=='play')return;
-  if(s.state==='hidden'&&pc>s.wake){s.state='chase';Snd.tone(70,40,0.3,1.8,'sawtooth');Snd.boom(0.6)}
+  if(s.state==='hidden'&&pc>s.wake){s.state='chase';Snd.tone(70,40,0.3,1.8,'sawtooth');Snd.boom(0.6);if(s.riseOn)for(let k=0;k<16;k++)fxAdd('dust',s.x+(Math.random()-.5)*70,s.gy+6,(Math.random()-.5)*60,-40-Math.random()*50,0.9,1.6)}
   if(s.state!=='chase')return;
+  if(s.rise<1){s.rise=Math.min(1,s.rise+dt/1.8);return}
   // inseguimento (si ferma davanti all'ancora se è a terra)
   const dir=Math.sign(pc-s.x);let v=dir*72;
   const blocked=s.ay>=down-1&&dir>0&&s.x+36>s.tx&&s.x<s.tx+2*T;
@@ -1229,43 +1272,87 @@ registerMechanic('monster',{
   s.vx=v;s.x+=v*dt;s.wp+=Math.abs(v)*dt*0.075;
   s.gr-=dt;if(s.gr<0){s.gr=3+Math.random()*3;Snd.tone(78,52,0.12,1.2,'sawtooth')}
   const st=Math.floor(s.wp/1.05);if(st!==s.step){s.step=st;Snd.env(Snd.bb,0,'lowpass',160,0.12,0.18)}
-  if(Math.abs(pc-s.x)<36&&P.y+P.h>bodyY-20)collapse('panic');
+  if(Math.abs(pc-s.x)<38&&P.y+P.h>bodyY-20)collapse('panic');
  },
  contrib(g,s){if(s.state!=='chase')return{rate:0,expo:0};const d=Math.abs(g.P.x+6-s.x),f=clamp(1-d/(12*T),0,1);return{rate:2+9*f,expo:0.2+0.6*f}},
  drawFront(ctx,g,s){
-  const t=g.time,gy=s.gy,ax=s.tx;
-  // ancora appesa alla catena
-  ctx.strokeStyle='#060707';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax+T,72);ctx.lineTo(ax+T,s.ay);ctx.stroke();
-  for(let y=78;y<s.ay;y+=6){ctx.strokeStyle='rgba(200,205,210,0.12)';ctx.lineWidth=0.8;ctx.beginPath();ctx.ellipse(ax+T,y,1.6,2.6,0,0,6.2832);ctx.stroke()}
+  const ax=s.tx,lv=g.levers.find(l=>l.id===s.lever);
+  // la fune: dalla leva sale al soffitto, passa su due carrucole e regge l'ancora
+  if(lv){ctx.strokeStyle='#060606';ctx.lineWidth=1.1;ctx.beginPath();ctx.moveTo(lv.x,lv.y-6);ctx.lineTo(lv.x,66);ctx.lineTo(ax+T,66);ctx.stroke();
+   for(const px of[lv.x,ax+T]){ctx.fillStyle='#060606';ctx.beginPath();ctx.arc(px,66,4,0,6.2832);ctx.fill();ctx.strokeStyle='rgba(210,210,205,0.18)';ctx.lineWidth=0.7;ctx.beginPath();ctx.arc(px,66,4,3.4,5.6);ctx.stroke()}}
+  // catena e ancora
+  ctx.strokeStyle='#060707';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(ax+T,70);ctx.lineTo(ax+T,s.ay);ctx.stroke();
+  for(let y=76;y<s.ay;y+=6){ctx.strokeStyle='rgba(200,205,210,0.12)';ctx.lineWidth=0.8;ctx.beginPath();ctx.ellipse(ax+T,y,1.6,2.6,0,0,6.2832);ctx.stroke()}
   ctx.fillStyle='#08090a';ctx.beginPath();ctx.moveTo(ax+4,s.ay+30);ctx.lineTo(ax+2*T-4,s.ay+30);ctx.lineTo(ax+2*T-8,s.ay+6);ctx.lineTo(ax+T+5,s.ay);ctx.lineTo(ax+T-5,s.ay);ctx.lineTo(ax+8,s.ay+6);ctx.closePath();ctx.fill();
   ctx.fillStyle='rgba(210,215,220,0.18)';ctx.fillRect(ax+6,s.ay+28,2*T-12,1.2);
   if(s.state==='hidden')return;
-  const dying=s.state==='dying',dead=s.state==='dead',k=dying?Math.min(1,s.t/4):dead?1:0;
-  const by=gy-74+k*48,bx=s.x+(dying?(Math.random()-.5)*6*(1-k):0),face=Math.sign(g.P.x+6-s.x)||1;
-  // zampe
-  ctx.strokeStyle='#040404';ctx.lineCap='round';ctx.lineJoin='round';
-  const hips=[-26,-14,-4,6,16,28];
-  hips.forEach((hx,i)=>{const ph=s.wp+i*1.05;let fx=bx+hx*1.6+Math.sin(ph)*16,fy=gy-Math.max(0,Math.sin(ph+1.57))*10;
-   if(dying){fx=bx+hx*1.9+Math.sin(t*(18-k*14)+i*2)*22*(1-k*0.7);fy=gy-Math.abs(Math.sin(t*(14-k*10)+i))*30*(1-k)}
-   if(dead){fx=bx+hx*1.1;fy=gy-6}
-   const kn=ik(bx+hx,by,fx,fy,52-k*20,50-k*18,hx<0?1:-1);
-   ctx.lineWidth=4.2;ctx.beginPath();ctx.moveTo(bx+hx,by);ctx.lineTo(kn[0],kn[1]);ctx.stroke();
-   ctx.lineWidth=2.2;ctx.beginPath();ctx.moveTo(kn[0],kn[1]);ctx.lineTo(kn[2],kn[3]);ctx.stroke();
-   ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(kn[2],kn[3]);ctx.lineTo(kn[2]+3,kn[3]+2);ctx.stroke()});
-  // corpo
-  const rx=36,ry=24-k*8;ctx.fillStyle='#040404';ctx.beginPath();ctx.ellipse(bx,by,rx,ry,0,0,6.2832);ctx.fill();
-  ctx.beginPath();ctx.ellipse(bx-face*22,by+4,20,15-k*5,0,0,6.2832);ctx.fill();
-  for(let i=0;i<9;i++){const a=Math.PI+i/8*Math.PI;ctx.beginPath();ctx.moveTo(bx+Math.cos(a)*rx*0.9,by+Math.sin(a)*ry*0.9);ctx.lineTo(bx+Math.cos(a)*(rx+8+hash(i)*6),by+Math.sin(a)*(ry+8+hash(i)*6));ctx.lineWidth=1.4;ctx.stroke()}
-  ctx.strokeStyle='rgba(200,210,215,0.16)';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(bx,by,rx,ry,0,3.6,5.6);ctx.stroke();
-  // occhi: si spengono uno a uno mentre muore
-  const eyes=[[18,-6,4],[26,-1,3],[12,2,3],[22,7,2.4],[30,-9,2.2],[8,-10,2.2],[16,-14,2]];
-  eyes.forEach(([ex,ey,er],i)=>{if((dying&&s.t>0.5+i*0.45)||dead)return;const x=bx+face*ex,y=by+ey,bl=((t+i*0.7)%3.1)<0.12?0.2:1;
-   ctx.fillStyle='rgba(236,230,214,0.92)';ctx.beginPath();ctx.ellipse(x,y,er,er*0.8*bl,0,0,6.2832);ctx.fill();
-   ctx.fillStyle='#b01e16';ctx.beginPath();ctx.arc(x+face*er*0.3,y,er*0.45,0,6.2832);ctx.fill()});
-  // bocca
-  if(!dead){ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(bx+face*14,by+12);for(let i=0;i<6;i++)ctx.lineTo(bx+face*(16+i*4),by+12+(i%2?6:1)*(dying?1+Math.sin(t*20):1));ctx.lineTo(bx+face*40,by+12);ctx.fill()}
- }
+  drawMonster(ctx,g,s);
+ },
+ drawPost(ctx,g,s){if(s.state==='hidden')return;const M=monGeo(g,s);if(M.dead)return;
+  ctx.save();if(M.sink>0){ctx.beginPath();ctx.rect(M.bx-300,-500,600,500+s.gy+4);ctx.clip()}ctx.globalCompositeOperation='lighter';
+  M.eyes.forEach(([x,y,r],i)=>{if(M.dying&&s.t>0.9+i*0.55)return;const f=(M.dying?(0.6+0.4*Math.sin(s.t*30+i)):1)*(((g.time+i*0.7)%3.3)<0.1?0.15:1);
+   const gl=ctx.createRadialGradient(x,y,0,x,y,r*3.4);gl.addColorStop(0,`rgba(255,40,22,${0.55*f})`);gl.addColorStop(1,'rgba(255,40,22,0)');ctx.fillStyle=gl;ctx.fillRect(x-r*3.4,y-r*3.4,r*6.8,r*6.8);
+   ctx.fillStyle=`rgba(255,120,90,${0.95*f})`;ctx.beginPath();ctx.ellipse(x,y,r,r*0.75,0,0,6.2832);ctx.fill();
+   ctx.fillStyle=`rgba(40,0,0,${0.9*f})`;ctx.beginPath();ctx.ellipse(x+M.face*r*0.25,y,r*0.28,r*0.6,0,0,6.2832);ctx.fill()});
+  ctx.restore()}
 });
+// geometria condivisa del mostro (corpo, testa, occhi)
+function monGeo(g,s){
+ const t=g.time,dying=s.state==='dying',dead=s.state==='dead',k=dying?sstep(0,6,s.t):dead?1:0,sink=(1-sstep(0,1,s.rise==null?1:s.rise))*100;
+ const spasm=dying?(1-k)*(0.5+0.5*Math.abs(Math.sin(s.t*23))):0,face=dead||dying?(s.face0||1):(Math.sign(g.P.x+6-s.x)||1);if(!dying&&!dead)s.face0=face;
+ const bx=s.x+(dying?(Math.random()-.5)*6*spasm:0),by=s.gy-70+k*42+sink+(dying||dead?0:Math.sin(t*2.1)*1.6);
+ const hx=bx+face*36,hy=by+10+k*4;
+ const eyes=[[hx+face*6,hy-5,2.6],[hx+face*1,hy-7,2.2],[hx+face*9,hy-1,1.7],[hx+face*3,hy-2,1.5],[hx-face*3,hy-6,1.3],[hx+face*7,hy-9,1.2],[hx-face*1,hy-10,1.1],[hx+face*10,hy-6,1]];
+ return{t,dying,dead,k,sink,spasm,face,bx,by,hx,hy,eyes};
+}
+function taper(x0,y0,x1,y1,w0,w1){const dx=x1-x0,dy=y1-y0,d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d;
+ ctx.beginPath();ctx.moveTo(x0+nx*w0/2,y0+ny*w0/2);ctx.lineTo(x1+nx*w1/2,y1+ny*w1/2);ctx.lineTo(x1-nx*w1/2,y1-ny*w1/2);ctx.lineTo(x0-nx*w0/2,y0-ny*w0/2);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.arc(x0,y0,w0/2,0,6.2832);ctx.fill()}
+function drawMonster(ctx,g,s){
+ const M=monGeo(g,s),{t,dying,dead,k,sink,spasm,face,bx,by,hx,hy}=M,gy=s.gy;
+ ctx.save();if(sink>0){ctx.beginPath();ctx.rect(bx-300,-500,600,500+gy+4);ctx.clip()}
+ // luce fredda dall'alto mentre muore, perché si veda bene
+ if(dying||dead){const a=0.22*sstep(0,0.6,dying?s.t:9)*(dead?0.6:1);ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createRadialGradient(bx,by,0,bx,by,120);lg.addColorStop(0,`rgba(225,228,230,${a})`);lg.addColorStop(1,'rgba(225,228,230,0)');ctx.fillStyle=lg;ctx.fillRect(bx-120,by-120,240,240);ctx.restore()}
+ // pozza nera che si allarga
+ if(dying||dead){const r=6+70*k;ctx.fillStyle='rgba(1,1,1,0.96)';ctx.beginPath();ctx.ellipse(bx,gy+1.5,r,2.2+2.5*k,0,0,6.2832);ctx.fill()}
+ ctx.fillStyle='#020202';ctx.strokeStyle='#020202';ctx.lineCap='round';ctx.lineJoin='round';
+ // otto zampe lunghe e appuntite: prima quelle lontane, poi quelle vicine
+ const curl=dying?sstep(1.6,5.6,s.t):dead?1:0;
+ for(let pass=0;pass<2;pass++)for(let i=0;i<4;i++){
+  const n=pass*4+i,hipX=bx+face*(-20+i*13),hipY=by+6,spread=(-46+i*30+(pass?6:-6))*face,ph=s.wp+n*1.3+(pass?Math.PI:0);
+  let fx=hipX+spread+Math.sin(ph)*16*face,fy=gy-Math.max(0,Math.sin(ph+1.57))*12;
+  if(dying){const w=Math.sin(s.t*(22-14*k)+n*1.9)*30*spasm;fx=hipX+spread*(1-0.5*curl)+w;fy=gy-Math.abs(Math.sin(s.t*(17-10*k)+n))*34*spasm}
+  if(curl>0){const cx=bx+face*(-6+i*8)*0.6,cy=by+16;fx=lerp(fx,cx,curl*0.9);fy=lerp(fy,cy,curl*0.9)}
+  const L1=58-12*curl,L2=60-14*curl,kn=ik(hipX,hipY,fx,fy,L1,L2,(fx-hipX)>0?-1:1);
+  ctx.globalAlpha=pass?1:0.92;
+  taper(hipX,hipY,kn[0],kn[1],5.4,3.4);taper(kn[0],kn[1],kn[2],kn[3],3.2,0.5);
+  // spina sul ginocchio
+  ctx.beginPath();ctx.moveTo(kn[0]-2,kn[1]);ctx.lineTo(kn[0]+face*1.5,kn[1]-7);ctx.lineTo(kn[0]+2,kn[1]+0.5);ctx.fill();
+  if(pass){ctx.strokeStyle='rgba(205,210,210,0.16)';ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(hipX,hipY-2);ctx.lineTo(kn[0],kn[1]-1.5);ctx.stroke();ctx.strokeStyle='#020202'}
+ }
+ ctx.globalAlpha=1;
+ // addome gonfio e irsuto
+ const ax0=bx-face*18,ay0=by-6+(dying?Math.sin(s.t*9)*2*spasm:0),br=1+0.04*Math.sin(t*(dying?8:1.8));
+ ctx.beginPath();for(let i=0;i<=36;i++){const a=i/36*6.2832,r=1+0.07*Math.sin(a*5+1)+0.05*hash(i*3+1);ctx.lineTo(ax0+Math.cos(a)*34*r*br,ay0+Math.sin(a)*(25-6*k)*r*br)}ctx.closePath();ctx.fill();
+ ctx.lineWidth=1.1;ctx.beginPath();for(let i=0;i<46;i++){const a=Math.PI*0.95+i/45*Math.PI*1.1,r0=33,l=5+hash(i*7)*8+Math.sin(t*3+i)*1.2;
+  const x=ax0+Math.cos(a)*r0,y=ay0+Math.sin(a)*(24-6*k);ctx.moveTo(x,y);ctx.lineTo(x+Math.cos(a+0.25*face)*l,y+Math.sin(a+0.25*face)*l)}ctx.stroke();
+ // torace
+ ctx.beginPath();ctx.ellipse(bx+face*14,by+6,21,15-3*k,face*0.15,0,6.2832);ctx.fill();
+ // testa con mandibole
+ ctx.beginPath();ctx.ellipse(hx,hy,13,11-2*k,face*0.2,0,6.2832);ctx.fill();
+ const op=dead?0.15:dying?0.35+0.45*Math.abs(Math.sin(s.t*(14-8*k))):0.25+0.2*Math.sin(t*4)+(g.k>0.5?0.15:0);
+ for(const sd of[-1,1]){const rx=hx+face*10,ry=hy+4+sd*2,a=sd*op+(sd>0?0.5:-0.1);
+  ctx.save();ctx.translate(rx,ry);ctx.scale(face,1);ctx.rotate(a);
+  ctx.beginPath();ctx.moveTo(0,-3);ctx.quadraticCurveTo(12,-4,15,4);ctx.quadraticCurveTo(10,1,0,3);ctx.closePath();ctx.fill();
+  // denti
+  ctx.fillStyle='rgba(205,200,188,0.9)';for(let j=0;j<4;j++){const x=3+j*3;ctx.beginPath();ctx.moveTo(x,2.2-sd*0.2);ctx.lineTo(x+1,2.2+sd*2.6);ctx.lineTo(x+2,2.2);ctx.fill()}
+  ctx.fillStyle='#020202';ctx.restore()}
+ // bava che cola
+ if(!dead){ctx.strokeStyle='rgba(190,192,188,0.35)';ctx.lineWidth=0.5;ctx.beginPath();for(let j=0;j<2;j++){const x=hx+face*(20+j*3),l=6+((t*7+j*3)%10);ctx.moveTo(x,hy+6);ctx.lineTo(x+Math.sin(t+j)*0.6,hy+6+l)}ctx.stroke()}
+ // contorno appena illuminato
+ ctx.strokeStyle='rgba(210,214,214,0.2)';ctx.lineWidth=0.9;ctx.beginPath();ctx.ellipse(ax0,ay0,34,25-6*k,0,3.5,5.7);ctx.stroke();
+ ctx.restore();
+}
 /* La barchetta: scena del capitolo VII. Il bambino attraversa il mare di notte; sotto la barca passa un'ombra con tanti occhi. */
 function drawBoatScene(g,t,len){
  const s=H/VH,vw=W/s;ctx.setTransform(s,0,0,s,0,0);
@@ -1280,6 +1367,9 @@ function drawBoatScene(g,t,len){
  const wave=(x,k)=>182+k*20+Math.sin(x*0.035+t*(0.7+k*0.25)+k)*(2+k*1.4)+Math.sin(x*0.09-t*1.3)*0.8;
  for(let k=0;k<3;k++){ctx.fillStyle=['#0b1418','#0a1216','#081013'][k];ctx.beginPath();ctx.moveTo(0,VH);for(let x=0;x<=vw;x+=6)ctx.lineTo(x,wave(x,k));ctx.lineTo(vw,VH);ctx.fill();
   ctx.strokeStyle='rgba(150,180,190,0.1)';ctx.lineWidth=0.8;ctx.beginPath();for(let x=0;x<=vw;x+=6){const y=wave(x,k);if(!x)ctx.moveTo(x,y);else ctx.lineTo(x,y)}ctx.stroke()}
+ // i due moli: quello da cui parti e quello dove arrivi, sotto il faro
+ ctx.fillStyle='#050708';ctx.fillRect(-4,176,vw*0.09,6);for(let i=0;i<3;i++)ctx.fillRect(vw*0.01+i*vw*0.03,176,2.4,40);
+ ctx.fillRect(vw*0.8,176,vw*0.2+4,6);for(let i=0;i<4;i++)ctx.fillRect(vw*0.81+i*vw*0.05,176,2.4,40);
  // barca
  const bx=lerp(vw*0.12,vw*0.72,sstep(0.5,len-1,t)),fear=sstep(5.8,6.5,t)*(1-sstep(10,11,t)),by=200+Math.sin(t*1.6)*2.2,rot=Math.sin(t*1.3)*0.05+fear*Math.sin(t*6)*0.1;
  ctx.save();ctx.translate(bx,by);ctx.rotate(rot);
@@ -1553,13 +1643,13 @@ extendChapter(2,332,{},(o,L)=>{
  L.clear(272,12,12,3);o.lifts.push({id:'LB3',x:272,y:12,tx:282,w:2,speed:45,loop:true});o.keys.push({x:277,y:11.6,g:'B'});
  o.mech.eyes.push(ce(278,0.6,0.7,1));
  gateKeys(o,L,298,'B');o.lamps.push({x:226,y:12},{x:270,y:12},{x:318,y:12});o.exit={x:320,y:12};
- o.hints.push({x:218,t:'tre frammenti aprono il cancello.'});
+
 });
 // III · Ritorno — la stanza dei rimandi (il loop aiuta a tornare indietro)
 extendChapter(3,332,{},(o,L)=>{
  o.cps.push({x:226,y:12});
  L.solid(232,6,3,1);o.keys.push({x:233,y:6,g:'C'});
- o.levers.push({id:'lG',x:294,y:12,timer:7});o.lifts.push({id:'LC3',x:235,y:12,ty:6,w:2,speed:80,levers:['lG'],inv:true});
+ o.levers.push({id:'lG',x:239,y:12,timer:4});o.lifts.push({id:'LC3',x:235,y:12,ty:6,w:2,speed:80,levers:['lG'],inv:true});
  o.levers.push({id:'lC',x:244,y:12,timer:5});L.solid(256,3,5,5);o.doors.push({id:'dC',x:258,y:8,w:1,h:4,levers:['lC']});o.keys.push({x:262,y:12,g:'C'});
  o.boxes.push({x:266,y:11});o.plates.push({id:'pC',x:276,y:12,w:1});L.solid(277,11,1,1);L.solid(282,3,5,5);o.doors.push({id:'dC2',x:284,y:8,w:1,h:4,plates:['pC']});o.keys.push({x:288,y:12,g:'C'});
  o.mech.loop.zones.push({x0:229,x1:300,keys:{g:'C',n:3},hint:'tre frammenti. uno è rimasto indietro.'});
@@ -1574,7 +1664,7 @@ extendChapter(4,310,{},(o,L)=>{
  L.clear(266,12,10,3);o.keys.push({x:271,y:10.6,g:'D'});
  const cr=[{x:236,y:11},{x:238,y:10},{x:240,y:9}];for(let i=266;i<276;i++)cr.push({x:i,y:12});o.mech.crumble=o.mech.crumble.concat(cr);
  gateKeys(o,L,284,'D');o.lamps.length=0;o.lamps.push({x:232,y:12},{x:298,y:12});o.exit={x:300,y:12};
- o.hints.push({x:230,t:'tre frammenti aprono il cancello.'});
+
 });
 // V · Eco — le porte che si rispondono
 extendChapter(5,330,{},(o,L)=>{
@@ -1596,21 +1686,26 @@ extendChapter(6,310,{},(o,L)=>{
  o.keys.push({x:251,y:12,g:'G'});o.doors.push({id:'cage',x:251,y:11,w:1,h:1,levers:['lG3']});o.boxes.push({x:264,y:11});o.levers.push({id:'lG3',x:270,y:12});
  o.mech.fear.push({x:222,y:7},{x:236,y:12,once:true},{x:266,y:12});
  gateKeys(o,L,284,'G');o.lamps.push({x:258,y:12},{x:298,y:12});o.exit={x:300,y:12};
- o.hints.push({x:213,t:'tre frammenti aprono il cancello.'});
+
 });
 // VII · Marea — l'acqua pesante
-extendChapter(7,366,{floorTop:9},(o,L)=>{
+extendChapter(7,406,{floorTop:9},(o,L)=>{
+ // rive rialzate: l'acqua che sale resta dentro la vasca
+ L.solid(184,7,2,2);L.solid(256,7,2,2);
  o.cps.push({x:224,y:9},{x:242,y:9},{x:254,y:9});
  L.clear(231,9,7,3);L.solid(233,3,3,7);o.keys.push({x:234,y:11.6,g:'T'});
  L.clear(246,9,6,3);L.solid(250,11,1,1);o.boxes.push({x:247,y:11});o.levers.push({id:'lT2',x:244,y:9});o.keys.push({x:248.6,y:6.4,g:'T'});
  L.clear(258,9,12,3);L.solid(270,5,3,4);o.keys.push({x:271,y:5,g:'T'});
  o.mech.tide.push({x0:231,x1:238,lo:9.05,hi:9.05,heavy:true},{x0:246,x1:252,lo:11.6,hi:9.05,levers:['lT2']},{x0:258,x1:270,lo:11.8,hi:7.6,wave:1,per:10});
- gateKeys(o,L,284,'T',9);o.lamps.push({x:242,y:9},{x:294,y:9},{x:354,y:9});
- // il molo: il mostro insegue, l'ancora pende sopra il passaggio
- o.cps.push({x:292,y:9});o.levers.push({id:'lM',x:329,y:9,timer:2});o.mech.monster={x:280,y:9,wake:300,trapX:322,lever:'lM'};
- L.solid(342,3,5,2);o.doors.push({id:'dM',x:344,y:5,w:1,h:4,mon:true});o.exit={x:358,y:9};
- o.hints.push({x:297,t:'aspetta che passi sotto il peso. poi tira la leva.'});
- o.hints.push({x:225,t:'tre frammenti aprono il cancello.'},{x:228,t:"quest'acqua è pesante. trattieni il fiato."});
+ gateKeys(o,L,284,'T',9);o.lamps.push({x:242,y:9},{x:289,y:9},{x:334,y:9},{x:394,y:9});
+ // il mare aperto: troppo profondo per nuotare. Al molo è legata una barca.
+ o.cps.push({x:288,y:9});
+ L.clear(292,9,34,6);o.mech.tide.push({x0:292,x1:326,lo:9.35,hi:9.35,abyss:true});
+ o.lifts.push({id:'boat',x:292,y:9.2,w:2.8,boat:true});o.boat={to:323.2,land:327,ly:9,cpi:9};
+ // l'altro molo: ciò che nuotava sotto la barca esce dall'acqua e insegue
+ o.cps.push({x:327,y:9});o.levers.push({id:'lM',x:369,y:9,timer:2});o.mech.monster={x:320,y:9,wake:330,trapX:362,lever:'lM',rise:true};
+ L.solid(382,3,5,2);o.doors.push({id:'dM',x:384,y:5,w:1,h:4,mon:true});o.exit={x:398,y:9};
+ o.hints.push({x:228,t:"quest'acqua è pesante. trattieni il fiato."});
 });
 // VIII · Respiro — le tre luci
 extendChapter(8,300,{noCeil:true},(o,L)=>{
@@ -2117,7 +2212,7 @@ function drawAccents(g){
  for(const l of g.levers)if(l.col){ctx.fillStyle=l.col;ctx.globalAlpha=0.7;ctx.fillRect(l.x-3,l.y-3.6,6,1.6)}
  for(const p of g.plates)if(p.col){ctx.globalAlpha=p.on?0.85:0.35;ctx.fillStyle=p.col;ctx.fillRect(p.x+2,p.y+0.6,p.w-4,1.3)}
  for(const d of g.doors)if(d.col){const h=d.h*T*(1-d.open);if(h<1)continue;ctx.globalAlpha=0.65;ctx.fillStyle=d.col;ctx.fillRect(d.x*T+1,d.y*T+h-2.4,d.w*T-2,1.3)}
- for(const l of g.lifts)if(l.col){ctx.globalAlpha=0.5;ctx.fillStyle=l.col;ctx.fillRect(l.x+2,l.y+1,l.w-4,1.2)}
+ for(const l of g.lifts)if(l.col&&!l.boat){ctx.globalAlpha=0.5;ctx.fillStyle=l.col;ctx.fillRect(l.x+2,l.y+1,l.w-4,1.2)}
  ctx.globalAlpha=1;
 }
 // raggi di luce che filtrano dall'alto
@@ -2477,7 +2572,7 @@ function drawWorld(g){
  {const gb=g.gbal;if(gb&&!gb.got){const sw=Math.sin(g.time*1.1)*4,bx=gb.x+sw,by=gb.y-40;
   ctx.fillStyle=(TERRAIN[g.def.id]||TERRAIN[1]).fill;ctx.beginPath();ctx.ellipse(gb.x,gb.y-2,4.5,3,0,0,6.2832);ctx.fill();
   drawBalloon(bx,by,6.6,0,'rgba(210,222,228,0.25)',gb.x,gb.y-4,g.time,1.3)}}
- for(const l of g.lifts){ctx.strokeStyle='rgba(5,6,6,0.85)';ctx.lineWidth=1.1;ctx.beginPath();
+ for(const l of g.lifts){if(l.boat){drawBoatHull(l,g);continue}ctx.strokeStyle='rgba(5,6,6,0.85)';ctx.lineWidth=1.1;ctx.beginPath();
   for(const cx of[l.x+4,l.x+l.w-4]){ctx.moveTo(cx,l.y);ctx.lineTo(cx,3*T)}ctx.stroke();
   ctx.fillStyle='#060707';ctx.fillRect(l.x,l.y,l.w,l.h);ctx.fillStyle=l.col||'rgba(220,226,228,0.5)';ctx.globalAlpha=0.6;ctx.fillRect(l.x+2,l.y+1,l.w-4,1.2);ctx.globalAlpha=1}
  for(const l of g.levers){ctx.fillStyle='#050606';ctx.fillRect(l.x-7,l.y-5,14,5);ctx.strokeStyle='#050606';ctx.lineWidth=2.6;ctx.lineCap='round';
@@ -2501,7 +2596,7 @@ function gloomOf(g){let v=1;if(g.def.id===8){const lm=g.mech.find(m=>m.name==='l
 function render(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050606';ctx.fillRect(0,0,W,H);
  const g=G;if(!g||Splash.on){renderSplash();desat(Store.d.done&&Store.d.done[8]?0.55:1);return}
- if(g.state==='cine'&&CINE[g.cine].draw){CINE[g.cine].draw(g,g.cineT);desat(1);return}
+ if(g.state==='cine'&&CINE[g.cine].draw){const C=CINE[g.cine];C.draw(g,g.cineT);desat(1);if(C.post)C.post(g,g.cineT);return}
  const k=g.k,th=g.def.theme;
  if(!bgGrad||bgGrad.th!==th){const gr=limboSky(g);bgGrad=gr;gr.th=th}
  ctx.fillStyle=bgGrad;ctx.fillRect(0,0,W,H);
@@ -2514,7 +2609,7 @@ function render(){
  {const fb=ctx.createLinearGradient(0,0,0,H);fb.addColorStop(0,'rgba(170,170,164,0)');fb.addColorStop(0.62,`rgba(170,170,164,${0.22*gloom})`);fb.addColorStop(1,'rgba(170,170,164,0)');ctx.fillStyle=fb;ctx.fillRect(0,0,W,H)}
  ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawWorld(g);
  const dsa=Math.sqrt(clamp(gloom,0,1));desat(dsa);
- ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawAccents(g);
+ ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawAccents(g);for(const m of g.mech)if(m.impl.drawPost)m.impl.drawPost(ctx,g,m.s);
  ctx.setTransform(1,0,0,1,0,0);
  drawForeground(g);ctx.setTransform(1,0,0,1,0,0);
  limboRays(g,gloom);
@@ -2531,7 +2626,7 @@ function render(){
  if(!grain)makeGrain();
  ctx.save();ctx.globalAlpha=0.11+0.09*k+g.noiseLvl*0.12;ctx.translate(-Math.random()*128,-Math.random()*128);ctx.fillStyle=grain;ctx.globalCompositeOperation='overlay';ctx.fillRect(0,0,W+128,H+128);ctx.restore();
  // vignetta di tensione
- const P=g.P,px=(P.x+6-g.camX)*sc+ox,py=(P.y+12-g.camY)*sc+oy,R=Math.hypot(W,H),pu=1+0.05*g.pulse*(0.4+k);
+ const P=g.P,px=(focusX(g)-g.camX)*sc+ox,py=(P.y+12-g.camY)*sc+oy,R=Math.hypot(W,H),pu=1+0.05*g.pulse*(0.4+k);
  const inner=R*lerp(lerp(0.46,0.3,gloom),0.15,Math.pow(k,0.9))*pu,outer=R*lerp(lerp(0.8,0.62,gloom),0.34,Math.pow(k,0.9))*pu;
  const vg=ctx.createRadialGradient(px,py,inner,px,py,outer);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,`rgba(0,0,0,${Math.min(0.97,0.78+0.12*gloom+0.2*k)*(1-0.65*(g.endGlow||0))})`);
  ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
@@ -2621,7 +2716,7 @@ $('splash').addEventListener('click',enterGame);
 function showSplash(){menu.classList.remove('open');paused=true;Input.clear();hideTut();{const c=$('card');c.classList.remove('on','end')}
  Splash.on=true;Splash.t0=performance.now();$('splash').classList.remove('out');document.body.classList.add('splash');Snd.music(true)}
 $('bHome').onclick=showSplash;
-function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=P.x+6+P.face*36-vw/2;return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw)}
+function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*36)-vw/2;return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw)}
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
