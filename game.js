@@ -1229,44 +1229,37 @@ registerMechanic('crumble',{
  }
 });
 
-/* ===== Meccanica: passante (capitolo III) =====
-   Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
-   A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[161.1,64.1],[153.9,64.1]],[[157.8,64.1],[144.2,64.1]],[[150.5,64.1],[132.7,64.1]],[[139.6,64.1],[120.4,64.1]],[[139.6,61.4],[120.4,61.4]],[[139.6,66.6],[120.4,66.6]]];
-// frame dell'atlante: 0-7 passo (profilo), 8-12 rotazione verso di te, 13-14 si china guardandoti
-function giantFrames(turn,stoop,ph){
- if(turn<0.02&&stoop<0.02)return[[Math.floor(((ph/2)%1+1)%1*8)%8,1]];
- if(stoop>0.02&&turn>0.9){const q=stoop*2;return q<1?[[12,1-q],[13,q]]:[[13,2-q],[14,q-1]]}
- const q=clamp(turn,0,1)*4,i=Math.min(3,Math.floor(q)),f=q-i;return[[8+i,1-f],[9+i,f]]}
+/* ===== Meccanica: sguardo nel buio (capitolo III) =====
+   Ogni tanto, nello sfondo, due occhi enormi si aprono nel buio delle stanze e ti seguono, poi si richiudono.
+   Non ti inseguono: ti ricordano che il giro si ripete. */
 registerMechanic('passer',{
- init(g,d){return{state:'wait',t:0,next:9+Math.random()*7,dir:1,held:false,holdT:0,turn:0,stoop:0,ph:0,wx:-9999,age:0,willStop:true}},
+ init(g,d){return{state:'wait',t:0,next:7+Math.random()*6,x:0,y:0,open:0,dur:9,px:0,py:0,blink:0,nb:3}},
  update(g,dt,s){
   if(g.state!=='play')return;
-  const vw=W/sc;
-  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.age=0;s.dir=Math.random()<0.5?1:-1;s.held=false;s.holdT=0;s.turn=0;s.stoop=0;s.willStop=true;
-   s.wx=s.dir>0?g.camX-vw*0.35:g.camX+vw*1.35;Snd.rumble()}return}
-  // il gigante vive nel mondo, non nello schermo: cammina da solo a passo lento, la camera lo supera o lo lascia indietro
-  const HOLD=5,fx=(s.wx-g.camX)/vw,pause=s.held&&s.holdT<HOLD;s.age+=dt;
-  if(pause)s.holdT+=dt;
-  else{s.wx+=s.dir*21*dt;const o=s.ph;s.ph+=dt*0.62;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx&&fx>-0.2&&fx<1.2){Snd.thud(0.32);g.jolt=Math.max(g.jolt||0,0.7)}}
-  if(s.willStop&&!s.held&&s.age>3&&fx>0.3&&fx<0.7){s.held=true;s.holdT=0;s.willStop=false}
-  s.turn=pause?sstep(0,1.6,s.holdT)*(1-sstep(4.1,5,s.holdT)):0;
-  s.stoop=pause?sstep(1.2,3.4,s.holdT)*(1-sstep(4.2,5,s.holdT)):0;
-  if(s.age>12&&(fx>1.5||fx<-0.5)||s.age>120){s.state='wait';s.t=0;s.next=14+Math.random()*14;s.wx=-9999}
+  const P=g.P;
+  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='watch';s.t=0;s.dur=8+Math.random()*4;const vw=W/sc;s.x0=g.camX+vw*(0.25+Math.random()*0.5);s.cam0=g.camX;s.x=s.x0;s.y=12*T-(150+Math.random()*30);s.open=0;s.px=0;s.py=0;s.nb=2+Math.random()*2;Snd.creak(55,85,0.1,1.4)}return}
+  s.t+=dt;s.x=s.x0+(g.camX-s.cam0)*0.92;s.open=sstep(0,1.8,s.t)*(1-sstep(s.dur-1.8,s.dur,s.t));
+  s.nb-=dt;if(s.nb<0&&s.open>0.9){s.blink=1;s.nb=2.5+Math.random()*3}s.blink=Math.max(0,s.blink-dt*4.5);
+  const tx=clamp((P.x+6-s.x)/110,-1,1),ty=clamp((P.y+10-s.y)/110,-0.3,1);s.px+=(tx-s.px)*Math.min(1,dt*2.2);s.py+=(ty-s.py)*Math.min(1,dt*2.2);
+  if(s.t>=s.dur){s.state='wait';s.t=0;s.next=14+Math.random()*14}
  },
- contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk'||!GIANT.complete||!GIANT.naturalWidth)return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;
-  // creatura (atlante giant.png, modello 3D renderizzato), vista lontano nella nebbia: sfocata e appena intuita
-  const K=70/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=260*K,dh=360*K,sp=Math.sin(s.ph*Math.PI)*(1-s.turn),bob=Math.abs(sp)*2.4,sway=sp*0.014;
-  c.save();c.translate(s.wx,gy-bob);c.rotate(sway*s.dir);c.scale(s.dir,1);
-  if('filter' in c)c.filter='blur(2.2px)';
-  const A=0.36;
-  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=A*Math.min(1,w*1.4);c.drawImage(GIANT,k*260,0,260,360,-dw/2,-347*K,dw,dh)}
-  c.restore();
-  if(s.turn>0.3){let best=fr[0];for(const f of fr)if(f[1]>best[1])best=f;const eyes=GEYES[best[0]];
-   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.8;
-   for(const e of eyes){const px=s.wx+s.dir*(e[0]-130)*K,py=gy-bob+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,7);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-7,py-7,14,14)}c.restore()}
- }
+ contrib(g,s){return{rate:s.state==='watch'&&s.open>0.8?1.6:0,expo:0}},
+ // nello sfondo, dietro le stanze: una testa enorme che non si vede, solo i due occhi che si aprono e ti seguono
+ drawBack(c,g,s){if(s.state!=='watch'||s.open<0.01)return;const o=s.open,bl=1-0.92*Math.sin(Math.min(1,s.blink)*Math.PI/2);
+  c.save();
+  const hg=c.createRadialGradient(s.x,s.y+10,10,s.x,s.y+10,120);hg.addColorStop(0,`rgba(4,4,4,${0.55*o})`);hg.addColorStop(1,'rgba(4,4,4,0)');c.fillStyle=hg;c.fillRect(s.x-130,s.y-120,260,260);
+  for(const e of[-1,1]){const cx=s.x+e*32,eh=13*o*bl+0.8;
+   c.save();c.globalAlpha=0.9*Math.min(1,o*1.5);c.beginPath();c.ellipse(cx,s.y,23,eh,e*0.08,0,6.2832);c.clip();
+   c.fillStyle='#d9d2bf';c.fillRect(cx-25,s.y-16,50,32);
+   c.strokeStyle='rgba(140,50,42,0.35)';c.lineWidth=0.7;c.beginPath();for(let k=0;k<6;k++){const a=k*1.05+e;c.moveTo(cx+Math.cos(a)*22,s.y+Math.sin(a)*10);c.quadraticCurveTo(cx+Math.cos(a)*13,s.y+Math.sin(a)*5,cx+Math.cos(a)*8,s.y+Math.sin(a)*3)}c.stroke();
+   const ix=cx+s.px*9*(e<0?1:1),iy=s.y+s.py*4;c.fillStyle='#5b4a30';c.beginPath();c.arc(ix,iy,10,0,6.2832);c.fill();
+   c.fillStyle='#050404';c.beginPath();c.ellipse(ix,iy,2.6,9,0,0,6.2832);c.fill();c.fillStyle='rgba(255,255,255,0.6)';c.beginPath();c.arc(ix+3.5,iy-4,1.6,0,6.2832);c.fill();
+   c.restore();
+   c.strokeStyle=`rgba(3,3,3,${0.9*Math.min(1,o*1.5)})`;c.lineWidth=3.2;c.beginPath();c.ellipse(cx,s.y,23,eh,e*0.08,0,6.2832);c.stroke()}
+  c.restore()},
+ drawPost(c,g,s){if(s.state!=='watch'||s.open<0.05)return;c.save();c.globalCompositeOperation='lighter';
+  for(const e of[-1,1]){const cx=s.x+e*32,gr=c.createRadialGradient(cx,s.y,4,cx,s.y,52);gr.addColorStop(0,`rgba(255,226,170,${0.2*s.open})`);gr.addColorStop(1,'rgba(255,200,140,0)');c.fillStyle=gr;c.fillRect(cx-52,s.y-52,104,104)}
+  c.restore()}
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
