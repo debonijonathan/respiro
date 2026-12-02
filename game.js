@@ -1232,7 +1232,7 @@ registerMechanic('crumble',{
 /* ===== Meccanica: passante (capitolo III) =====
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[126.2,35.8],[120.7,35.8]],[[123.2,35.8],[112.6,35.8]],[[116.7,35.8],[103.0,35.8]],[[107.5,35.8],[92.5,35.8]],[[107.5,35.1],[92.5,35.1]],[[107.5,46.7],[92.5,46.7]]];
+const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[159.7,64.1],[159.7,64.1]],[[161.1,64.1],[153.9,64.1]],[[157.8,64.1],[144.2,64.1]],[[150.5,64.1],[132.7,64.1]],[[139.6,64.1],[120.4,64.1]],[[139.6,61.4],[120.4,61.4]],[[139.6,66.6],[120.4,66.6]]];
 // frame dell'atlante: 0-7 passo (profilo), 8-12 rotazione verso di te, 13-14 si china guardandoti
 function giantFrames(turn,stoop,ph){
  if(turn<0.02&&stoop<0.02)return[[Math.floor(((ph/2)%1+1)%1*8)%8,1]];
@@ -1256,14 +1256,16 @@ registerMechanic('passer',{
  },
  contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
  drawBack(c,g,s){if(s.state!=='walk'||!GIANT.complete||!GIANT.naturalWidth)return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;
-  // modello 3D renderizzato (atlante giant.png), visto lontano nella nebbia
-  const K=70.4/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=200*K,dh=360*K,top=gy-347*K;
-  c.save();c.translate(s.wx,0);c.scale(s.dir,1);
-  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=0.8*Math.min(1,w*1.4);c.drawImage(GIANT,k*200,0,200,360,-dw/2,top,dw,dh)}
+  // creatura (atlante giant.png, modello 3D renderizzato), vista lontano nella nebbia: sfocata e appena intuita
+  const K=70/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=260*K,dh=360*K,sp=Math.sin(s.ph*Math.PI)*(1-s.turn),bob=Math.abs(sp)*2.4,sway=sp*0.014;
+  c.save();c.translate(s.wx,gy-bob);c.rotate(sway*s.dir);c.scale(s.dir,1);
+  if('filter' in c)c.filter='blur(2.2px)';
+  const A=0.36;
+  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=A*Math.min(1,w*1.4);c.drawImage(GIANT,k*260,0,260,360,-dw/2,-347*K,dw,dh)}
   c.restore();
   if(s.turn>0.3){let best=fr[0];for(const f of fr)if(f[1]>best[1])best=f;const eyes=GEYES[best[0]];
-   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.9;
-   for(const e of eyes){const px=s.wx+s.dir*(e[0]-100)*K,py=gy+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,8);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-8,py-8,16,16)}c.restore()}
+   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.8;
+   for(const e of eyes){const px=s.wx+s.dir*(e[0]-130)*K,py=gy-bob+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,7);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-7,py-7,14,14)}c.restore()}
  }
 });
 
@@ -1661,6 +1663,28 @@ registerMechanic('boss',{
   else s.red=Math.max(0,s.red-dt*4);
  },
  contrib(g,s){return{rate:0,expo:0}},
+
+ // tentacolo organico: sagoma rastremata che ondeggia, con ventose e riflesso umido
+ tentacle(ctx,s,k,R){
+  const a0=k*(6.2832/15)+0.15+hash(k*7.7)*0.2,L=48+hash(k*3.1)*70,w0=9+hash(k*1.7)*7,curv=(hash(k*5.3)-.5)*1.6,ph=s.pulse*(0.7+hash(k)*0.6)+k*1.9,N=16;
+  const pts=[];
+  for(let i=0;i<=N;i++){const u=i/N,ang=a0+curv*Math.pow(u,1.4)+Math.sin(ph+u*4.5)*0.1*u,r=R+6+L*u+Math.sin(ph*0.8+u*3)*3*u;
+   pts.push([Math.cos(ang)*r,Math.sin(ang)*r,w0*Math.pow(1-u,0.85)+1.1])}
+  const Lp=[],Rp=[];
+  for(let i=0;i<=N;i++){const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(N,i+1)],dx=p1[0]-p0[0],dy=p1[1]-p0[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,w=pts[i][2];
+   Lp.push([pts[i][0]+nx*w,pts[i][1]+ny*w]);Rp.push([pts[i][0]-nx*w,pts[i][1]-ny*w])}
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(Lp[0][0],Lp[0][1]);for(let i=1;i<=N;i++)ctx.lineTo(Lp[i][0],Lp[i][1]);for(let i=N;i>=0;i--)ctx.lineTo(Rp[i][0],Rp[i][1]);ctx.closePath();
+  const gr=ctx.createLinearGradient(pts[0][0],pts[0][1],pts[N][0],pts[N][1]);gr.addColorStop(0,'#1a0f0d');gr.addColorStop(1,'#0a0605');ctx.fillStyle=gr;ctx.fill();
+  // ventose lungo il lato interno
+  for(let i=2;i<N-1;i+=2){const u=i/N,w=pts[i][2],px=(Lp[i][0]*0.6+pts[i][0]*0.4),py=(Lp[i][1]*0.6+pts[i][1]*0.4),rr=Math.max(0.9,w*0.34);
+   ctx.fillStyle='rgba(8,4,4,0.9)';ctx.beginPath();ctx.arc(px,py,rr,0,6.2832);ctx.fill();
+   ctx.strokeStyle='rgba(190,140,125,0.28)';ctx.lineWidth=0.6;ctx.beginPath();ctx.arc(px,py,rr,0,6.2832);ctx.stroke()}
+  // luce umida sul bordo e riflessi
+  ctx.strokeStyle=`rgba(200,150,135,${0.2+0.25*s.light+0.2*s.lit})`;ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(Rp[0][0],Rp[0][1]);for(let i=1;i<=N-2;i++)ctx.lineTo(Rp[i][0],Rp[i][1]);ctx.stroke();
+  ctx.fillStyle=`rgba(230,190,170,${0.2+0.2*s.lit})`;for(const i of[3,7,10]){ctx.beginPath();ctx.ellipse(pts[i][0],pts[i][1],1.6,0.8,0,0,6.2832);ctx.fill()}
+  ctx.restore()
+ },
  glow(ctx,g,s){
   if(s.state==='dead'&&s.lit<=0.01)return;const E=MECH.boss.eye(s);if(E.x<g.camX-340||E.x>g.camX+W/sc+340)return;
   const a=s.state==='lid'?0.5*Math.max(0,1-s.lidT/3.6):0.5*s.light+0.25*s.open,r=s.red;if(a<=0.01)return;
@@ -1701,10 +1725,7 @@ registerMechanic('boss',{
    {const ha=(0.3+0.45*s.open+0.3*s.red)+0.5*s.lit,hg=ctx.createRadialGradient(0,0,R*0.6,0,0,190);hg.addColorStop(0,`rgba(${s.red>0.05||s.state==='lid'?'170,60,48':'120,95,85'},${ha})`);hg.addColorStop(1,'rgba(120,80,70,0)');ctx.fillStyle=hg;ctx.fillRect(-190,-190,380,380)}
    // massa scura con tentacoli sulla parete
    ctx.fillStyle='#040505';ctx.beginPath();ctx.ellipse(0,0,R+22+br,R+26+br,0,0,6.2832);ctx.fill();
-   ctx.strokeStyle='#040505';ctx.lineCap='round';
-   for(let k=0;k<12;k++){const a=k*0.5236+0.2,l=R+30+hash(k*3.1)*46,w=5+hash(k*1.7)*7,sw=Math.sin(s.pulse*0.9+k)*5;
-    ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(Math.cos(a)*(R+10),Math.sin(a)*(R+10));
-    ctx.quadraticCurveTo(Math.cos(a+0.25)*(R+l*0.5)+sw,Math.sin(a+0.25)*(R+l*0.5),Math.cos(a+0.1)*(R+l),Math.sin(a+0.1)*(R+l)+sw);ctx.stroke()}
+   for(let k=0;k<15;k++)MECH.boss.tentacle(ctx,s,k,R);
    ctx.strokeStyle=`rgba(180,50,40,${0.18+0.3*s.light+0.3*s.red})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,R+22+br,0,6.2832);ctx.stroke();
    ctx.strokeStyle='rgba(205,215,220,0.12)';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<12;k++){const a=k*0.55,r0=R+22,r1=R+34+hash(k*2.3)*16;ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a+0.05)*r1,Math.sin(a+0.05)*r1)}ctx.stroke();
    const op=s.open,oh=R*(0.06+0.94*op),r=s.red,tw=Math.sin(t*2.1)*0.8,rg=s.state==='lid'?1:r;
