@@ -621,9 +621,10 @@ function tryGrab(ax,txo){
 }
 function playerStep(dt,nerv){
  const g=G,P=g.P;P.noGrab=Math.max(0,P.noGrab-dt);
- const ax=Input.axis();
+ if(g.lock){P.buf=0;Input.press=false;Input.act=false}
+ const ax=g.lock?0:Input.axis();
  if(P.mode==='normal'){
-  g.guided=Input.breath()&&P.on&&ax===0;
+  g.guided=!g.lock&&Input.breath()&&P.on&&ax===0;
   if(g.guided)g.bt+=dt;else g.bt=0;
   P.snT-=dt;if(P.snT<0){P.snT=lerp(4,1.2,nerv)+Math.random()*2;if(nerv>0.25&&ax)P.stumble=0.16}
   P.stumble=Math.max(0,P.stumble-dt);
@@ -1232,50 +1233,69 @@ registerMechanic('crumble',{
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
 function drawPasser(c,x,y,dir,t,turn,al,stoop,ph){
- stoop=stoop||0;ph=ph||0;const wk=1-turn,st=Math.sin(ph*Math.PI)*wk,bob=Math.abs(Math.cos(ph*Math.PI))*2.5*wk;
- const sw=Math.sin(t*0.9),D='#050404',breath=Math.sin(t*0.8)*1.4,HIP=-112;
+ stoop=stoop||0;ph=ph||0;const wk=1-turn,st=Math.sin(ph*Math.PI)*wk,bob=Math.abs(Math.cos(ph*Math.PI))*2.2*wk;
+ const sw=Math.sin(t*0.9),breath=Math.sin(t*0.8)*1.2,HIP=-112,SH=-200;
+ const fw=lerp(23,33,turn),bw=lerp(25,33,turn),hs=lerp(17,28,turn),hh=lerp(27,44,turn);
  c.save();c.translate(x,y);c.scale(dir*0.7,0.7);c.globalAlpha=al;c.lineCap='round';c.lineJoin='round';
- // gambe lunghe e sottili, con il passo vero: ginocchio che si piega, piede che si stacca
- c.strokeStyle=D;c.fillStyle=D;
- for(const k of[0,1]){const a=(k?-1:1)*st*0.42,lift=Math.max(0,(k?-1:1)*Math.cos(ph*Math.PI))*wk;
-  const kx=Math.sin(a)*56+3,ky=HIP+Math.cos(a)*56-lift*5,fx=kx+Math.sin(a*0.4-0.12*lift)*54,fy=Math.min(0,ky+Math.sqrt(Math.max(0,56*56-(fx-kx)*(fx-kx)))-lift*16);
-  c.lineWidth=13;c.beginPath();c.moveTo(k?-6:6,HIP);c.lineTo(kx,ky);c.stroke();
-  c.lineWidth=10;c.beginPath();c.moveTo(kx,ky);c.lineTo(fx,fy);c.stroke();
-  c.beginPath();c.ellipse(fx+7,fy-2,13,4.2,0,0,6.2832);c.fill()}
- // busto: si piega in avanti quando si china verso di te
+ const arm=(side,far)=>{
+  const sx=lerp(side*2.5,side*(hs+2),turn),a=lerp((far?1:-1)*st*0.6+sw*0.05,side*0.05,turn);
+  const ex=sx+lerp(Math.sin(a)*46,side*3,turn),ey=SH+4+Math.cos(a)*46;
+  const a2=a*1.25-0.12*wk,hx=ex+lerp(Math.sin(a2)*46,side*4,turn),hy=ey+Math.cos(a2)*46;
+  c.strokeStyle=far?'#030303':'#080707';c.lineWidth=far?8:9;c.beginPath();c.moveTo(sx,SH+4+breath);c.lineTo(ex,ey);c.stroke();
+  c.lineWidth=far?6.5:7.5;c.beginPath();c.moveTo(ex,ey);c.lineTo(hx,hy);c.stroke();
+  // mano lunga, dita sottili che pendono
+  c.lineWidth=far?1.6:2;for(let f=0;f<5;f++){const fa=(f-2)*0.17+a2*0.2,l=22+hash(f*3.7+side)*8,tw=Math.sin(t*1.5+f+side)*1.1;
+   c.beginPath();c.moveTo(hx,hy);c.quadraticCurveTo(hx+Math.sin(fa)*l*0.5+tw+(wk*2),hy+Math.cos(fa)*l*0.5,hx+Math.sin(fa)*l*0.85+tw*1.4+wk*3,hy+Math.cos(fa)*l);c.stroke()}};
+ // gamba lontana, braccio lontano (dietro il busto)
+ const leg=(k,far)=>{const sgn=k?-1:1,a=sgn*st*0.42,lift=Math.max(0,sgn*Math.cos(ph*Math.PI))*wk;
+  const hipx=lerp(0,k?-9:9,turn),kx=hipx+Math.sin(a)*56+2*wk,ky=HIP+Math.cos(a)*56-lift*5,fx=kx+Math.sin(a*0.4-0.12*lift)*54*wk,fy=Math.min(0,ky+Math.sqrt(Math.max(0,56*56-(fx-kx)*(fx-kx)))-lift*16);
+  c.strokeStyle=far?'#020202':'#070606';c.fillStyle=c.strokeStyle;
+  c.lineWidth=far?12:14;c.beginPath();c.moveTo(hipx,HIP);c.lineTo(kx,ky);c.stroke();
+  c.lineWidth=far?8.5:10;c.beginPath();c.moveTo(kx,ky);c.lineTo(fx,fy-3);c.stroke();
+  c.beginPath();c.moveTo(fx-7,fy-4);c.quadraticCurveTo(fx+12,fy-8,fx+18,fy);c.lineTo(fx-8,fy);c.closePath();c.fill()};
+ leg(1,true);arm(-1,true);
+ leg(0,false);
+ // busto: si piega in avanti quando si china
  c.save();c.translate(0,HIP+bob);c.rotate(stoop*0.2+st*0.012);c.translate(0,-HIP);
- // cappotto lungo fino al ginocchio, orlo sfilacciato che dondola con il passo
- c.beginPath();c.moveTo(-26,-204+breath);c.quadraticCurveTo(-38,-150,-40-st*5,-70);
- for(let k=0;k<8;k++){const px=-40-st*5+k*11,py=-70+(k%2?-8-hash(k*2.1)*8:3);c.lineTo(px+5,py)}
- c.lineTo(42-st*5,-70);c.quadraticCurveTo(40,-150,28,-204+breath);c.quadraticCurveTo(0,-214+breath,-26,-204+breath);c.closePath();
- const cg=c.createLinearGradient(0,-210,0,-70);cg.addColorStop(0,'#0c0b0a');cg.addColorStop(1,'#030202');c.fillStyle=cg;c.fill();
- c.strokeStyle='rgba(170,165,150,0.07)';c.lineWidth=1.1;c.beginPath();for(let k=0;k<5;k++){c.moveTo(-18+k*9,-196);c.quadraticCurveTo(-24+k*12-st*2,-140,-26+k*13-st*4,-76)}c.stroke();
- // gobba e spalle cadenti
- c.fillStyle=D;c.beginPath();c.moveTo(-28,-200+breath);c.quadraticCurveTo(-30,-226,-6,-226);c.quadraticCurveTo(14,-226,28,-204+breath);c.lineTo(-26,-196+breath);c.closePath();c.fill();
- // testa e collo
- const hx=14+stoop*34,hy=-246+stoop*22+breath*0.4;
- c.strokeStyle=D;c.lineWidth=11;c.beginPath();c.moveTo(2,-218+breath);c.quadraticCurveTo(6+stoop*14,-232,hx-1,hy+18);c.stroke();
- // braccia: spalla, gomito, mano lunga che pende. Il passo le fa oscillare in contrasto con le gambe
- for(const side of[-1,1]){const w=side*st*0.5+sw*0.15,sx=side*28,ex=side*34+w*14,ey=-146,hx2=side*30+w*30,hy2=-82+Math.abs(w)*3;
-  c.strokeStyle=D;c.lineWidth=7;c.beginPath();c.moveTo(sx,-198+breath);c.lineTo(ex,ey);c.stroke();
-  c.lineWidth=5.5;c.beginPath();c.moveTo(ex,ey);c.lineTo(hx2,hy2);c.stroke();
-  c.lineWidth=1.8;for(let f=0;f<5;f++){const a=(f-2)*0.2+side*0.06+w*0.1,l=24+hash(f*3.7+side)*9,tw=Math.sin(t*1.6+f+side)*1.2;
-   c.beginPath();c.moveTo(hx2,hy2);c.quadraticCurveTo(hx2+Math.sin(a)*l*0.5+tw,hy2+Math.cos(a)*l*0.5,hx2+Math.sin(a)*l*0.85+tw*1.5,hy2+Math.cos(a)*l)}
-  c.stroke()}
- // testa: cranio lungo e pallido, tratti scavati. di profilo mentre cammina, di fronte quando si gira
- c.save();c.translate(hx,hy);c.rotate(0.06*Math.sin(t*0.6)-0.16*turn+stoop*0.2);
- const sx=lerp(0.5,1,turn);c.scale(sx*1.15,1.15);
- const g2=c.createLinearGradient(-14,-28,10,30);g2.addColorStop(0,'#aaa496');g2.addColorStop(0.6,'#6c675c');g2.addColorStop(1,'#25221d');c.fillStyle=g2;
- c.beginPath();c.moveTo(0,-30);c.bezierCurveTo(17,-29,18,6,9,30);c.quadraticCurveTo(0,36,-9,30);c.bezierCurveTo(-18,6,-17,-29,0,-30);c.closePath();c.fill();
- // guance incavate e orbite profonde, sfumate
- for(const e of[-1,1]){const ex=e*7.5*lerp(0.75,1,turn);
-  let q=c.createRadialGradient(ex,-8,0.5,ex,-8,9);q.addColorStop(0,'rgba(2,1,1,1)');q.addColorStop(0.55,'rgba(2,1,1,0.92)');q.addColorStop(1,'rgba(2,1,1,0)');c.fillStyle=q;c.beginPath();c.ellipse(ex,-8,9,11.5,0,0,6.2832);c.fill();
-  q=c.createRadialGradient(e*8,10,0,e*8,10,10);q.addColorStop(0,'rgba(10,8,6,0.5)');q.addColorStop(1,'rgba(10,8,6,0)');c.fillStyle=q;c.fillRect(e*8-10,0,20,20)}
- // bocca: una linea sottile e storta, appena abbassata
- const mw=lerp(6,10,turn),my=19;c.strokeStyle='rgba(3,2,2,0.9)';c.lineWidth=1.3;c.beginPath();c.moveTo(-mw,my);c.quadraticCurveTo(0,my+1.6+turn*1.5,mw,my-1.2-turn);c.stroke();
- // pupille che si accendono quando ti ha visto
- if(turn>0.25){c.globalCompositeOperation='lighter';c.globalAlpha=al*clamp((turn-0.25)*1.6,0,1);
-  for(const e of[-1,1]){const ex=e*7.5*lerp(0.75,1,turn);const gr=c.createRadialGradient(ex,-8,0,ex,-8,10);gr.addColorStop(0,'rgba(255,75,50,0.95)');gr.addColorStop(0.3,'rgba(255,55,38,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(ex-10,-18,20,20)}}
+ // cappotto con volume: fianchi pieni, schiena curva, orlo sfilacciato
+ c.beginPath();c.moveTo(-hs,SH+2+breath);
+ c.bezierCurveTo(-hs-9*wk-3,SH-16,-hs-6,SH+14,-bw,-160);
+ c.bezierCurveTo(-bw-2,-120,-hh+2,-95,-hh-st*5,-70);
+ for(let k=0;k<8;k++){const px=-hh-st*5+k*(2*hh/8),py=-70+(k%2?-7-hash(k*2.1)*8:3);c.lineTo(px+hh/8,py)}
+ c.lineTo(hh-st*5,-70);c.bezierCurveTo(hh-2,-100,fw+2,-130,fw,-165);
+ c.bezierCurveTo(fw-2,-185,hs+2,SH+8,hs-1,SH+3+breath);
+ c.quadraticCurveTo(0,SH-12+breath,-hs,SH+2+breath);c.closePath();
+ const cg=c.createLinearGradient(-hh,0,hh,0);cg.addColorStop(0,'#040303');cg.addColorStop(0.45,'#12100e');cg.addColorStop(0.75,'#0a0908');cg.addColorStop(1,'#050404');c.fillStyle=cg;c.fill();
+ c.save();c.clip();
+ const vg=c.createLinearGradient(0,SH,0,-70);vg.addColorStop(0,'rgba(120,115,100,0.1)');vg.addColorStop(1,'rgba(0,0,0,0.3)');c.fillStyle=vg;c.fillRect(-60,-230,120,170);
+ // pieghe e cintura
+ c.strokeStyle='rgba(160,155,140,0.09)';c.lineWidth=1.3;c.beginPath();for(let k=0;k<6;k++){const q=-1+k*0.4;c.moveTo(q*hs*0.9,-190);c.quadraticCurveTo(q*bw+st*2,-130,q*hh*0.95-st*4,-70)}c.stroke();
+ c.strokeStyle='rgba(0,0,0,0.5)';c.lineWidth=3;c.beginPath();c.moveTo(-bw,-142);c.quadraticCurveTo(0,-138,fw,-142);c.stroke();
+ c.restore();
+ // luce di taglio sul bordo anteriore
+ c.strokeStyle='rgba(185,180,165,0.16)';c.lineWidth=1.3;c.beginPath();c.moveTo(hs-1,SH+3);c.bezierCurveTo(fw-2,-185,fw+2,-130,hh-2,-100);c.stroke();
+ // collo teso e testa
+ const hx=lerp(13,2,turn)+stoop*34,hy=-247+stoop*22+breath*0.4;
+ c.strokeStyle='#060505';c.lineWidth=lerp(10,12,turn);c.beginPath();c.moveTo(lerp(-2,0,turn),SH-4+breath);c.quadraticCurveTo(lerp(4,2,turn)+stoop*14,-234,hx-lerp(5,0,turn),hy+22);c.stroke();
+ arm(1,false);
+ c.save();c.translate(hx,hy);c.rotate(0.05*Math.sin(t*0.6)-0.14*turn+stoop*0.22);c.scale(1.0,1.0);
+ const sk=c.createLinearGradient(-14,-28,14,28);sk.addColorStop(0,'#aaa496');sk.addColorStop(0.55,'#6f6a5e');sk.addColorStop(1,'#26231e');
+ // testa di profilo: fronte, arcata, naso lungo e adunco, labbra sottili, mento, nuca
+ if(turn<0.95){c.save();c.globalAlpha*=1-sstep(0.1,0.9,turn);c.scale(1-turn*0.5,1);
+  c.fillStyle=sk;c.beginPath();c.moveTo(-6,-29);c.bezierCurveTo(10,-31,15,-22,14,-12);c.lineTo(15,-6);c.quadraticCurveTo(24,2,22,6);c.lineTo(15,7);c.lineTo(16,11);c.lineTo(14,14);c.quadraticCurveTo(15,20,11,25);c.quadraticCurveTo(4,29,-3,27);c.lineTo(-6,31);c.lineTo(-13,28);c.bezierCurveTo(-18,10,-17,-22,-6,-29);c.closePath();c.fill();
+  c.fillStyle='rgba(2,1,1,0.95)';c.beginPath();c.ellipse(8,-8,4.6,5.6,0.1,0,6.2832);c.fill();
+  let q=c.createRadialGradient(5,10,0,5,10,10);q.addColorStop(0,'rgba(8,6,5,0.5)');q.addColorStop(1,'rgba(8,6,5,0)');c.fillStyle=q;c.fillRect(-6,0,20,22);
+  c.strokeStyle='rgba(3,2,2,0.9)';c.lineWidth=1.2;c.beginPath();c.moveTo(15,14);c.lineTo(8,15.5);c.stroke();c.restore()}
+ // testa di fronte: cranio lungo, orbite incavate, bocca sottile
+ if(turn>0.05){c.save();c.globalAlpha*=sstep(0.1,0.9,turn);c.scale(0.5+turn*0.5,1);
+  c.fillStyle=sk;c.beginPath();c.moveTo(0,-30);c.bezierCurveTo(17,-29,18,6,9,30);c.quadraticCurveTo(0,36,-9,30);c.bezierCurveTo(-18,6,-17,-29,0,-30);c.closePath();c.fill();
+  for(const e of[-1,1]){const ex=e*7.5;
+   let q=c.createRadialGradient(ex,-8,0.5,ex,-8,9);q.addColorStop(0,'rgba(2,1,1,1)');q.addColorStop(0.55,'rgba(2,1,1,0.92)');q.addColorStop(1,'rgba(2,1,1,0)');c.fillStyle=q;c.beginPath();c.ellipse(ex,-8,9,11.5,0,0,6.2832);c.fill();
+   q=c.createRadialGradient(e*8,10,0,e*8,10,10);q.addColorStop(0,'rgba(10,8,6,0.5)');q.addColorStop(1,'rgba(10,8,6,0)');c.fillStyle=q;c.fillRect(e*8-10,0,20,20)}
+  c.strokeStyle='rgba(3,2,2,0.9)';c.lineWidth=1.3;c.beginPath();c.moveTo(-9,19);c.quadraticCurveTo(0,20.6,9,18);c.stroke();
+  if(turn>0.25){c.globalCompositeOperation='lighter';c.globalAlpha*=clamp((turn-0.25)*1.6,0,1);
+   for(const e of[-1,1]){const ex=e*7.5;const gr=c.createRadialGradient(ex,-8,0,ex,-8,10);gr.addColorStop(0,'rgba(255,75,50,0.95)');gr.addColorStop(0.3,'rgba(255,55,38,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(ex-10,-18,20,20)}}
+  c.restore()}
  c.restore();c.restore();c.restore();
 }
 registerMechanic('passer',{
@@ -1644,14 +1664,14 @@ registerMechanic('boss',{
  safe(g,s){const P=g.P,px=P.x+P.w/2;if(P.y+P.h<s.gy-10)return false;
   for(const b of MECH.boss.pockets(g,s))if(px>=b.x-3.5*T&&px<=b.x+2)return true;return false},
  eye(s){return{x:s.xe+36,y:s.gy-60}},
- focus(s){return s.intro===1||s.state==='lid'||(s.state==='dead'&&s.deadT<1.8)},
+ focus(s){return(s.intro===1&&s.introT<3)||s.state==='lid'||(s.state==='dead'&&s.deadT<1.8)},
  update(g,dt,s){
   const P=g.P,E=MECH.boss.eye(s);
   s.flash=Math.max(0,s.flash-dt*1.4);s.pulse+=dt;
   if(g.state==='collapse')s.pdead=true;
   if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=2.6;s.open=0;s.light=0;s.red=0;s.seen=false}}
   if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
-   if(lv&&lv.on){s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
+   if(lv&&lv.on){g.lock=false;s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
   if(s.state==='lid'){
    const q=s.lidT+=dt;
    if(q<0.7){s.open=Math.min(1,s.open+dt*3);s.red=Math.min(1,s.red+dt*2.5);if(Math.random()<dt*10)g.jolt=Math.max(g.jolt||0,2.5)}
@@ -1669,13 +1689,13 @@ registerMechanic('boss',{
    return}
   if(s.state==='dead'){s.deadT+=dt;return}
   // fuori dalla sala tutto si ferma
-  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1)s.intro=2;return}
+  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
   if(g.state!=='play')return;
-  // prima volta che entri: l'occhio si apre un attimo, lo vedi (non e' ancora pericoloso)
-  if(s.intro===0){s.intro=1;s.introT=0;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
-  if(s.intro===1){s.introT+=dt;const q=s.introT;
-   s.open=q<0.8?sstep(0,0.8,q)*0.8:q<1.8?0.8:Math.max(0,0.8-(q-1.8)*1.6);
-   if(q>2.4){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4}
+  // ultimo checkpoint prima della sala: il bambino si ferma, la camera mostra l'occhio per un paio di secondi, poi si torna a giocare
+  if(s.intro===0){if(P.x<s.arena+4*T)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
+  if(s.intro===1){s.introT+=dt;g.lock=true;const q=s.introT;
+   s.open=q<0.9?sstep(0,0.9,q)*0.85:q<2.7?0.85:Math.max(0,0.85-(q-2.7)*1.5);
+   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4;g.lock=false}
    s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*4));return}
   s.t+=dt;s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*5));
   if(s.ph==='sleep'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);
