@@ -11,12 +11,12 @@ const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 /* ===== Salvataggio (localStorage, tutto in try/catch) ===== */
 const Store={
  k:'respiro.save.v1',
- d:{unlocked:1,done:{},cp:{},snap:{},mute:false,last:0},
+ d:{unlocked:1,done:{},cp:{},snap:{},notes:{},mute:false,last:0},
  load(){try{const s=localStorage.getItem(this.k);if(s)Object.assign(this.d,JSON.parse(s));}catch(e){}},
  save(){try{localStorage.setItem(this.k,JSON.stringify(this.d));}catch(e){}},
- reset(){const m=this.d.mute,lg=this.d.lang;this.d={ver:3,lang:lg,unlocked:1,done:{},cp:{},snap:{},mute:m,last:0};this.save();}
+ reset(){const m=this.d.mute,lg=this.d.lang;this.d={ver:3,lang:lg,unlocked:1,done:{},cp:{},snap:{},notes:{},mute:m,last:0};this.save();}
 };
-Store.load();
+Store.load();Store.d.notes=Store.d.notes||{};
 /* ===== Lingue =====
    Le chiavi sono le frasi italiane; per ogni lingua c'è la traduzione. Se manca, resta l'italiano. */
 const LANGS=['it','en','fr','de'];
@@ -112,6 +112,7 @@ Object.assign(TR.fr,{'qualcosa rotola verso di te. sali in alto!':'quelque chose
 Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt auf dich zu. klettere hoch!',"quell'albero pende sul vuoto. spingilo.":'dieser Baum hängt über dem Abgrund. schieb ihn.','un albero per ogni baratro.':'ein Baum für jeden Abgrund.'});
 Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
 Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
+Object.assign(TR.en,{'spingi la cassa: ti fa da scudo.':'push the crate: it shields you.'});Object.assign(TR.fr,{'spingi la cassa: ti fa da scudo.':'pousse la caisse : elle te protège.'});Object.assign(TR.de,{'spingi la cassa: ti fa da scudo.':'schieb die Kiste: sie schützt dich.'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
 Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
@@ -462,6 +463,7 @@ function newGame(def,b){
  g.cps.forEach((c,i)=>g.lamps.push({x:c.x*T+12,y:c.y*T,cp:true,i}));
  g.exit=b.exit;g.mech=[];g.boatDef=b.boat||null;g.boatDone=false;g.boatT=0;
  for(const n in (b.mech||{}))if(MECH[n])g.mech.push({impl:MECH[n],name:n,s:MECH[n].init(g,b.mech[n])});
+ if(MECH.story)g.mech.push({impl:MECH.story,name:'story',s:MECH.story.init(g,{id:def.id})});
  if(CRIT[def.id]&&MECH.critter)g.mech.push({impl:MECH.critter,name:'critter',s:MECH.critter.init(g,CRIT[def.id])});
  g.par=makePar(def.theme.far,b.L.w*T);g.par.forEach(ly=>{if(ly.cv){if(def.id===8){const c=document.createElement('canvas');c.width=ly.cv.width;c.height=ly.cv.height;c.getContext('2d').drawImage(ly.cv,0,0);ly.cv0=c}ly.cv=limboLayer(ly.cv,ly.par)}});
  return g;
@@ -742,7 +744,7 @@ function step(dt){
 
 /* ===== Cinematica finale =====
    In cima, all'alba: si ferma, respira, apre la mano. I palloncini salgono e diventano luce. */
-function cine(html,stay){const c=$('card');c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
+function cine(html,stay,small){const c=$('card');c.style.fontSize=small?'clamp(17px,4.2vw,30px)':'';c.style.lineHeight=small?'1.5':'';c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
 const MEL=[523.25,587.33,659.25,783.99,659.25,880,783.99,1046.5];
 function startEnding(){
  const g=G,id=g.ch;g.state='ending';g.endT=0;g.cards=0;Snd.chime();
@@ -759,6 +761,8 @@ function endingStep(g,dt){
  g.endGlow=sstep(1,15,t);
  g.chd=g.chd||0;const CH=[[13.2,[261.6,329.6,392]],[15.6,[220,261.6,329.6]],[18,[174.6,220,261.6,349.2]]];
  while(g.chd<CH.length&&t>=CH[g.chd][0]){if(!g.skipped)Snd.pad(CH[g.chd][1],0.012,4.5);g.chd++}
+ if(t>=10.5&&!g.letter){g.letter=1;const ns=[];for(let i=1;i<=8;i++)if(Store.d.notes[i])ns.push(L(NOTES[i]));if(ns.length)cine('<span style="margin:0 0 14px">'+L('caro te,')+'</span>'+ns.join('<br>'),true,true);else g.letter=2}
+ if(t>=21&&g.letter===1){g.letter=2;$('card').classList.remove('on')}
  const C=[[23.8,'Respiro<span>'+L('creato da Jonathan De Boni')+'</span>']];
  while(g.cards<C.length&&t>=C[g.cards][0]){cine(C[g.cards][1],g.cards===C.length-1);Snd.chime();g.cards++}
  if(t>23)g.fadeW=clamp((t-23)/2.2,0,1);
@@ -1002,7 +1006,7 @@ registerMechanic('eyes',{
  },
  contrib(g,list){
   let rate=0,expo=0;
-  for(const e of list){const v=e.alert*(1-0.85*g.shelter);rate+=46*v*e.prox;expo=Math.max(expo,v)}
+  for(const e of list){const v=e.alert*(1-0.85*g.shelter);rate+=46*(e.gain||1)*v*e.prox;expo=Math.max(expo,v)}
   return{rate,expo};
  },
  drawBack(ctx,g,list){
@@ -1313,6 +1317,85 @@ registerMechanic('echo',{
    drawRig(e.o||STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore();
   }
   if(s.touch){ctx.strokeStyle='rgba(170,150,255,0.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(g.P.x+6,g.P.y+12,16+Math.sin(t*20)*2,0,6.2832);ctx.stroke()}
+ }
+});
+
+/* ===== Filo narrativo: biglietti e zone di calma =====
+   Un biglietto per capitolo (da raccogliere, resta salvato) e una zona di quiete vicino all'ultimo checkpoint.
+   A fine gioco i biglietti raccolti si compongono in una lettera. */
+const NOTES={
+ 1:'quando tutto è troppo forte, non devi coprire il rumore. basta non restare solo.',
+ 2:'nessuno ti guarda quanto pensi. quasi sempre sei tu.',
+ 3:'tornare indietro non è fallire. è prendere la rincorsa.',
+ 4:'il tempo che manca non è un giudice. è solo tempo.',
+ 5:'i pensieri che ripeti non diventano più veri.',
+ 6:'le sbarre le hai costruite per proteggerti. puoi anche aprirle.',
+ 7:'l\'onda sale, poi scende. sempre.',
+ 8:'respira. sei ancora qui.'};
+const NOTES_TR={
+ en:['when everything is too loud, you don\'t have to cover the noise. just don\'t stay alone.','no one watches you as much as you think. most of the time it is you.','going back is not failing. it is taking a run-up.','the time that is left is not a judge. it is just time.','thoughts you repeat do not become truer.','you built the bars to protect yourself. you can open them too.','the wave rises, then falls. always.','breathe. you are still here.'],
+ fr:['quand tout est trop fort, tu n\'as pas à couvrir le bruit. il suffit de ne pas rester seul.','personne ne te regarde autant que tu le crois. le plus souvent, c\'est toi.','revenir en arrière n\'est pas échouer. c\'est prendre son élan.','le temps qui reste n\'est pas un juge. c\'est juste du temps.','les pensées que tu répètes ne deviennent pas plus vraies.','tu as bâti les barreaux pour te protéger. tu peux aussi les ouvrir.','la vague monte, puis redescend. toujours.','respire. tu es encore là.'],
+ de:['wenn alles zu laut ist, musst du den Lärm nicht übertönen. bleib nur nicht allein.','niemand beobachtet dich so sehr, wie du denkst. meistens bist du es selbst.','zurückzugehen ist kein Scheitern. es ist Anlauf nehmen.','die Zeit, die bleibt, ist kein Richter. sie ist nur Zeit.','Gedanken, die du wiederholst, werden nicht wahrer.','du hast die Gitter gebaut, um dich zu schützen. du kannst sie auch öffnen.','die Welle steigt, dann fällt sie. immer.','atme. du bist noch hier.']};
+for(const lg of['en','fr','de'])for(let i=0;i<8;i++)TR[lg][NOTES[i+1]]=NOTES_TR[lg][i];
+Object.assign(TR.en,{'qui puoi fermarti un momento.':'here you can stop for a moment.','un biglietto':'a note','caro te,':'dear you,'});
+Object.assign(TR.fr,{'qui puoi fermarti un momento.':'ici tu peux t\'arrêter un instant.','un biglietto':'un mot','caro te,':'cher toi,'});
+Object.assign(TR.de,{'qui puoi fermarti un momento.':'hier kannst du einen Moment anhalten.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
+registerMechanic('story',{
+ init(g,d){return{fl:-1,id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
+ contrib(){return{rate:0,expo:0}},
+ update(g,dt,s){
+  const cps=g.cps,n=cps.length;if(!n)return;
+  if(s.nx===null){
+   const mi=Math.max(1,Math.floor((n-1)/2)),c=cps[mi];let x=Math.round(c.x+2.5);
+   while(x>c.x-4&&(g.L.at(x,c.y-1)||g.L.at(x,c.y-2)))x--;
+   s.nx=x*T+T/2;s.ny=c.y*T;
+   const li=s.id===2?Math.min(10,n-1):n-1,lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
+  }
+  if(g.state!=='play')return;
+  const P=g.P,pc=P.x+6;
+  if(!s.got&&Math.abs(pc-s.nx)<13&&Math.abs(P.y+12-(s.ny-10))<26){
+   s.got=true;Store.d.notes[s.id]=true;Store.save();Snd.chime();
+   say(L('un biglietto')+': '+L(NOTES[s.id]));
+   for(let i=0;i<6;i++)fxAdd('mote',s.nx,s.ny-12,(Math.random()-.5)*26,-6-Math.random()*18,1.2,1.1);
+   s.fl=0;s.fx0=s.nx;s.fy0=s.ny-13;
+  }
+  if(s.fl>=0){s.fl+=dt;if(s.fl>2.1){s.fl=-1;const q=g.P;for(let i=0;i<12;i++)fxAdd('mote',q.x+6+q.face*16,q.y+2,(Math.random()-.5)*36,-8-Math.random()*26,1.5,1.2)}}
+  const inz=pc>s.cz[0]&&pc<s.cz[1]&&P.on;
+  s.calm+=((inz?1:0)-s.calm)*Math.min(1,dt*2);
+  if(inz){g.T=Math.max(0,g.T-dt*9);if(!s.cin){s.cin=true;if(!g.sayMsg||g.time-g.sayT>5)say('qui puoi fermarti un momento.')}}
+  else if(pc<s.cz[0]-40)s.cin=false;
+ },
+
+ drawTop(ctx,g,s){
+  if(!(s.fl>=0))return;
+  const P=g.P,f=s.fl,tx=P.x+6+P.face*16,ty=P.y+2,ease=k=>k*k*(3-2*k);
+  let x,y,sc=1,al=1,open=0;
+  if(f<0.5){const k=ease(f/0.5);x=s.fx0+(tx-s.fx0)*k;y=s.fy0+(ty-s.fy0)*k-Math.sin(k*3.14)*14;sc=1+0.7*k}
+  else if(f<1.7){x=tx;y=ty+Math.sin(f*3)*1.5;sc=1.7+0.5*ease(Math.min(1,(f-0.5)/0.3));open=ease(Math.min(1,(f-0.5)/0.4))}
+  else{const k=(f-1.7)/0.4;x=tx;y=ty-k*10;sc=2.2+k*0.6;al=Math.max(0,1-k);open=1}
+  ctx.save();ctx.globalAlpha=al;
+  const hz=ctx.createRadialGradient(x,y,0,x,y,34);hz.addColorStop(0,'rgba(255,228,165,0.6)');hz.addColorStop(1,'rgba(255,228,165,0)');ctx.fillStyle=hz;ctx.fillRect(x-34,y-34,68,68);
+  ctx.translate(x,y);ctx.rotate(f<0.5?-0.18+f*1.2:Math.sin(f*2)*0.03);ctx.scale(sc*(0.55+0.45*(f<0.5?1:open)),sc);
+  ctx.fillStyle='#f4ecd8';ctx.strokeStyle='rgba(70,56,44,0.75)';ctx.lineWidth=0.6;ctx.beginPath();ctx.rect(-5,-6.5,10,13);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=`rgba(70,56,44,${0.55*open})`;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(-3.4,-4+k*2.8);ctx.lineTo(k===3?0:3.4,-4+k*2.8);ctx.stroke()}
+  ctx.restore();
+ },
+ drawBack(ctx,g,s){
+  if(s.nx===null)return;
+  const t=g.time;
+  if(s.cz&&s.calm>0.02){
+   const a=s.calm,gr=ctx.createLinearGradient(0,s.cz[2]-110,0,s.cz[2]);gr.addColorStop(0,'rgba(255,225,170,0)');gr.addColorStop(1,`rgba(255,225,170,${0.22*a})`);
+   ctx.fillStyle=gr;ctx.fillRect(s.cz[0],s.cz[2]-110,s.cz[1]-s.cz[0],110);
+   if(!lowFx)for(let i=0;i<6;i++){const f=(t*0.08+i/6)%1,x=s.cz[0]+(s.cz[1]-s.cz[0])*((i*0.37+0.1)%1),y=s.cz[2]-6-f*90;ctx.fillStyle=`rgba(255,235,190,${0.5*a*Math.sin(f*3.14)})`;ctx.beginPath();ctx.arc(x,y,1.3,0,6.2832);ctx.fill()}
+  }
+  if(!s.got){
+   const bob=Math.sin(t*2+s.ph)*2,x=s.nx,y=s.ny-13+bob;
+   const hz=ctx.createRadialGradient(x,y,0,x,y,22);hz.addColorStop(0,'rgba(255,225,160,0.45)');hz.addColorStop(1,'rgba(255,225,160,0)');ctx.fillStyle=hz;ctx.fillRect(x-22,y-22,44,44);
+   ctx.save();ctx.translate(x,y);ctx.rotate(-0.18+Math.sin(t*1.4+s.ph)*0.06);
+   ctx.fillStyle='#f1e8d3';ctx.strokeStyle='rgba(70,56,44,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.rect(-5,-6.5,10,13);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='rgba(70,56,44,0.45)';for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(-3,-3+k*3);ctx.lineTo(3,-3+k*3);ctx.stroke()}
+   ctx.restore();
+  }
  }
 });
 
@@ -1687,11 +1770,11 @@ registerMechanic('tree',{
    Una leva nell'ultima zona d'ombra fa cadere la palpebra di pietra: l'occhio viene schiacciato e il muro si apre. */
 registerMechanic('boss',{
  init(g,d){const o=d[0];return{xe:o.x*T,gy:(o.y||12)*T,arena:o.arena*T,lever:o.lever,wall:o.wall,
-  ph:'sleep',t:0,sleepFor:3.4,open:0,light:0,lit:0,red:0,seen:false,seenT:0,aim:Math.PI,intro:0,introT:0,flash:0,
+  ph:'sleep',t:0,sleepFor:4.6,open:0,light:0,lit:0,red:0,seen:false,seenT:0,aim:Math.PI,intro:0,introT:0,flash:0,
   state:'live',lid:0,lidT:0,crush:0,hit:false,deadT:0,pdead:false,pulse:0}},
  pockets(g,s){return g.boxes.filter(b=>b.fixed&&b.x>=s.arena&&b.x<s.xe)},
  safe(g,s){const P=g.P,px=P.x+P.w/2;if(P.y+P.h<s.gy-10)return false;
-  for(const b of MECH.boss.pockets(g,s))if(px>=b.x-3.5*T&&px<=b.x+2)return true;return false},
+  for(const b of MECH.boss.pockets(g,s))if(px>=b.x-4.5*T&&px<=b.x+3)return true;return false},
  eye(s){return{x:s.xe+36,y:s.gy-60}},
  focus(s){return(s.intro===1&&s.introT<3)||s.state==='lid'||(s.state==='dead'&&s.deadT<1.8)},
  update(g,dt,s){
@@ -1699,7 +1782,7 @@ registerMechanic('boss',{
   s.flash=Math.max(0,s.flash-dt*1.4);s.pulse+=dt;
   s.lit=s.intro===1?sstep(0,0.7,s.introT)*(1-sstep(2.8,3.5,s.introT)):s.state==='lid'?1:s.state==='dead'?Math.max(0,1-s.deadT/2.2):0;
   if(g.state==='collapse')s.pdead=true;
-  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=2.6;s.open=0;s.light=0;s.red=0;s.seen=false}}
+  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=4.8;s.open=0;s.light=0;s.red=0;s.seen=false}}
   if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
    if(lv&&lv.on){g.lock=false;s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
   if(s.state==='lid'){
@@ -1719,25 +1802,26 @@ registerMechanic('boss',{
    return}
   if(s.state==='dead'){s.deadT+=dt;return}
   // fuori dalla sala tutto si ferma
-  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
+  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=4.4;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
   if(g.state!=='play')return;
   // ultimo checkpoint prima della sala: il bambino si ferma, la camera mostra l'occhio per un paio di secondi, poi si torna a giocare
   if(s.intro===0){const cp=g.cps[g.cpIdx];if(!cp||cp.x*T<s.arena+3*T||P.x<cp.x*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
   if(s.intro===1){s.introT+=dt;g.lock=true;const q=s.introT;
    s.open=q<0.9?sstep(0,0.9,q)*0.85:q<2.7?0.85:Math.max(0,0.85-(q-2.7)*1.5);
-   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4;g.lock=false}
+   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=4.6;g.lock=false}
    s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*4));return}
   s.t+=dt;s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*5));
   if(s.ph==='sleep'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);
    if(s.t>=s.sleepFor){s.ph='warn';s.t=0;Snd.creak(60,150,0.22,1.1);Snd.tone(90,300,1.2,0.2,'sawtooth')}}
-  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.2,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
-   if(s.t>=1.2){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
+  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.7,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
+   if(s.t>=1.7){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
   else if(s.ph==='gaze'){s.open=1;s.light=Math.min(1,s.light+dt*5);
    if(s.t>0.3&&!s.seen&&!MECH.boss.safe(g,s)){s.seen=true;s.seenT=0;Snd.tone(1100,320,0.22,0.5,'sawtooth')}
-   if(s.t>=1.4){s.ph='close';s.t=0}}
-  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.5){s.ph='sleep';s.t=0;s.sleepFor=3.4}}
+   if(s.t>=1.1){s.ph='close';s.t=0}}
+  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.5){s.ph='sleep';s.t=0;s.sleepFor=4.6}}
   if(s.seen){s.seenT+=dt;s.red=Math.min(1,s.red+dt*8);s.light=1;s.open=1;
-   if(s.seenT>0.2){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
+   if(s.seenT<0.4&&MECH.boss.safe(g,s)){s.seen=false}
+   else if(s.seenT>0.4){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
   else s.red=Math.max(0,s.red-dt*4);
  },
  contrib(g,s){return{rate:0,expo:0}},
@@ -1858,7 +1942,7 @@ registerMechanic('boss',{
    Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
 const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
 const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['roach',175,183,12],['roach',213,222,12]],
- 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',312,317,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
+ 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',288,293,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
 registerMechanic('critter',{
  init(g,d){return{list:d.map((o,i)=>{const K=CRIT_K[o[0]],c={kind:o[0],K,x0:o[1]*T+K.w/2,x1:(o[2]+1)*T-K.w/2,y:o[3]*T,dir:i%2?-1:1,ph:hash(o[1]*7)*6,pause:0,t:0,cry:0};c.sx=(c.x0+c.x1)/2;c.x=c.sx;return c}),dead:false}},
  update(g,dt,s){
@@ -2163,19 +2247,19 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
   L.solid(173,3,5,5);L.solid(190,10,2,2);                                     // E1: portale, pilastro dell'occhio
   L.clear(200,12,10,3);                                                       // E2: fossa con piattaforma mobile
   return{L,
-   cps:[{x:3,y:12},{x:27,y:12},{x:70,y:12},{x:100,y:12},{x:122,y:12},{x:161,y:12},{x:194,y:12}],exit:{x:226,y:12},
+   cps:[{x:3,y:12},{x:27,y:12},{x:70,y:12},{x:100,y:12},{x:122,y:12},{x:161,y:12},{x:179,y:12},{x:194,y:12}],exit:{x:226,y:12},
    boxes:[{x:28,y:11},{x:165,y:11}],
    levers:[{id:'l2',x:145,y:12},{id:'l5',x:170,y:12},{id:'l6',x:184,y:12}],
    doors:[{id:'d3',x:156,y:8,w:1,h:4,levers:['l2']},{id:'d5',x:175,y:8,w:1,h:4,levers:['l5']}],
    lifts:[{id:'L2',x:200,y:12,tx:208,w:2,speed:52,loop:true}],
    lamps:[{x:19,y:12},{x:30,y:12},{x:80,y:12},{x:90,y:12},{x:197,y:12},{x:230,y:12}],
-   hints:[{x:30,t:'una cassa ferma gli sguardi.'},{x:163,t:'aprire quella porta ti esporrà.',late:1},{x:196,t:'aspetta che gli occhi guardino altrove.',late:1}],
+   hints:[{x:30,t:'una cassa ferma gli sguardi.'},{x:163,t:'aprire quella porta ti esporrà.',late:1},{x:196,t:'aspetta che gli occhi guardino altrove.',late:1},{x:166,t:'spingi la cassa: ti fa da scudo.',late:1}],
    mech:{eyes:[
     ce(22,0.9,0.7,0),ce(34,0.9,0.9,2),
     {x:65.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false},
     ce(74,0.7,0.8,0),ce(84,0.7,1,1.5),ce(94,0.7,0.85,3),ce(104,0.7,1.1,4.5),
     {x:149.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false,lever:'l2'},
-    {x:189.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:32,stalk:false,lever:'l6'},
+    {x:189.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.36,range:26,gain:0.6,stalk:false,lever:'l6'},
     ce(204.5,0.75,0.6,0)]}};
  }});
 
@@ -2342,13 +2426,13 @@ extendChapter(1,330,{},(o,L)=>{
  o.cps.push({x:228,y:12},{x:266,y:12},{x:284,y:12});
  o.lifts.push({id:'LH1',x:232,y:12,ty:6,w:2,speed:40,loop:true});
  L.solid(234,6,16,1);o.keys.push({x:248,y:6,g:'A'});
- o.levers.push({id:'lT',x:238,y:12,timer:6},{id:'lT2',x:263,y:12});L.solid(256,3,5,5);o.doors.push({id:'dT',x:258,y:8,w:1,h:4,levers:['lT','lT2']});o.keys.push({x:262,y:12,g:'A'});
+ L.solid(256,3,5,5);o.keys.push({x:262,y:12,g:'A'});
  L.clear(270,12,7,3);L.solid(277,8,4,4);o.keys.push({x:279,y:8,g:'A'});
  o.mech.crumble=(o.mech.crumble||[]).concat([{x:271,y:11},{x:273,y:10},{x:275,y:9}]);
  o.mech.noise.push(nz(240,6,5,.4,0,1),nz(246,6,5,.4,2.5,1),nz(263,8,5,.35,1,.9));
  gateKeys(o,L,296,'A');L.clear(302,12,2,3);L.solid(306,10,2,2);
  o.lamps.push({x:241,y:6},{x:300,y:12},{x:318,y:12});o.exit={x:320,y:12};
- o.hints.push({x:229,t:'tre frammenti aprono il cancello.'},{x:236,t:'questa leva tiene la porta aperta solo per poco.',late:1});
+ o.hints.push({x:229,t:'tre frammenti aprono il cancello.'});
 });
 // II · Sguardi — la galleria degli sguardi
 extendChapter(2,392,{},(o,L)=>{
@@ -2400,26 +2484,23 @@ extendChapter(4,376,{},(o,L)=>{
 
 });
 // V · Eco — le porte che si rispondono
-extendChapter(5,368,{},(o,L)=>{
+extendChapter(5,344,{},(o,L)=>{
  o.cps.push({x:206,y:12},{x:238,y:12},{x:270,y:12});
  o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
  o.doors.push({id:'dEa',x:216,y:8,w:1,h:4,plates:['pE1'],inv:true},{id:'dEb',x:222,y:8,w:1,h:4,plates:['pE1']});o.keys.push({x:228,y:12,g:'E'});
  L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
- o.boxes.push({x:272,y:11});L.solid(279,11,1,1);o.plates.push({id:'pE3a',x:278,y:12,w:1},{id:'pE3b',x:284,y:12,w:1},{id:'pE3c',x:290,y:12,w:1});
- L.solid(294,3,5,5);o.doors.push({id:'dE3',x:296,y:8,w:1,h:4,plates:['pE3a','pE3b','pE3c'],all:true,latch:true});o.keys.push({x:300,y:12,g:'E'});
- gateKeys(o,L,308,'E');o.lamps.push({x:318,y:12});o.cps.push({x:322,y:12});
- L.solid(326,3,30,7);o.mech.swarm={x0:328,x1:354,n:4};o.lamps.push({x:358,y:12});o.exit={x:360,y:12};
- o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:324,t:'se ti bloccano, fermati e respira.',late:1});
+ gateKeys(o,L,284,'E');o.doors[o.doors.length-1].keys.n=2;o.lamps.push({x:294,y:12});o.cps.push({x:298,y:12});
+ L.solid(302,3,30,7);o.mech.swarm={x0:304,x1:330,n:4};o.lamps.push({x:334,y:12});o.exit={x:336,y:12};
+ o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1});
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,372,{},(o,L)=>{
  o.cps.push({x:212,y:12},{x:232,y:12},{x:252,y:12});
- o.levers.push({id:'lG1',x:216,y:12,timer:9});o.lifts.push({id:'LG1',x:220,y:12,ty:7,w:2,speed:50,levers:['lG1']});L.solid(222,7,4,1);o.keys.push({x:224,y:7,g:'G'});
  o.plates.push({id:'pG2',x:236,y:12,w:1});L.solid(242,3,5,5);o.doors.push({id:'dG2',x:244,y:8,w:1,h:4,plates:['pG2'],inv:true});o.keys.push({x:248,y:12,g:'G'});
  o.keys.push({x:251,y:12,g:'G'});o.doors.push({id:'cage',x:251,y:11,w:1,h:1,levers:['lG3']});o.boxes.push({x:264,y:11});o.levers.push({id:'lG3',x:270,y:12});
- o.mech.fear.push({x:222,y:7},{x:236,y:12,once:true},{x:266,y:12});
- gateKeys(o,L,284,'G');o.lamps.push({x:258,y:12},{x:306,y:12},{x:350,y:12});
+ o.mech.fear.push({x:236,y:12,once:true},{x:266,y:12});
+ gateKeys(o,L,284,'G');o.doors[o.doors.length-1].keys.n=2;o.lamps.push({x:258,y:12},{x:306,y:12},{x:350,y:12});
  // oltre il cancello: due baratri. Gli alberi quasi caduti, spinti, fanno da ponte (il secondo ha un isolotto a metà)
  o.cps.push({x:295,y:12},{x:309,y:12},{x:326,y:12},{x:341,y:12});
  L.clear(298,12,7,3);L.clear(318,12,18,3);L.solid(325,12,4,3);
@@ -3612,7 +3693,8 @@ function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
- g.camY=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
+ const ty=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
+ g.camY=snap?ty:g.camY+(ty-g.camY)*(1-Math.exp(-5*dt));
 }
 
 /* ===== UI: menu capitoli ===== */
