@@ -200,7 +200,7 @@ const Snd={
   this.dg.gain.setTargetAtTime(0.008+0.075*k*k,t,0.3);
   this.dlp.frequency.setTargetAtTime(100+170*k,t,0.3);
   this.bp.frequency.setTargetAtTime(g.guided?420:650+400*k,t,0.2);
-  this.bg.gain.setTargetAtTime(g.breathAmp,t,0.05);
+  this.bg.gain.setTargetAtTime(g.breathAmp*(g.guided?1:0.3),t,0.05);
  },
  // mandata al riverbero (di default un poco, per dare spazio a ogni suono)
  sendTo(node,amt){if(this.lite)return;if(amt==null)amt=0.14;if(amt>0&&this.revIn){const e=this.ctx.createGain();e.gain.value=amt;node.connect(e);e.connect(this.revIn)}},
@@ -344,13 +344,12 @@ const Snd={
   else v1*=0.72+0.28*Math.sin(t*0.23+1)*Math.sin(t*0.11);                  // raffiche lente
   if(id!==7)v2*=0.8+0.2*Math.sin(t*0.09+2);
   const fade=end?Math.max(0,1-g.endT/6):1;
-  const am=id===7?0.55:0.28;this.ag1.gain.setTargetAtTime(v1*fade*am,t,0.08);this.ag2.gain.setTargetAtTime(v2*fade*am,t,0.3);
+  const am=id===7?0.3:0;this.ag1.gain.setTargetAtTime(v1*fade*am,t,0.08);this.ag2.gain.setTargetAtTime(v2*fade*am,t,0.3);
   if(end){this.dg.gain.setTargetAtTime(0.01*fade,t,0.5);return}
   if(g.state!=='play')return;
   const S=this;
   // pochi suoni, naturali e lontani; il resto è silenzio
-  if(id===1){S.every('car',t,6,14,()=>S.gust(180+Math.random()*120,90,0.05,3.5+Math.random()*2,0.9,0.15));
-   S.every('horn',t,18,40,()=>{const f=[311,370][Math.random()<.5?0:1];S.note(f,0.02,0.6,'sawtooth',0.6,null,600);S.note(f*1.26,0.014,0.6,'sawtooth',0.6,null,600)});
+  if(id===1){S.every('horn',t,18,40,()=>{const f=[311,370][Math.random()<.5?0:1];S.note(f,0.02,0.6,'sawtooth',0.6,null,600);S.note(f*1.26,0.014,0.6,'sawtooth',0.6,null,600)});
    S.every('siren',t,40,80,()=>S.note(620,0.012,4,'triangle',0.6,900,900))}
   if(id===2){S.every('whisper',t,4,10,()=>{const f=2600+Math.random()*1800;S.env(S.wb,0,'bandpass',f,0.05,0.28,1.6,0.55,f*0.8);setTimeout(()=>S.env(S.wb,0,'bandpass',f*0.9,0.035,0.22,1.6,0.55,f*0.7),260)});
    S.every('door',t,25,50,()=>{S.tone(95,55,0.1,0.5,'sine',0.7);S.env(S.bb,0,'lowpass',220,0.15,0.4,0,0.7)})}
