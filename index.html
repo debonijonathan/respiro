@@ -89,6 +89,17 @@ body.splash #splash{display:flex}
 #tut .ring{transform-origin:50px 52px;animation:tutR 1.6s ease-out infinite}
 @keyframes tutR{from{transform:scale(.4);opacity:.9}to{transform:scale(1.6);opacity:0}}
 #tut .key{fill:none;stroke:#e8c98f;stroke-width:1.5}#tut .gl{fill:#e8c98f;font:600 15px Inter,sans-serif;text-anchor:middle}
+#tutb{position:fixed;left:0;right:0;bottom:calc(14vh + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;align-items:center;pointer-events:none;opacity:0;transition:opacity 1s;text-align:center;font:500 13px Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#d8cdb4;text-shadow:0 0 12px rgba(0,0,0,.9)}
+#tutb.on{display:flex;opacity:1}#tutb.out{opacity:0}
+#tutb svg{width:92px;height:92px;overflow:visible}
+#tutb .bc{transform-origin:50px 50px;animation:tbR 10s ease-in-out infinite}
+@keyframes tbR{0%{transform:scale(.5)}40%{transform:scale(1.12)}100%{transform:scale(.5)}}
+#tutb .w{position:relative;height:18px;width:200px;margin-top:6px}
+#tutb .w span{position:absolute;left:0;right:0;opacity:0;animation:tbT 10s linear infinite}
+#tutb .w .o{animation-delay:4s}
+@keyframes tbT{0%{opacity:0}4%{opacity:1}36%{opacity:1}40%{opacity:0}100%{opacity:0}}
+#tutb p{margin:8px 0 0;font-size:11px;letter-spacing:.12em;color:#9d9684;text-transform:none}
+#tutb .touch,#tutb .keys{display:none}#tutb.isTouch .touch{display:block}#tutb:not(.isTouch) .keys{display:block}
 #tut .touch,#tut .keys{display:none}#tut.isTouch .touch{display:inline}#tut:not(.isTouch) .keys{display:inline}
 @keyframes breathe{0%,100%{opacity:.25}50%{opacity:.9}}
 @keyframes flick{0%,62%,66%,70%,100%{opacity:1}63%,69%{opacity:.25}64%{opacity:.7}67%{opacity:.08}}
@@ -99,6 +110,10 @@ body.splash #splash{display:flex}
  <button id="bSnd" aria-label="Audio on/off"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path id="sndW" d="M16.5 9a4 4 0 010 6M19 7a7 7 0 010 10"/></svg></button>
 </div>
 <div id="card"></div>
+<div id="tutb" aria-hidden="true"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="none" stroke="rgba(232,201,143,.25)" stroke-width="1"/><circle class="bc" cx="50" cy="50" r="40" fill="rgba(232,201,143,.22)" stroke="#e8c98f" stroke-width="1.6"/></svg>
+ <div class="w"><span class="i" data-i18n="inspira">inspira</span><span class="o" data-i18n="espira">espira</span></div>
+ <p class="touch" data-i18n="fermati e tieni il dito fermo: il respiro cala la paura.">fermati e tieni il dito fermo: il respiro cala la paura.</p>
+ <p class="keys" data-i18n="fermati e tieni premuto S: il respiro cala la paura.">fermati e tieni premuto S: il respiro cala la paura.</p></div>
 <div id="tut" aria-hidden="true">
  <div class="half l"><svg viewBox="0 0 100 80">
   <g class="touch"><path d="M14 40h72M14 40l9-7M14 40l9 7M86 40l-9-7M86 40l-9 7" stroke="#e8c98f" stroke-width="2" fill="none" stroke-linecap="round"/>
@@ -248,6 +263,9 @@ Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
 Object.assign(TR.en,{'il silenzio dura un attimo. poi senti che qualcuno ti guarda.':'the silence lasts a moment. then you feel someone watching you.','ti nascondi. ma ogni porta ti riporta al punto di prima.':'you hide. but every door leads you back to where you were.','l\'attesa finisce. ora il tempo corre, e non aspetta te.':'the waiting ends. now time runs, and it will not wait for you.','quando tutto si ferma, restano i pensieri. e rifanno i tuoi passi.':'when everything stops, the thoughts remain. and they retrace your steps.','per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.':'to stop hearing them, you shut yourself in. the bars feel safe.','le sbarre si aprono. fuori non c\'è più terra: solo acqua.':'the bars open. outside there is no more land: only water.','riemergi. l\'aria è diversa. all\'orizzonte, una luce.':'you surface. the air is different. on the horizon, a light.'});
 Object.assign(TR.fr,{'il silenzio dura un attimo. poi senti che qualcuno ti guarda.':'le silence ne dure qu\'un instant. puis tu sens qu\'on te regarde.','ti nascondi. ma ogni porta ti riporta al punto di prima.':'tu te caches. mais chaque porte te ramène au point de départ.','l\'attesa finisce. ora il tempo corre, e non aspetta te.':'l\'attente prend fin. maintenant le temps court, et il ne t\'attend pas.','quando tutto si ferma, restano i pensieri. e rifanno i tuoi passi.':'quand tout s\'arrête, les pensées restent. et elles refont tes pas.','per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.':'pour ne plus les entendre, tu t\'enfermes. les barreaux semblent sûrs.','le sbarre si aprono. fuori non c\'è più terra: solo acqua.':'les barreaux s\'ouvrent. dehors, plus de terre : seulement de l\'eau.','riemergi. l\'aria è diversa. all\'orizzonte, una luce.':'tu refais surface. l\'air est différent. à l\'horizon, une lumière.'});
 Object.assign(TR.de,{'il silenzio dura un attimo. poi senti che qualcuno ti guarda.':'die Stille hält einen Moment. dann spürst du, dass dich jemand ansieht.','ti nascondi. ma ogni porta ti riporta al punto di prima.':'du versteckst dich. doch jede Tür führt dich dorthin zurück, wo du warst.','l\'attesa finisce. ora il tempo corre, e non aspetta te.':'das Warten endet. jetzt rennt die Zeit, und sie wartet nicht auf dich.','quando tutto si ferma, restano i pensieri. e rifanno i tuoi passi.':'wenn alles stillsteht, bleiben die Gedanken. und sie gehen deine Schritte nach.','per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.':'um sie nicht zu hören, schließt du dich ein. die Gitter fühlen sich sicher an.','le sbarre si aprono. fuori non c\'è più terra: solo acqua.':'die Gitter öffnen sich. draußen ist kein Land mehr: nur Wasser.','riemergi. l\'aria è diversa. all\'orizzonte, una luce.':'du tauchst auf. die Luft ist anders. am Horizont, ein Licht.'});
+Object.assign(TR.en,{'inspira':'breathe in','espira':'breathe out','fermati e tieni il dito fermo: il respiro cala la paura.':'stop and keep your finger still: breathing lowers fear.','fermati e tieni premuto S: il respiro cala la paura.':'stop and hold S: breathing lowers fear.'});
+Object.assign(TR.fr,{'inspira':'inspire','espira':'expire','fermati e tieni il dito fermo: il respiro cala la paura.':'arrête-toi et garde le doigt immobile : respirer calme la peur.','fermati e tieni premuto S: il respiro cala la paura.':'arrête-toi et maintiens S : respirer calme la peur.'});
+Object.assign(TR.de,{'inspira':'einatmen','espira':'ausatmen','fermati e tieni il dito fermo: il respiro cala la paura.':'bleib stehen und halte den Finger still: Atmen senkt die Angst.','fermati e tieni premuto S: il respiro cala la paura.':'bleib stehen und halte S gedrückt: Atmen senkt die Angst.'});
 function L(s){const t=TR[LANG];return (t&&t[s])||s}
 function setLang(l){if(!LANGS.includes(l))l='en';LANG=l;Store.d.lang=l;Store.save();document.documentElement.lang=l;
  document.querySelectorAll('[data-i18n]').forEach(e=>{e.textContent=L(e.getAttribute('data-i18n'))});
@@ -697,6 +715,16 @@ function startChapter(i,resume,bridge){
 let tutT=0;
 function showTut(){const el=$('tut');el.classList.toggle('isTouch',!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches));
  el.classList.remove('out');el.classList.add('on');clearTimeout(tutT);tutT=setTimeout(hideTut,7000)}
+// piccolo tutorial del respiro: compare una sola volta nel capitolo I, appena la paura sale
+let tbOn=false,tbT=0;
+function tutBreathStep(g,dt){
+ if(Store.d&&Store.d.tb)return;const el=$('tutb');
+ if(g.ch!==1){if(tbOn){tbOn=false;el.classList.remove('on','out')}return}
+ if(!tbOn){if(g.state==='play'&&g.T>14&&!$('tut').classList.contains('on')){tbOn=true;tbT=0;el.classList.toggle('isTouch',!!(window.matchMedia&&matchMedia('(pointer: coarse)').matches));el.classList.remove('out');el.classList.add('on')}return}
+ tbT+=dt;
+ if(g.state!=='play'){tbOn=false;el.classList.remove('on','out');return}
+ if(g.guided&&g.bt>2.5||tbT>16){tbOn=false;Store.d.tb=true;Store.save();el.classList.add('out');setTimeout(()=>el.classList.remove('on','out'),1000)}
+}
 function hideTut(){const el=$('tut');if(!el.classList.contains('on'))return;el.classList.add('out');clearTimeout(tutT);setTimeout(()=>el.classList.remove('on','out'),900)}
 function showCard(n,t){const c=$('card');c.classList.remove('end');const h='<small>'+L('Capitolo')+' '+n+'</small>'+L(t);c.innerHTML=h;c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3200)}
 
@@ -854,7 +882,7 @@ function step(dt){
  else{g.bph=(g.bph+(0.28+0.9*g.k)*dt)%1;g.ba=0.5-0.5*Math.cos(g.bph*Math.PI*2);g.breathAmp=g.ba*(0.02+0.07*g.k)}
  if(g.def.id===8){const tg=Math.max(g.cpIdx/Math.max(1,g.cps.length-1),0)*0.82;g.colP=(g.colP||0)+clamp(tg-(g.colP||0),-dt*0.25,dt*0.25)}
  g.jolt=Math.max(0,(g.jolt||0)-dt*12);g.shake=g.noiseLvl*2.5+Math.max(0,g.k-0.6)*3+g.jolt;
- animStep(g,dt);fxStep(dt);balloonsStep(g,dt);
+ animStep(g,dt);fxStep(dt);balloonsStep(g,dt);tutBreathStep(g,dt);
 }
 
 /* ===== Cinematica finale =====
