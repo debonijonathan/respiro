@@ -11,12 +11,12 @@ const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 /* ===== Salvataggio (localStorage, tutto in try/catch) ===== */
 const Store={
  k:'respiro.save.v1',
- d:{unlocked:1,done:{},cp:{},snap:{},mute:false,last:0},
+ d:{unlocked:1,done:{},cp:{},snap:{},notes:{},mute:false,last:0},
  load(){try{const s=localStorage.getItem(this.k);if(s)Object.assign(this.d,JSON.parse(s));}catch(e){}},
  save(){try{localStorage.setItem(this.k,JSON.stringify(this.d));}catch(e){}},
- reset(){const m=this.d.mute,lg=this.d.lang;this.d={ver:3,lang:lg,unlocked:1,done:{},cp:{},snap:{},mute:m,last:0};this.save();}
+ reset(){const m=this.d.mute,lg=this.d.lang;this.d={ver:3,lang:lg,unlocked:1,done:{},cp:{},snap:{},notes:{},mute:m,last:0};this.save();}
 };
-Store.load();
+Store.load();Store.d.notes=Store.d.notes||{};
 /* ===== Lingue =====
    Le chiavi sono le frasi italiane; per ogni lingua c'è la traduzione. Se manca, resta l'italiano. */
 const LANGS=['it','en','fr','de'];
@@ -462,6 +462,7 @@ function newGame(def,b){
  g.cps.forEach((c,i)=>g.lamps.push({x:c.x*T+12,y:c.y*T,cp:true,i}));
  g.exit=b.exit;g.mech=[];g.boatDef=b.boat||null;g.boatDone=false;g.boatT=0;
  for(const n in (b.mech||{}))if(MECH[n])g.mech.push({impl:MECH[n],name:n,s:MECH[n].init(g,b.mech[n])});
+ if(MECH.story)g.mech.push({impl:MECH.story,name:'story',s:MECH.story.init(g,{id:def.id})});
  if(CRIT[def.id]&&MECH.critter)g.mech.push({impl:MECH.critter,name:'critter',s:MECH.critter.init(g,CRIT[def.id])});
  g.par=makePar(def.theme.far,b.L.w*T);g.par.forEach(ly=>{if(ly.cv){if(def.id===8){const c=document.createElement('canvas');c.width=ly.cv.width;c.height=ly.cv.height;c.getContext('2d').drawImage(ly.cv,0,0);ly.cv0=c}ly.cv=limboLayer(ly.cv,ly.par)}});
  return g;
@@ -742,7 +743,7 @@ function step(dt){
 
 /* ===== Cinematica finale =====
    In cima, all'alba: si ferma, respira, apre la mano. I palloncini salgono e diventano luce. */
-function cine(html,stay){const c=$('card');c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
+function cine(html,stay,small){const c=$('card');c.style.fontSize=small?'clamp(17px,4.2vw,30px)':'';c.style.lineHeight=small?'1.5':'';c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
 const MEL=[523.25,587.33,659.25,783.99,659.25,880,783.99,1046.5];
 function startEnding(){
  const g=G,id=g.ch;g.state='ending';g.endT=0;g.cards=0;Snd.chime();
@@ -759,6 +760,8 @@ function endingStep(g,dt){
  g.endGlow=sstep(1,15,t);
  g.chd=g.chd||0;const CH=[[13.2,[261.6,329.6,392]],[15.6,[220,261.6,329.6]],[18,[174.6,220,261.6,349.2]]];
  while(g.chd<CH.length&&t>=CH[g.chd][0]){if(!g.skipped)Snd.pad(CH[g.chd][1],0.012,4.5);g.chd++}
+ if(t>=10.5&&!g.letter){g.letter=1;const ns=[];for(let i=1;i<=8;i++)if(Store.d.notes[i])ns.push(L(NOTES[i]));if(ns.length)cine('<span style="margin:0 0 14px">'+L('caro te,')+'</span>'+ns.join('<br>'),true,true);else g.letter=2}
+ if(t>=21&&g.letter===1){g.letter=2;$('card').classList.remove('on')}
  const C=[[23.8,'Respiro<span>'+L('creato da Jonathan De Boni')+'</span>']];
  while(g.cards<C.length&&t>=C[g.cards][0]){cine(C[g.cards][1],g.cards===C.length-1);Snd.chime();g.cards++}
  if(t>23)g.fadeW=clamp((t-23)/2.2,0,1);
@@ -1313,6 +1316,68 @@ registerMechanic('echo',{
    drawRig(e.o||STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore();
   }
   if(s.touch){ctx.strokeStyle='rgba(170,150,255,0.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(g.P.x+6,g.P.y+12,16+Math.sin(t*20)*2,0,6.2832);ctx.stroke()}
+ }
+});
+
+/* ===== Filo narrativo: biglietti e zone di calma =====
+   Un biglietto per capitolo (da raccogliere, resta salvato) e una zona di quiete vicino all'ultimo checkpoint.
+   A fine gioco i biglietti raccolti si compongono in una lettera. */
+const NOTES={
+ 1:'quando tutto è troppo forte, non devi coprire il rumore. basta non restare solo.',
+ 2:'nessuno ti guarda quanto pensi. quasi sempre sei tu.',
+ 3:'tornare indietro non è fallire. è prendere la rincorsa.',
+ 4:'il tempo che manca non è un giudice. è solo tempo.',
+ 5:'i pensieri che ripeti non diventano più veri.',
+ 6:'le sbarre le hai costruite per proteggerti. puoi anche aprirle.',
+ 7:'l\'onda sale, poi scende. sempre.',
+ 8:'respira. sei ancora qui.'};
+const NOTES_TR={
+ en:['when everything is too loud, you don\'t have to cover the noise. just don\'t stay alone.','no one watches you as much as you think. most of the time it is you.','going back is not failing. it is taking a run-up.','the time that is left is not a judge. it is just time.','thoughts you repeat do not become truer.','you built the bars to protect yourself. you can open them too.','the wave rises, then falls. always.','breathe. you are still here.'],
+ fr:['quand tout est trop fort, tu n\'as pas à couvrir le bruit. il suffit de ne pas rester seul.','personne ne te regarde autant que tu le crois. le plus souvent, c\'est toi.','revenir en arrière n\'est pas échouer. c\'est prendre son élan.','le temps qui reste n\'est pas un juge. c\'est juste du temps.','les pensées que tu répètes ne deviennent pas plus vraies.','tu as bâti les barreaux pour te protéger. tu peux aussi les ouvrir.','la vague monte, puis redescend. toujours.','respire. tu es encore là.'],
+ de:['wenn alles zu laut ist, musst du den Lärm nicht übertönen. bleib nur nicht allein.','niemand beobachtet dich so sehr, wie du denkst. meistens bist du es selbst.','zurückzugehen ist kein Scheitern. es ist Anlauf nehmen.','die Zeit, die bleibt, ist kein Richter. sie ist nur Zeit.','Gedanken, die du wiederholst, werden nicht wahrer.','du hast die Gitter gebaut, um dich zu schützen. du kannst sie auch öffnen.','die Welle steigt, dann fällt sie. immer.','atme. du bist noch hier.']};
+for(const lg of['en','fr','de'])for(let i=0;i<8;i++)TR[lg][NOTES[i+1]]=NOTES_TR[lg][i];
+Object.assign(TR.en,{'qui puoi fermarti un momento.':'here you can stop for a moment.','un biglietto':'a note','caro te,':'dear you,'});
+Object.assign(TR.fr,{'qui puoi fermarti un momento.':'ici tu peux t\'arrêter un instant.','un biglietto':'un mot','caro te,':'cher toi,'});
+Object.assign(TR.de,{'qui puoi fermarti un momento.':'hier kannst du einen Moment anhalten.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
+registerMechanic('story',{
+ init(g,d){return{id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
+ contrib(){return{rate:0,expo:0}},
+ update(g,dt,s){
+  const cps=g.cps,n=cps.length;if(!n)return;
+  if(s.nx===null){
+   const mi=Math.max(1,Math.floor((n-1)/2)),c=cps[mi];let x=Math.round(c.x+2.5);
+   while(x>c.x-4&&(g.L.at(x,c.y-1)||g.L.at(x,c.y-2)))x--;
+   s.nx=x*T+T/2;s.ny=c.y*T;
+   const li=s.id===2?Math.min(10,n-1):n-1,lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
+  }
+  if(g.state!=='play')return;
+  const P=g.P,pc=P.x+6;
+  if(!s.got&&Math.abs(pc-s.nx)<13&&Math.abs(P.y+12-(s.ny-10))<26){
+   s.got=true;Store.d.notes[s.id]=true;Store.save();Snd.chime();
+   say(L('un biglietto')+': '+L(NOTES[s.id]));
+   for(let i=0;i<10;i++)fxAdd('mote',s.nx,s.ny-12,(Math.random()-.5)*34,-6-Math.random()*22,1.4,1.2);
+  }
+  const inz=pc>s.cz[0]&&pc<s.cz[1]&&P.on;
+  s.calm+=((inz?1:0)-s.calm)*Math.min(1,dt*2);
+  if(inz){g.T=Math.max(0,g.T-dt*9);if(!s.cin){s.cin=true;if(!g.sayMsg||g.time-g.sayT>5)say('qui puoi fermarti un momento.')}}
+  else if(pc<s.cz[0]-40)s.cin=false;
+ },
+ drawBack(ctx,g,s){
+  if(s.nx===null)return;
+  const t=g.time;
+  if(s.cz&&s.calm>0.02){
+   const a=s.calm,gr=ctx.createLinearGradient(0,s.cz[2]-110,0,s.cz[2]);gr.addColorStop(0,'rgba(255,225,170,0)');gr.addColorStop(1,`rgba(255,225,170,${0.22*a})`);
+   ctx.fillStyle=gr;ctx.fillRect(s.cz[0],s.cz[2]-110,s.cz[1]-s.cz[0],110);
+   if(!lowFx)for(let i=0;i<6;i++){const f=(t*0.08+i/6)%1,x=s.cz[0]+(s.cz[1]-s.cz[0])*((i*0.37+0.1)%1),y=s.cz[2]-6-f*90;ctx.fillStyle=`rgba(255,235,190,${0.5*a*Math.sin(f*3.14)})`;ctx.beginPath();ctx.arc(x,y,1.3,0,6.2832);ctx.fill()}
+  }
+  if(!s.got){
+   const bob=Math.sin(t*2+s.ph)*2,x=s.nx,y=s.ny-13+bob;
+   const hz=ctx.createRadialGradient(x,y,0,x,y,22);hz.addColorStop(0,'rgba(255,225,160,0.45)');hz.addColorStop(1,'rgba(255,225,160,0)');ctx.fillStyle=hz;ctx.fillRect(x-22,y-22,44,44);
+   ctx.save();ctx.translate(x,y);ctx.rotate(-0.18+Math.sin(t*1.4+s.ph)*0.06);
+   ctx.fillStyle='#f1e8d3';ctx.strokeStyle='rgba(70,56,44,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.rect(-5,-6.5,10,13);ctx.fill();ctx.stroke();
+   ctx.strokeStyle='rgba(70,56,44,0.45)';for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(-3,-3+k*3);ctx.lineTo(3,-3+k*3);ctx.stroke()}
+   ctx.restore();
+  }
  }
 });
 
