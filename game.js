@@ -1279,7 +1279,7 @@ function drawPasser(c,x,y,dir,t,turn,al,stoop,ph){
  c.strokeStyle='#060505';c.lineWidth=lerp(10,12,turn);c.beginPath();c.moveTo(lerp(-2,0,turn),SH-4+breath);c.quadraticCurveTo(lerp(4,2,turn)+stoop*14,-234,hx-lerp(5,0,turn),hy+22);c.stroke();
  arm(1,false);
  c.save();c.translate(hx,hy);c.rotate(0.05*Math.sin(t*0.6)-0.14*turn+stoop*0.22);c.scale(1.0,1.0);
- const sk=c.createLinearGradient(-14,-28,14,28);sk.addColorStop(0,'#aaa496');sk.addColorStop(0.55,'#6f6a5e');sk.addColorStop(1,'#26231e');
+ const sk=c.createLinearGradient(-14,-28,14,28);sk.addColorStop(0,'#5f5a50');sk.addColorStop(0.55,'#3c3830');sk.addColorStop(1,'#1a1814');
  // testa di profilo: fronte, arcata, naso lungo e adunco, labbra sottili, mento, nuca
  if(turn<0.95){c.save();c.globalAlpha*=1-sstep(0.1,0.9,turn);c.scale(1-turn*0.5,1);
   c.fillStyle=sk;c.beginPath();c.moveTo(-6,-29);c.bezierCurveTo(10,-31,15,-22,14,-12);c.lineTo(15,-6);c.quadraticCurveTo(24,2,22,6);c.lineTo(15,7);c.lineTo(16,11);c.lineTo(14,14);c.quadraticCurveTo(15,20,11,25);c.quadraticCurveTo(4,29,-3,27);c.lineTo(-6,31);c.lineTo(-13,28);c.bezierCurveTo(-18,10,-17,-22,-6,-29);c.closePath();c.fill();
@@ -1315,7 +1315,15 @@ registerMechanic('passer',{
   if(s.age>12&&(fx>1.5||fx<-0.5)||s.age>120){s.state='wait';s.t=0;s.next=14+Math.random()*14;s.wx=-9999}
  },
  contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk')return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;drawPasser(c,s.wx,12*T-2,s.dir,g.time,s.turn,0.9,s.stoop,s.ph)}
+ drawBack(c,g,s){if(s.state!=='walk')return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;
+  // il gigante e' lontano: disegnato in un buffer opaco e poi stampato grigio e trasparente, come visto nella nebbia
+  if(!s.oc){s.oc=document.createElement('canvas');s.oc.width=360;s.oc.height=600;s.ox=s.oc.getContext('2d')}
+  const o=s.ox,K=0.85,gy=12*T-2;o.setTransform(1,0,0,1,0,0);o.clearRect(0,0,360,600);o.save();o.scale(2,2);drawPasser(o,90,296,s.dir,g.time,s.turn,1,s.stoop,s.ph);o.restore();
+  o.globalCompositeOperation='destination-in';const fg=o.createLinearGradient(0,0,0,600);fg.addColorStop(0,'rgba(0,0,0,1)');fg.addColorStop(0.6,'rgba(0,0,0,0.85)');fg.addColorStop(1,'rgba(0,0,0,0.4)');o.fillStyle=fg;o.fillRect(0,0,360,600);o.globalCompositeOperation='source-over';
+  c.save();c.globalAlpha=0.4;c.drawImage(s.oc,s.wx-90*K,gy-296*K,180*K,300*K);c.restore();
+  if(s.turn>0.3){const hx=2+s.stoop*34,hy=-247+s.stoop*22,k=0.7*K;c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.8;
+   for(const e of[-1,1]){const px=s.wx+s.dir*k*(hx+e*7.5),py=gy+k*(hy-8),gr=c.createRadialGradient(px,py,0,px,py,9);gr.addColorStop(0,'rgba(255,80,55,0.9)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-9,py-9,18,18)}c.restore()}
+ }
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
@@ -1692,7 +1700,7 @@ registerMechanic('boss',{
   if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
   if(g.state!=='play')return;
   // ultimo checkpoint prima della sala: il bambino si ferma, la camera mostra l'occhio per un paio di secondi, poi si torna a giocare
-  if(s.intro===0){if(P.x<s.arena+4*T)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
+  if(s.intro===0){const cp=g.cps[g.cpIdx];if(!cp||cp.x*T<s.arena+3*T||P.x<cp.x*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
   if(s.intro===1){s.introT+=dt;g.lock=true;const q=s.introT;
    s.open=q<0.9?sstep(0,0.9,q)*0.85:q<2.7?0.85:Math.max(0,0.85-(q-2.7)*1.5);
    if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.4;g.lock=false}
@@ -3551,12 +3559,8 @@ $('bHome').onclick=showSplash;
 function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
  // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
  // su schermi stretti (telefono) sta al centro, su schermi larghi un po' a sinistra
- {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.72;else if(P.x>s.arena&&s.state!=='dead'){const f=zoomK<0.95?0.3:lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
+ {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.72;else if(P.x>s.arena&&s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
 function camera(dt,snap){
- // telefono in verticale: nella sala del boss si allontana la visuale per vedere ombre, luce e occhio
- {const bm=G.mech.find(q=>q.name==='boss');let zt=1;
-  if(bm&&W/baseSc<420&&G.P.x>bm.s.arena-6*T&&!(bm.s.state==='dead'&&bm.s.deadT>3))zt=0.6;
-  const nz=snap?zt:zoomK+(zt-zoomK)*(1-Math.exp(-3*dt));if(Math.abs(nz-zoomK)>1e-4){zoomK=nz;sc=baseSc*zoomK;bgGrad=null}}
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
  g.camY=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
