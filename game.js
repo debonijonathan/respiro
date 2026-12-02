@@ -1078,7 +1078,7 @@ registerMechanic('loop',{
  update(g,dt,s){
   const P=g.P,pc=P.x+6,cpx=g.cps[g.cpIdx].x*T;
   if(g.state==='collapse')s.dead=true;
-  if(s.dead&&g.state==='play'){s.dead=false;for(const z of s.zones){z.rec=[];z.ok=false;z.prev=pc}}
+  if(s.dead&&g.state==='play'){s.dead=false;for(const z of s.zones){z.rec=[];z.ok=false;z.acc=0;z.prev=pc}}
   for(const z of s.zones){
    const x0=z.x0*T,x1=z.x1*T;z.blink=Math.max(0,z.blink-dt*2.2);
    if(x1<=cpx)z.done=true;
@@ -1089,7 +1089,14 @@ registerMechanic('loop',{
    if(z.plate){const p=g.plates.find(p=>p.id===z.plate);ok=ok&&!!(p&&p.on)}
    if(z.plates)ok=ok&&z.plates.every(id=>{const p=g.plates.find(p=>p.id===id);return!!(p&&p.on)});
    if(z.keys)ok=ok&&gotKeys(g,z.keys.g)>=z.keys.n;
-   if(z.breath){if(g.guided&&pc>x0&&pc<x1&&g.bt>=z.breath&&!z.ok){z.ok=true;Snd.chime();z.msg='ora puoi andare.';z.msgT=g.time}ok=ok&&z.ok}
+   if(z.breath){
+    // basta stare fermi sotto la luce (respirare guidato e' piu' veloce): barra di progresso sopra la testa
+    const lx=(z.lamp!=null?z.lamp*T+12:(x0+x1)/2),near=Math.abs(pc-lx)<4.5*T;z.acc=z.acc||0;
+    if(!z.ok){
+     if(near&&g.state==='play'&&P.on){if(g.guided)z.acc+=dt*1.6;else if(Math.abs(P.vx)<14)z.acc+=dt;else z.acc=Math.max(0,z.acc-dt*0.8)}
+     else z.acc=Math.max(0,z.acc-dt*1.5);
+     if(z.acc>=z.breath){z.ok=true;Snd.chime();z.msg='ora puoi andare.';z.msgT=g.time}}
+    ok=ok&&z.ok}
    if(ok&&!z.solved&&!z.breath)Snd.chime();
    z.solved=ok;z.sa+=((ok?0:1)-z.sa)*Math.min(1,dt*3);
    const inside=pc>x0&&pc<x1;
@@ -1152,6 +1159,12 @@ registerMechanic('loop',{
    if(z.blink>0){ctx.fillStyle=`rgba(0,0,0,${Math.min(1,z.blink*1.5)})`;ctx.fillRect(g.camX-60,g.camY-60,W/sc+120,H/sc+120)}
    const a=g.time-z.msgT;
    if(a>0&&a<4.5)worldText(g,L(z.msg),g.P.x+6,g.P.y-16,Math.min(1,a*2)*Math.min(1,(4.5-a)));
+   if(z.breath&&!z.ok&&!z.done&&g.state==='play'){
+    const lx=(z.lamp!=null?z.lamp*T+12:(z.x0+z.x1)*T/2),pc=g.P.x+6,d=Math.abs(pc-lx);
+    if(d<8*T&&!(a>0&&a<4.5))worldText(g,L('fermati sotto la luce. respira.'),pc,g.P.y-62,Math.min(1,(8*T-d)/(2*T)));
+    if(z.acc>0.05){const fr=Math.min(1,z.acc/z.breath),cx=pc,cy=g.P.y-46;ctx.save();
+     ctx.strokeStyle='rgba(232,201,143,0.25)';ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(cx,cy,9,0,6.2832);ctx.stroke();
+     ctx.strokeStyle='rgba(245,225,175,0.95)';ctx.beginPath();ctx.arc(cx,cy,9,-Math.PI/2,-Math.PI/2+6.2832*fr);ctx.stroke();ctx.restore()}}
   }
  }
 });
@@ -2103,7 +2116,7 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
      {x0:9,x1:32,lever:'la',hint:"c'è qualcosa che stai evitando. guarda indietro."},
      {x0:37,x1:66,plate:'pb',hint:'la cassa deve salire. qualcosa può portarla su.'},
      {x0:69,x1:101,lever:'lc',hint:'il compito è lassù. aggrappati al bordo.'},
-     {x0:107,x1:127,breath:4,hint:'fermati sotto la luce. respira.'},
+     {x0:107,x1:127,breath:3.5,lamp:117,hint:'fermati sotto la luce. respira.'},
      {x0:133,x1:182,need:{e1:1,e2:0,e3:1},hint:'guarda il quadro. acceso, spento, acceso.'},
      {x0:189,x1:222,plates:['pf1','pf2'],hint:'due piastre, due casse. una è in alto.'}],
     lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:150,y:12,r:4},{x:176,y:12,r:4},{x:214,y:12,r:4}]},passer:[{}]}};
