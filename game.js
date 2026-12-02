@@ -2262,10 +2262,10 @@ extendChapter(2,392,{},(o,L)=>{
  L.clear(272,12,12,3);o.lifts.push({id:'LB3',x:272,y:12,tx:282,w:2,speed:45,loop:true});o.keys.push({x:277,y:11.6,g:'B'});
  o.mech.eyes.push(ce(278,0.6,0.7,1));
  gateKeys(o,L,298,'B');o.lamps.push({x:226,y:12},{x:270,y:12},{x:318,y:12},{x:384,y:12});
- // la sala dell'occhio: tre casse inchiodate per nascondersi, una leva dietro l'ultima. In fondo il muro con l'occhio.
- o.cps.push({x:316,y:12},{x:322,y:12},{x:339,y:12},{x:351,y:12});
- o.boxes.push({x:324,y:11,fix:true},{x:341,y:11,fix:true},{x:354,y:11,fix:true});
- o.levers.push({id:'lBoss',x:351,y:12});
+ // la sala dell'occhio: quattro casse inchiodate per nascondersi, la leva dietro l'ultima (a 9 tile dall'occhio). In fondo il muro con l'occhio.
+ o.cps.push({x:316,y:12},{x:322,y:12},{x:339,y:12},{x:351,y:12},{x:364,y:12});
+ o.boxes.push({x:324,y:11,fix:true},{x:341,y:11,fix:true},{x:353,y:11,fix:true},{x:366,y:11,fix:true});
+ o.levers.push({id:'lBoss',x:363,y:12});
  L.solid(372,3,4,9);
  o.mech.boss=[{x:372,y:12,arena:312,lever:'lBoss',wall:4}];
  o.hints.push({x:314,t:'non farti vedere.',late:1});
