@@ -1463,7 +1463,7 @@ registerMechanic('boulder',{
    if(b.state==='idle'){
     if(g.state!=='play')continue;
     if(pc>=b.tx+9*T)b.state='gone';
-    else if(pc>b.tx&&P.on){b.state='roll';b.t=0}
+    else if(pc>b.tx&&P.on){b.state='roll';b.t=0;Snd.rumble();Snd.boom(0.5);g.jolt=Math.max(g.jolt||0,3)}
     continue}
    if(b.state!=='roll')continue;
    b.t+=dt;
@@ -1474,7 +1474,7 @@ registerMechanic('boulder',{
    b.rot+=b.vx*dt/b.r;
    // non resta mai incastrato: se rallenta troppo prende una spinta
    if(Math.abs(b.vx)<45){b.st+=dt;if(b.st>0.5){b.st=0;b.vy=-260;b.vx=-120}}else b.st=0;
-   const d=Math.abs(b.x-pc),prox=clamp(1-d/(9*T),0,1);
+   const d=Math.abs(b.x-pc),prox=clamp(1-d/(20*T),0,1);
    if(b.hit>0){Snd.boom(prox*clamp(b.hit/400,0.3,1)*0.7);g.jolt=Math.max(g.jolt||0,prox*clamp(b.hit/300,0.3,1)*4);b.hit=0}
    b.tk+=Math.abs(b.vx)*dt/(b.r*3.1416);if(b.tk>=1){b.tk-=1;if(b.on)Snd.tone(62,40,0.13*prox,0.16,'sine')}
    g.jolt=Math.max(g.jolt||0,prox*prox*1.6);
@@ -1496,7 +1496,7 @@ registerMechanic('boulder',{
    if(dy<-0.5)b.on=true;
   }
  },
- contrib(g,s){let r=0;if(g.state==='play')for(const b of s.list)if(b.state==='roll')r+=9*clamp(1-Math.abs(b.x-(g.P.x+6))/(9*T),0,1);return{rate:r,expo:0}},
+ contrib(g,s){let r=0;if(g.state==='play')for(const b of s.list)if(b.state==='roll')r+=9*clamp(1-Math.abs(b.x-(g.P.x+6))/(20*T),0,1);return{rate:r,expo:0}},
  drawFront(ctx,g,s){for(const b of s.list){if(b.state==='gone'||b.x<g.camX-b.r-10||b.x>g.camX+W/sc+b.r+10)continue;MECH.boulder.draw(ctx,g,b)}},
  draw(ctx,g,b){
   const r=b.r,x=b.x,y=b.y;
