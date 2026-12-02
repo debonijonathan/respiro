@@ -1218,43 +1218,61 @@ registerMechanic('crumble',{
 /* ===== Meccanica: passante (capitolo III) =====
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-function drawPasser(c,x,y,dir,t,turn,al){
- c.save();c.translate(x,y);c.scale(dir*0.92,0.92);c.globalAlpha=al;
- const sw=Math.sin(t*2.2),D='#080706';
- // cappotto lungo che sfiora il pavimento, con l'orlo che ondeggia
- c.fillStyle=D;c.beginPath();c.moveTo(-5.5,-55);c.quadraticCurveTo(-10,-30,-9+sw*1.2,-1);c.lineTo(8+sw*1.2,-1);c.quadraticCurveTo(9.5,-30,5.5,-55);c.quadraticCurveTo(0,-58,-5.5,-55);c.closePath();c.fill();
- // spalle curve e collo piegato in avanti
- c.beginPath();c.moveTo(-3,-54);c.quadraticCurveTo(2,-60,6,-60);c.lineTo(5,-56);c.quadraticCurveTo(1,-55,-1,-52);c.closePath();c.fill();
- // braccia lunghissime che pendono fino alle ginocchia
- c.strokeStyle=D;c.lineCap='round';c.lineWidth=2.1;
- c.beginPath();c.moveTo(-3,-52);c.quadraticCurveTo(-7+sw*1.5,-30,-6+sw*2.5,-10);c.stroke();
- c.beginPath();c.moveTo(3,-52);c.quadraticCurveTo(8-sw*1.5,-30,5-sw*2.5,-9);c.stroke();
- c.fillStyle='#8f897c';c.beginPath();c.ellipse(-6+sw*2.5,-8.6,1.1,2.4,0.1,0,6.2832);c.fill();c.beginPath();c.ellipse(5-sw*2.5,-7.6,1.1,2.4,-0.1,0,6.2832);c.fill();
- // testa: ovale pallido e vuoto, inclinato; quando si gira verso di te compare una fessura rossa
- c.save();c.translate(6.5,-64);c.rotate(0.14*Math.sin(t*0.7)-0.32*turn);
- const g2=c.createRadialGradient(1.5,-1,0.5,0,0,7.5);g2.addColorStop(0,'#cfc8b8');g2.addColorStop(1,'#6e685c');c.fillStyle=g2;
- c.beginPath();c.ellipse(0,0,4.6,6.6,0,0,6.2832);c.fill();
- const fx=lerp(2.6,0.2,turn);c.fillStyle=`rgba(40,10,8,${0.25+0.7*turn})`;c.fillRect(fx-0.35,-2.6,0.7,4.6);
+function drawPasser(c,x,y,dir,t,turn,al,stoop){
+ stoop=stoop||0;
+ const sw=Math.sin(t*0.9),sw2=Math.sin(t*1.7+1),D='#040303',breath=Math.sin(t*0.8)*2;
+ c.save();c.translate(x,y);c.scale(dir*0.7,0.7);c.globalAlpha=al;c.lineCap='round';c.lineJoin='round';
+ // cappotto lacero: spalle strette, orlo a brandelli che sfiora il pavimento
+ c.fillStyle=D;c.beginPath();c.moveTo(-34,-214+breath);c.quadraticCurveTo(-48,-120,-58+sw*3,-4);
+ for(let k=0;k<9;k++){const px=-58+k*13+sw*3,py=-4+(k%2?-9-hash(k*2.1)*9:6);c.lineTo(px+6,py)}
+ c.lineTo(60+sw*3,-4);c.quadraticCurveTo(50,-120,36,-214+breath);c.quadraticCurveTo(0,-226+breath,-34,-214+breath);c.closePath();c.fill();
+ // gobba e collo lunghissimo piegato in avanti
+ const hx=18+stoop*46,hy=-250+stoop*34+breath*0.5;
+ c.beginPath();c.moveTo(-30,-214+breath);c.quadraticCurveTo(-20,-244,6,-240);c.lineTo(22,-230+breath);c.quadraticCurveTo(6,-226,-4,-212+breath);c.closePath();c.fill();
+ c.strokeStyle=D;c.lineWidth=15;c.beginPath();c.moveTo(4,-226+breath);c.quadraticCurveTo(10+stoop*20,-244,hx-2,hy+24);c.stroke();
+ // braccia sproporzionate, mani a ragno che quasi toccano terra
+ c.lineWidth=7;
+ for(const side of[-1,1]){const w=side>0?sw:sw2,sx=side*30,ex=side*(52+w*3),hx2=side*(56+w*8),hy2=-14;
+  c.beginPath();c.moveTo(sx,-208+breath);c.quadraticCurveTo(ex+side*8,-150,ex,-96);c.quadraticCurveTo(hx2-side*6,-52,hx2,hy2);c.stroke();
+  c.lineWidth=2.4;for(let f=0;f<5;f++){const a=(f-2)*0.28+side*0.1,l=26+hash(f*3.7+side)*14,tw=Math.sin(t*2.3+f+side)*2.5;
+   c.beginPath();c.moveTo(hx2,hy2);c.quadraticCurveTo(hx2+Math.sin(a)*l*0.5+tw,hy2+Math.cos(a)*l*0.5,hx2+Math.sin(a)*l*0.9+tw*1.6,hy2+Math.cos(a)*l+8);c.stroke()}
+  c.lineWidth=7}
+ // testa: lunga, pallida, svuotata. di profilo mentre cammina, di fronte quando si gira verso di te
+ c.save();c.translate(hx,hy);c.rotate(0.1*Math.sin(t*0.6)-0.22*turn+stoop*0.18);
+ const sx=lerp(0.42,1,turn);c.scale(sx*1.3,1.3);
+ const g2=c.createLinearGradient(-18,-30,18,30);g2.addColorStop(0,'#8d877a');g2.addColorStop(1,'#26231e');c.fillStyle=g2;
+ c.beginPath();c.moveTo(0,-34);c.bezierCurveTo(24,-30,22,10,10,34);c.quadraticCurveTo(0,42,-10,34);c.bezierCurveTo(-22,10,-24,-30,0,-34);c.closePath();c.fill();
+ // occhiaie vuote
+ c.fillStyle='#030202';const ey=-9;
+ for(const ex of[-8.5,8.5]){c.beginPath();c.ellipse(ex*lerp(0.8,1,turn),ey,5.4,9.5,ex*0.014,0,6.2832);c.fill()}
+ // bocca: sorriso sottile e troppo largo, con denti a tacche
+ const mw=lerp(10,15,turn),my=17+stoop*1.5;
+ c.strokeStyle='#030202';c.lineWidth=1.8;c.beginPath();c.moveTo(-mw,my-4);c.quadraticCurveTo(0,my+7+turn*2,mw,my-4);c.stroke();
+ c.lineWidth=0.9;c.beginPath();for(let k=-5;k<=5;k++){const px=k*mw/5.4,py=my-4+(1-Math.pow(k/5.4,2))*(7+turn*2)*0.5;c.moveTo(px,py-2.2);c.lineTo(px,py+2.2)}c.stroke();
  c.restore();c.restore();
- if(turn>0.2){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=al*turn;const ex=x+dir*0.92*(6.5+lerp(2.6,0.2,turn)),ey=y-0.92*64;
-  const eg=c.createRadialGradient(ex,ey,0,ex,ey,9);eg.addColorStop(0,'rgba(255,60,40,0.7)');eg.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=eg;c.fillRect(ex-9,ey-9,18,18);c.restore()}
+ // pupille che si accendono quando ti ha visto
+ if(turn>0.25){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=al*clamp((turn-0.25)*1.6,0,1);
+  for(const e of[-8.5,8.5]){const px=x+dir*0.7*(hx+e*sx*1.3),py=y+0.7*(hy-9*1.3);
+   const gr=c.createRadialGradient(px,py,0,px,py,15);gr.addColorStop(0,'rgba(255,70,45,0.95)');gr.addColorStop(0.3,'rgba(255,50,35,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(px-15,py-15,30,30)}
+  c.restore()}
 }
 registerMechanic('passer',{
- init(g,d){return{state:'wait',t:0,next:10+Math.random()*8,dir:1,dur:18,held:false,holdT:0,turn:0,ph:0,x:-999,seen:false}},
+ init(g,d){return{state:'wait',t:0,next:9+Math.random()*7,dir:1,dur:28,held:false,holdT:0,turn:0,stoop:0,ph:0,x:-999,seen:false}},
  update(g,dt,s){
   if(g.state!=='play')return;
-  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.dir=Math.random()<0.5?1:-1;s.dur=17+Math.random()*5;s.held=false;s.holdT=0;s.turn=0;s.stopAt=0.38+Math.random()*0.24}return}
-  const pause=s.held&&s.holdT<3;
+  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.dir=Math.random()<0.5?1:-1;s.dur=26+Math.random()*6;s.held=false;s.holdT=0;s.turn=0;s.stoop=0;s.stopAt=0.36+Math.random()*0.26;Snd.rumble()}return}
+  const HOLD=5,pause=s.held&&s.holdT<HOLD;
   if(pause)s.holdT+=dt;else s.t+=dt;
   const p=s.t/s.dur;
   if(!s.held&&p>=s.stopAt){s.held=true;s.holdT=0}
-  s.turn=pause?sstep(0,0.8,s.holdT)*(1-sstep(2.2,3,s.holdT)):0;
-  if(!pause){const o=s.ph;s.ph+=dt*0.95;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx)Snd.thud(0.16)}
-  const vw=W/sc,q=clamp(p,0,1);s.x=g.camX+vw*(s.dir>0?lerp(-0.15,1.15,q):lerp(1.15,-0.15,q));
-  if(p>=1){s.state='wait';s.t=0;s.next=20+Math.random()*18;s.x=-999}
+  s.turn=pause?sstep(0,1.6,s.holdT)*(1-sstep(4.1,5,s.holdT)):0;
+  s.stoop=pause?sstep(1.2,3.4,s.holdT)*(1-sstep(4.2,5,s.holdT)):0;
+  if(!pause){const o=s.ph;s.ph+=dt*0.55;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx){Snd.thud(0.32);g.jolt=Math.max(g.jolt||0,0.7)}}
+  const vw=W/sc,q=clamp(p,0,1);s.x=g.camX+vw*(s.dir>0?lerp(-0.3,1.3,q):lerp(1.3,-0.3,q));
+  if(p>=1){s.state='wait';s.t=0;s.next=18+Math.random()*16;s.x=-999}
  },
- contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.5?2:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk')return;drawPasser(c,s.x,12*T-2,s.dir,g.time,s.turn,0.72)}
+ contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
+ drawBack(c,g,s){if(s.state!=='walk')return;drawPasser(c,s.x,12*T-2,s.dir,g.time,s.turn,0.9,s.stoop)}
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
