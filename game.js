@@ -1340,7 +1340,7 @@ Object.assign(TR.en,{'qui puoi fermarti un momento.':'here you can stop for a mo
 Object.assign(TR.fr,{'qui puoi fermarti un momento.':'ici tu peux t\'arrêter un instant.','un biglietto':'un mot','caro te,':'cher toi,'});
 Object.assign(TR.de,{'qui puoi fermarti un momento.':'hier kannst du einen Moment anhalten.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
 registerMechanic('story',{
- init(g,d){return{id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
+ init(g,d){return{fl:-1,id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
  contrib(){return{rate:0,expo:0}},
  update(g,dt,s){
   const cps=g.cps,n=cps.length;if(!n)return;
@@ -1355,12 +1355,29 @@ registerMechanic('story',{
   if(!s.got&&Math.abs(pc-s.nx)<13&&Math.abs(P.y+12-(s.ny-10))<26){
    s.got=true;Store.d.notes[s.id]=true;Store.save();Snd.chime();
    say(L('un biglietto')+': '+L(NOTES[s.id]));
-   for(let i=0;i<10;i++)fxAdd('mote',s.nx,s.ny-12,(Math.random()-.5)*34,-6-Math.random()*22,1.4,1.2);
+   for(let i=0;i<6;i++)fxAdd('mote',s.nx,s.ny-12,(Math.random()-.5)*26,-6-Math.random()*18,1.2,1.1);
+   s.fl=0;s.fx0=s.nx;s.fy0=s.ny-13;
   }
+  if(s.fl>=0){s.fl+=dt;if(s.fl>2.1){s.fl=-1;const q=g.P;for(let i=0;i<12;i++)fxAdd('mote',q.x+6+q.face*16,q.y+2,(Math.random()-.5)*36,-8-Math.random()*26,1.5,1.2)}}
   const inz=pc>s.cz[0]&&pc<s.cz[1]&&P.on;
   s.calm+=((inz?1:0)-s.calm)*Math.min(1,dt*2);
   if(inz){g.T=Math.max(0,g.T-dt*9);if(!s.cin){s.cin=true;if(!g.sayMsg||g.time-g.sayT>5)say('qui puoi fermarti un momento.')}}
   else if(pc<s.cz[0]-40)s.cin=false;
+ },
+
+ drawTop(ctx,g,s){
+  if(!(s.fl>=0))return;
+  const P=g.P,f=s.fl,tx=P.x+6+P.face*16,ty=P.y+2,ease=k=>k*k*(3-2*k);
+  let x,y,sc=1,al=1,open=0;
+  if(f<0.5){const k=ease(f/0.5);x=s.fx0+(tx-s.fx0)*k;y=s.fy0+(ty-s.fy0)*k-Math.sin(k*3.14)*14;sc=1+0.7*k}
+  else if(f<1.7){x=tx;y=ty+Math.sin(f*3)*1.5;sc=1.7+0.5*ease(Math.min(1,(f-0.5)/0.3));open=ease(Math.min(1,(f-0.5)/0.4))}
+  else{const k=(f-1.7)/0.4;x=tx;y=ty-k*10;sc=2.2+k*0.6;al=Math.max(0,1-k);open=1}
+  ctx.save();ctx.globalAlpha=al;
+  const hz=ctx.createRadialGradient(x,y,0,x,y,34);hz.addColorStop(0,'rgba(255,228,165,0.6)');hz.addColorStop(1,'rgba(255,228,165,0)');ctx.fillStyle=hz;ctx.fillRect(x-34,y-34,68,68);
+  ctx.translate(x,y);ctx.rotate(f<0.5?-0.18+f*1.2:Math.sin(f*2)*0.03);ctx.scale(sc*(0.55+0.45*(f<0.5?1:open)),sc);
+  ctx.fillStyle='#f4ecd8';ctx.strokeStyle='rgba(70,56,44,0.75)';ctx.lineWidth=0.6;ctx.beginPath();ctx.rect(-5,-6.5,10,13);ctx.fill();ctx.stroke();
+  ctx.strokeStyle=`rgba(70,56,44,${0.55*open})`;for(let k=0;k<4;k++){ctx.beginPath();ctx.moveTo(-3.4,-4+k*2.8);ctx.lineTo(k===3?0:3.4,-4+k*2.8);ctx.stroke()}
+  ctx.restore();
  },
  drawBack(ctx,g,s){
   if(s.nx===null)return;
