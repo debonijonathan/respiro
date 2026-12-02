@@ -1463,7 +1463,7 @@ registerMechanic('boulder',{
    if(b.state==='idle'){
     if(g.state!=='play')continue;
     if(pc>=b.tx+9*T)b.state='gone';
-    else if(pc>b.tx&&P.on){b.state='roll';b.t=0;Snd.rumble();Snd.boom(0.5);g.jolt=Math.max(g.jolt||0,3);say('qualcosa rotola verso di te. sali in alto!')}
+    else if(pc>b.tx&&P.on){b.state='roll';b.t=0;Snd.rumble();Snd.boom(0.5);g.jolt=Math.max(g.jolt||0,3)}
     continue}
    if(b.state!=='roll')continue;
    b.t+=dt;
@@ -1574,7 +1574,7 @@ registerMechanic('tree',{
    Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
 const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
 const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['roach',175,183,12],['roach',213,222,12]],
- 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',312,317,12]],6:[['thorn',288,295,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
+ 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',312,317,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
 registerMechanic('critter',{
  init(g,d){return{list:d.map((o,i)=>{const K=CRIT_K[o[0]],c={kind:o[0],K,x0:o[1]*T+K.w/2,x1:(o[2]+1)*T-K.w/2,y:o[3]*T,dir:i%2?-1:1,ph:hash(o[1]*7)*6,pause:0,t:0,cry:0};c.sx=(c.x0+c.x1)/2;c.x=c.sx;return c}),dead:false}},
  update(g,dt,s){
@@ -2099,7 +2099,7 @@ extendChapter(4,376,{},(o,L)=>{
  const cr=[{x:236,y:11},{x:238,y:10},{x:240,y:9}];for(let i=266;i<276;i++)cr.push({x:i,y:12});o.mech.crumble=o.mech.crumble.concat(cr);
  gateKeys(o,L,284,'D');o.lamps.length=0;o.lamps.push({x:232,y:12},{x:362,y:9});
  // oltre il cancello: un corridoio con due ripari in alto e, in fondo, una scala da cui scende il masso
- o.cps.push({x:292,y:12},{x:330,y:12});
+ o.cps.push({x:298,y:12},{x:330,y:12});
  L.solid(309,11,2,1);L.solid(311,8,6,1);          // gradino + riparo 1
  L.solid(321,11,2,1);L.solid(323,8,6,1);          // gradino + riparo 2
  for(let k=0;k<3;k++)L.solid(334+2*k,11-k,2,1+k);L.solid(340,9,36,3);   // scala e altopiano
@@ -2128,7 +2128,7 @@ extendChapter(6,372,{},(o,L)=>{
  o.mech.fear.push({x:222,y:7},{x:236,y:12,once:true},{x:266,y:12});
  gateKeys(o,L,284,'G');o.lamps.push({x:258,y:12},{x:306,y:12},{x:350,y:12});
  // oltre il cancello: due baratri. Gli alberi quasi caduti, spinti, fanno da ponte (il secondo ha un isolotto a metà)
- o.cps.push({x:291,y:12},{x:309,y:12},{x:326,y:12},{x:341,y:12});
+ o.cps.push({x:295,y:12},{x:309,y:12},{x:326,y:12},{x:341,y:12});
  L.clear(298,12,7,3);L.clear(318,12,18,3);L.solid(325,12,4,3);
  o.mech.tree=[{x:298,w:7},{x:318,w:7},{x:329,w:7}];
  o.hints.push({x:292,t:"quell'albero pende sul vuoto. spingilo."},{x:320,t:'un albero per ogni baratro.'});
