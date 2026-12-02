@@ -1987,7 +1987,7 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
   const L=new Level(232,15);L.ceil(0,232,3).floor(0,232);
   L.solid(11,3,4,6);L.solid(17,11,1,1);L.solid(22,10,3,2);L.solid(28,11,1,1);  // A
   L.solid(54,10,5,2);L.solid(58,9,1,1);                                       // B: sporgenza con fermacassa
-  L.solid(81,10,2,2);L.solid(84,7,3,5);L.clear(90,12,2,3);                    // C
+  L.solid(81,10,2,2);L.solid(83,9,1,3);L.solid(84,7,3,5);L.clear(90,12,2,3);   // C: due gradini per salire sul muro della leva
   L.clear(131,12,2,3);                                                        // dopo D
   L.solid(156,10,4,2);L.solid(162,3,6,6);                                     // E
   L.solid(202,11,1,1);L.solid(205,9,3,3);                                     // F
