@@ -110,6 +110,8 @@ let LANG='it';
 Object.assign(TR.en,{'qualcosa rotola verso di te. sali in alto!':'something is rolling toward you. get up high!',"quell'albero pende sul vuoto. spingilo.":'that tree hangs over the void. push it.','un albero per ogni baratro.':'one tree for each chasm.'});
 Object.assign(TR.fr,{'qualcosa rotola verso di te. sali in alto!':'quelque chose roule vers toi. monte !',"quell'albero pende sul vuoto. spingilo.":'cet arbre penche au-dessus du vide. pousse-le.','un albero per ogni baratro.':'un arbre pour chaque gouffre.'});
 Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt auf dich zu. klettere hoch!',"quell'albero pende sul vuoto. spingilo.":'dieser Baum hängt über dem Abgrund. schieb ihn.','un albero per ogni baratro.':'ein Baum für jeden Abgrund.'});
+Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
+Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
 Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
@@ -1229,21 +1231,9 @@ registerMechanic('crumble',{
  }
 });
 
-<<<<<<< HEAD
 /* ===== Meccanica: sguardo nel buio (capitolo III) =====
    Ogni tanto, nello sfondo, due occhi enormi si aprono nel buio delle stanze e ti seguono, poi si richiudono.
    Non ti inseguono: ti ricordano che il giro si ripete. */
-=======
-/* ===== Meccanica: passante (capitolo III) =====
-   Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
-   A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-const GIANT=new Image();GIANT.src='giant.png';const GEYES=[[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[125.3,35.8],[125.3,35.8]],[[126.2,35.8],[120.7,35.8]],[[123.2,35.8],[112.6,35.8]],[[116.7,35.8],[103.0,35.8]],[[107.5,35.8],[92.5,35.8]],[[107.5,35.1],[92.5,35.1]],[[107.5,46.7],[92.5,46.7]]];
-// frame dell'atlante: 0-7 passo (profilo), 8-12 rotazione verso di te, 13-14 si china guardandoti
-function giantFrames(turn,stoop,ph){
- if(turn<0.02&&stoop<0.02)return[[Math.floor(((ph/2)%1+1)%1*8)%8,1]];
- if(stoop>0.02&&turn>0.9){const q=stoop*2;return q<1?[[12,1-q],[13,q]]:[[13,2-q],[14,q-1]]}
- const q=clamp(turn,0,1)*4,i=Math.min(3,Math.floor(q)),f=q-i;return[[8+i,1-f],[9+i,f]]}
->>>>>>> 07a8aa2aa2fe7a3d9c0643200f40fbdfaad2f1f4
 registerMechanic('passer',{
  init(g,d){return{state:'wait',t:0,next:7+Math.random()*6,x:0,y:0,open:0,dur:9,px:0,py:0,blink:0,nb:3}},
  update(g,dt,s){
@@ -1255,7 +1245,6 @@ registerMechanic('passer',{
   const tx=clamp((P.x+6-s.x)/110,-1,1),ty=clamp((P.y+10-s.y)/110,-0.3,1);s.px+=(tx-s.px)*Math.min(1,dt*2.2);s.py+=(ty-s.py)*Math.min(1,dt*2.2);
   if(s.t>=s.dur){s.state='wait';s.t=0;s.next=14+Math.random()*14}
  },
-<<<<<<< HEAD
  contrib(g,s){return{rate:s.state==='watch'&&s.open>0.8?1.6:0,expo:0}},
  // nello sfondo, dietro le stanze: una testa enorme che non si vede, solo i due occhi che si aprono e ti seguono
  drawBack(c,g,s){if(s.state!=='watch'||s.open<0.01)return;const o=s.open,bl=1-0.92*Math.sin(Math.min(1,s.blink)*Math.PI/2);
@@ -1273,19 +1262,6 @@ registerMechanic('passer',{
  drawPost(c,g,s){if(s.state!=='watch'||s.open<0.05)return;c.save();c.globalCompositeOperation='lighter';
   for(const e of[-1,1]){const cx=s.x+e*32,gr=c.createRadialGradient(cx,s.y,4,cx,s.y,52);gr.addColorStop(0,`rgba(255,226,170,${0.2*s.open})`);gr.addColorStop(1,'rgba(255,200,140,0)');c.fillStyle=gr;c.fillRect(cx-52,s.y-52,104,104)}
   c.restore()}
-=======
- contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk'||!GIANT.complete||!GIANT.naturalWidth)return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;
-  // modello 3D renderizzato (atlante giant.png), visto lontano nella nebbia
-  const K=70.4/128.6,gy=12*T-2,fr=giantFrames(s.turn,s.stoop,s.ph),dw=200*K,dh=360*K,top=gy-347*K;
-  c.save();c.translate(s.wx,0);c.scale(s.dir,1);
-  for(const[k,w]of fr){if(w<0.01)continue;c.globalAlpha=0.8*Math.min(1,w*1.4);c.drawImage(GIANT,k*200,0,200,360,-dw/2,top,dw,dh)}
-  c.restore();
-  if(s.turn>0.3){let best=fr[0];for(const f of fr)if(f[1]>best[1])best=f;const eyes=GEYES[best[0]];
-   c.save();c.globalCompositeOperation='lighter';c.globalAlpha=clamp((s.turn-0.3)*1.4,0,1)*0.9;
-   for(const e of eyes){const px=s.wx+s.dir*(e[0]-100)*K,py=gy+(e[1]-347)*K,gr=c.createRadialGradient(px,py,0,px,py,8);gr.addColorStop(0,'rgba(255,80,55,0.95)');gr.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=gr;c.fillRect(px-8,py-8,16,16)}c.restore()}
- }
->>>>>>> 07a8aa2aa2fe7a3d9c0643200f40fbdfaad2f1f4
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
@@ -1337,6 +1313,89 @@ registerMechanic('echo',{
    drawRig(e.o||STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore();
   }
   if(s.touch){ctx.strokeStyle='rgba(170,150,255,0.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(g.P.x+6,g.P.y+12,16+Math.sin(t*20)*2,0,6.2832);ctx.stroke()}
+ }
+});
+
+/* ===== Meccanica: sciame di echi =====
+   Nel tunnel basso gli echi avanzano verso di te e ti bloccano. Ferma e respira: si sciolgono uno alla volta. */
+registerMechanic('swarm',{
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,n:d.n||4,ents:[],on:false,acc:0,touch:0,done:false,prog:0}},
+ update(g,dt,s){
+  const P=g.P,pc=P.x+6;
+  if(g.state!=='play'){if(g.state==='collapse'){s.on=false;s.ents=[];s.done=false}return}
+  if(pc<s.x0-30){s.on=false;s.ents=[];s.acc=0;s.done=false}
+  if(!s.on&&!s.done&&pc>=s.x0+10&&pc<s.x1-60){
+   s.on=true;s.acc=0;s.ents=[];
+   for(let k=0;k<s.n;k++)s.ents.push({x:Math.min(s.x1-14,pc+110+k*34),y:P.y+2,w:10,h:21,f:-1,o:null,d:2+k,a:1,dying:0,ph:k*1.7});
+  }
+  s.touch=0;
+  if(!s.on)return;
+  if(g.guided){s.acc+=dt}else s.acc=Math.max(0,s.acc-dt*1.5);
+  s.prog=Math.min(1,s.acc/2.2);
+  const live=s.ents.filter(e=>!e.dying);
+  if(s.acc>=2.2&&live.length){
+   let n=live[0];for(const e of live)if(e.x<n.x)n=e;
+   n.dying=1;s.acc=0;Snd.chime();
+   for(let i=0;i<10;i++)fxAdd('mote',n.x+5,n.y+10,(Math.random()-0.5)*30,-10-Math.random()*20,1.2,2);
+  }
+  let front=pc+12;
+  for(const e of s.ents){
+   if(e.dying){e.a-=dt*1.1;continue}
+   e.y=P.y+2;
+   if(!g.guided)e.x-=24*dt;
+   if(e.x<front){e.x=front}
+   front=Math.max(front,e.x+11);
+  }
+  s.ents=s.ents.filter(e=>e.a>0);
+  for(const e of s.ents)if(!e.dying){g.xe.push(e);if(ov(P,e))s.touch=1}
+  if(!s.ents.length){s.on=false;s.done=true;Snd.chime()}
+ },
+ contrib(g,s){return s.touch?{rate:20,expo:0.6}:{rate:0,expo:0}},
+ drawBack(ctx,g,s){
+  const t=g.time;
+  for(const e of s.ents){
+   const cx=e.x+5,cy=e.y+11,al=Math.max(0,e.a);
+   const hz=ctx.createRadialGradient(cx,cy,0,cx,cy,30);hz.addColorStop(0,`rgba(58,44,112,${0.38*al})`);hz.addColorStop(1,'rgba(58,44,112,0)');
+   ctx.fillStyle=hz;ctx.fillRect(cx-30,cy-30,60,60);
+   ctx.save();ctx.globalAlpha=0.9*al;ctx.translate(e.x+5,e.y+21+Math.sin(t*3+e.ph)*0.6);ctx.scale(e.f,1);
+   drawRig(STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore();
+  }
+  if(s.on&&s.acc>0.05){const P=g.P;ctx.strokeStyle='rgba(190,175,255,0.75)';ctx.lineWidth=1.5;ctx.beginPath();ctx.arc(P.x+6,P.y-8,7,-1.5708,-1.5708+6.2832*s.prog);ctx.stroke()}
+  if(s.touch){ctx.strokeStyle='rgba(170,150,255,0.6)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(g.P.x+6,g.P.y+12,16+Math.sin(t*20)*2,0,6.2832);ctx.stroke()}
+ }
+});
+
+/* ===== Meccanica: corrente d'aria =====
+   Colonne di vento visibili con palloncini: sollevano il bambino finché non esce dalla cima. Il controllo orizzontale resta. */
+registerMechanic('wind',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{z:(Array.isArray(d)?d:[d]).map(o=>({x:o.x*T,w:(o.w||5)*T,top:o.top*T,bot:(o.bot||12)*T,ph:hash(o.x)*6,on:0}))}},
+ update(g,dt,s){
+  const P=g.P;if(g.state!=='play')return;
+  const pc=P.x+6,py=P.y+12;
+  for(const z of s.z){
+   const inx=pc>z.x&&pc<z.x+z.w&&P.y<z.bot&&P.y>z.top-40;
+   z.on+=((inx?1:0)-z.on)*Math.min(1,dt*6);
+   if(!inx)continue;
+   const k=clamp((P.y-(z.top-40))/50,0,1);   // si spegne vicino alla cima
+   const tv=-125*k;
+   if(P.vy>tv)P.vy=tv-25*k;
+   P.on=false;
+  }
+ },
+ drawBack(ctx,g,s){
+  const t=g.time;
+  for(const z of s.z){
+   const h=z.bot-z.top;
+   const gr=ctx.createLinearGradient(0,z.bot,0,z.top);gr.addColorStop(0,'rgba(210,235,255,0.0)');gr.addColorStop(0.3,`rgba(210,235,255,${0.10+0.08*z.on})`);gr.addColorStop(1,'rgba(210,235,255,0)');
+   ctx.fillStyle=gr;ctx.fillRect(z.x,z.top,z.w,h);
+   ctx.lineWidth=1;
+   for(let i=0;i<7;i++){const f=(t*0.35+i*0.143+z.ph)%1,x=z.x+z.w*(0.1+0.8*((i*0.37+z.ph)%1))+Math.sin(t*1.5+i)*4,y=z.bot-f*h;
+    ctx.strokeStyle=`rgba(110,125,150,${0.32*Math.sin(f*3.14)})`;ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo(x+3,y-9,x,y-18);ctx.stroke()}
+   for(let i=0;i<3;i++){const f=(t*0.12+i/3+z.ph)%1,x=z.x+z.w*(0.2+0.3*i)+Math.sin(t*0.9+i*2)*6,y=z.bot-20-f*(h-30);
+    ctx.strokeStyle=`rgba(200,210,225,${0.5*Math.sin(f*3.14)})`;ctx.beginPath();ctx.moveTo(x,y+8);ctx.quadraticCurveTo(x+2,y+14,x-1,y+22);ctx.stroke();
+    ctx.fillStyle=['#c9aab4','#a9bccb','#d3c8a0'][i];ctx.globalAlpha=0.85*Math.sin(f*3.14);ctx.beginPath();ctx.ellipse(x,y,5.5,7,0,0,6.2832);ctx.fill();ctx.globalAlpha=1}
+  }
  }
 });
 
@@ -1682,6 +1741,28 @@ registerMechanic('boss',{
   else s.red=Math.max(0,s.red-dt*4);
  },
  contrib(g,s){return{rate:0,expo:0}},
+
+ // tentacolo organico: sagoma rastremata che ondeggia, con ventose e riflesso umido
+ tentacle(ctx,s,k,R){
+  const a0=k*(6.2832/15)+0.15+hash(k*7.7)*0.2,L=48+hash(k*3.1)*70,w0=9+hash(k*1.7)*7,curv=(hash(k*5.3)-.5)*1.6,ph=s.pulse*(0.7+hash(k)*0.6)+k*1.9,N=16;
+  const pts=[];
+  for(let i=0;i<=N;i++){const u=i/N,ang=a0+curv*Math.pow(u,1.4)+Math.sin(ph+u*4.5)*0.1*u,r=R+6+L*u+Math.sin(ph*0.8+u*3)*3*u;
+   pts.push([Math.cos(ang)*r,Math.sin(ang)*r,w0*Math.pow(1-u,0.85)+1.1])}
+  const Lp=[],Rp=[];
+  for(let i=0;i<=N;i++){const p0=pts[Math.max(0,i-1)],p1=pts[Math.min(N,i+1)],dx=p1[0]-p0[0],dy=p1[1]-p0[1],d=Math.hypot(dx,dy)||1,nx=-dy/d,ny=dx/d,w=pts[i][2];
+   Lp.push([pts[i][0]+nx*w,pts[i][1]+ny*w]);Rp.push([pts[i][0]-nx*w,pts[i][1]-ny*w])}
+  ctx.save();
+  ctx.beginPath();ctx.moveTo(Lp[0][0],Lp[0][1]);for(let i=1;i<=N;i++)ctx.lineTo(Lp[i][0],Lp[i][1]);for(let i=N;i>=0;i--)ctx.lineTo(Rp[i][0],Rp[i][1]);ctx.closePath();
+  const gr=ctx.createLinearGradient(pts[0][0],pts[0][1],pts[N][0],pts[N][1]);gr.addColorStop(0,'#1a0f0d');gr.addColorStop(1,'#0a0605');ctx.fillStyle=gr;ctx.fill();
+  // ventose lungo il lato interno
+  for(let i=2;i<N-1;i+=2){const u=i/N,w=pts[i][2],px=(Lp[i][0]*0.6+pts[i][0]*0.4),py=(Lp[i][1]*0.6+pts[i][1]*0.4),rr=Math.max(0.9,w*0.34);
+   ctx.fillStyle='rgba(8,4,4,0.9)';ctx.beginPath();ctx.arc(px,py,rr,0,6.2832);ctx.fill();
+   ctx.strokeStyle='rgba(190,140,125,0.28)';ctx.lineWidth=0.6;ctx.beginPath();ctx.arc(px,py,rr,0,6.2832);ctx.stroke()}
+  // luce umida sul bordo e riflessi
+  ctx.strokeStyle=`rgba(200,150,135,${0.2+0.25*s.light+0.2*s.lit})`;ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(Rp[0][0],Rp[0][1]);for(let i=1;i<=N-2;i++)ctx.lineTo(Rp[i][0],Rp[i][1]);ctx.stroke();
+  ctx.fillStyle=`rgba(230,190,170,${0.2+0.2*s.lit})`;for(const i of[3,7,10]){ctx.beginPath();ctx.ellipse(pts[i][0],pts[i][1],1.6,0.8,0,0,6.2832);ctx.fill()}
+  ctx.restore()
+ },
  glow(ctx,g,s){
   if(s.state==='dead'&&s.lit<=0.01)return;const E=MECH.boss.eye(s);if(E.x<g.camX-340||E.x>g.camX+W/sc+340)return;
   const a=s.state==='lid'?0.5*Math.max(0,1-s.lidT/3.6):0.5*s.light+0.25*s.open,r=s.red;if(a<=0.01)return;
@@ -1722,10 +1803,7 @@ registerMechanic('boss',{
    {const ha=(0.3+0.45*s.open+0.3*s.red)+0.5*s.lit,hg=ctx.createRadialGradient(0,0,R*0.6,0,0,190);hg.addColorStop(0,`rgba(${s.red>0.05||s.state==='lid'?'170,60,48':'120,95,85'},${ha})`);hg.addColorStop(1,'rgba(120,80,70,0)');ctx.fillStyle=hg;ctx.fillRect(-190,-190,380,380)}
    // massa scura con tentacoli sulla parete
    ctx.fillStyle='#040505';ctx.beginPath();ctx.ellipse(0,0,R+22+br,R+26+br,0,0,6.2832);ctx.fill();
-   ctx.strokeStyle='#040505';ctx.lineCap='round';
-   for(let k=0;k<12;k++){const a=k*0.5236+0.2,l=R+30+hash(k*3.1)*46,w=5+hash(k*1.7)*7,sw=Math.sin(s.pulse*0.9+k)*5;
-    ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(Math.cos(a)*(R+10),Math.sin(a)*(R+10));
-    ctx.quadraticCurveTo(Math.cos(a+0.25)*(R+l*0.5)+sw,Math.sin(a+0.25)*(R+l*0.5),Math.cos(a+0.1)*(R+l),Math.sin(a+0.1)*(R+l)+sw);ctx.stroke()}
+   for(let k=0;k<15;k++)MECH.boss.tentacle(ctx,s,k,R);
    ctx.strokeStyle=`rgba(180,50,40,${0.18+0.3*s.light+0.3*s.red})`;ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(0,0,R+22+br,0,6.2832);ctx.stroke();
    ctx.strokeStyle='rgba(205,215,220,0.12)';ctx.lineWidth=1;ctx.beginPath();for(let k=0;k<12;k++){const a=k*0.55,r0=R+22,r1=R+34+hash(k*2.3)*16;ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a+0.05)*r1,Math.sin(a+0.05)*r1)}ctx.stroke();
    const op=s.open,oh=R*(0.06+0.94*op),r=s.red,tw=Math.sin(t*2.1)*0.8,rg=s.state==='lid'?1:r;
@@ -2322,7 +2400,7 @@ extendChapter(4,376,{},(o,L)=>{
 
 });
 // V · Eco — le porte che si rispondono
-extendChapter(5,330,{},(o,L)=>{
+extendChapter(5,368,{},(o,L)=>{
  o.cps.push({x:206,y:12},{x:238,y:12},{x:270,y:12});
  o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
@@ -2330,8 +2408,9 @@ extendChapter(5,330,{},(o,L)=>{
  L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
  o.boxes.push({x:272,y:11});L.solid(279,11,1,1);o.plates.push({id:'pE3a',x:278,y:12,w:1},{id:'pE3b',x:284,y:12,w:1},{id:'pE3c',x:290,y:12,w:1});
  L.solid(294,3,5,5);o.doors.push({id:'dE3',x:296,y:8,w:1,h:4,plates:['pE3a','pE3b','pE3c'],all:true,latch:true});o.keys.push({x:300,y:12,g:'E'});
- gateKeys(o,L,308,'E');o.lamps.push({x:320,y:12});o.exit={x:322,y:12};
- o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1});
+ gateKeys(o,L,308,'E');o.lamps.push({x:318,y:12});o.cps.push({x:322,y:12});
+ L.solid(326,3,30,7);o.mech.swarm={x0:328,x1:354,n:4};o.lamps.push({x:358,y:12});o.exit={x:360,y:12};
+ o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:324,t:'se ti bloccano, fermati e respira.',late:1});
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,372,{},(o,L)=>{
@@ -2378,8 +2457,8 @@ extendChapter(8,300,{noCeil:true},(o,L)=>{
  L.solid(234,7,3,5);L.solid(237,10,1,2);o.lifts.push({id:'LL2',x:232,y:12,ty:7,w:2,speed:40,loop:true});o.mech.lantern.push({x:235,y:7,key:'L'});o.mech.noise.push(nz(236,7,5,.3,0,.4));
  o.mech.fear=[{x:248,y:12}];o.mech.lantern.push({x:252,y:12,key:'L'});
  gateKeys(o,L,264,'L');
- L.solid(272,10,3,2);L.solid(276,8,3,4);L.solid(280,6,14,6);o.exit={x:290,y:6};
- o.hints.push({x:213,t:"tre luci aprono l'ultima porta."});
+ L.solid(280,6,14,6);o.mech.wind={x:271,w:9,top:6,bot:12};o.cps.push({x:268,y:12});o.exit={x:290,y:6};
+ o.hints.push({x:213,t:"tre luci aprono l'ultima porta."},{x:267,t:'i palloncini salgono. lasciati portare, poi vai a destra.',late:1});
 });
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
 function fxAdd(type,x,y,vx,vy,life,size){G.fx.push({type,x,y,vx,vy,life,max:life,size,r:Math.random()*6.28,vr:(Math.random()-.5)*8})}
