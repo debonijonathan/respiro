@@ -1215,6 +1215,48 @@ registerMechanic('crumble',{
  }
 });
 
+/* ===== Meccanica: passante (capitolo III) =====
+   Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
+   A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
+function drawPasser(c,x,y,dir,t,turn,al){
+ c.save();c.translate(x,y);c.scale(dir*0.92,0.92);c.globalAlpha=al;
+ const sw=Math.sin(t*2.2),D='#080706';
+ // cappotto lungo che sfiora il pavimento, con l'orlo che ondeggia
+ c.fillStyle=D;c.beginPath();c.moveTo(-5.5,-55);c.quadraticCurveTo(-10,-30,-9+sw*1.2,-1);c.lineTo(8+sw*1.2,-1);c.quadraticCurveTo(9.5,-30,5.5,-55);c.quadraticCurveTo(0,-58,-5.5,-55);c.closePath();c.fill();
+ // spalle curve e collo piegato in avanti
+ c.beginPath();c.moveTo(-3,-54);c.quadraticCurveTo(2,-60,6,-60);c.lineTo(5,-56);c.quadraticCurveTo(1,-55,-1,-52);c.closePath();c.fill();
+ // braccia lunghissime che pendono fino alle ginocchia
+ c.strokeStyle=D;c.lineCap='round';c.lineWidth=2.1;
+ c.beginPath();c.moveTo(-3,-52);c.quadraticCurveTo(-7+sw*1.5,-30,-6+sw*2.5,-10);c.stroke();
+ c.beginPath();c.moveTo(3,-52);c.quadraticCurveTo(8-sw*1.5,-30,5-sw*2.5,-9);c.stroke();
+ c.fillStyle='#8f897c';c.beginPath();c.ellipse(-6+sw*2.5,-8.6,1.1,2.4,0.1,0,6.2832);c.fill();c.beginPath();c.ellipse(5-sw*2.5,-7.6,1.1,2.4,-0.1,0,6.2832);c.fill();
+ // testa: ovale pallido e vuoto, inclinato; quando si gira verso di te compare una fessura rossa
+ c.save();c.translate(6.5,-64);c.rotate(0.14*Math.sin(t*0.7)-0.32*turn);
+ const g2=c.createRadialGradient(1.5,-1,0.5,0,0,7.5);g2.addColorStop(0,'#cfc8b8');g2.addColorStop(1,'#6e685c');c.fillStyle=g2;
+ c.beginPath();c.ellipse(0,0,4.6,6.6,0,0,6.2832);c.fill();
+ const fx=lerp(2.6,0.2,turn);c.fillStyle=`rgba(40,10,8,${0.25+0.7*turn})`;c.fillRect(fx-0.35,-2.6,0.7,4.6);
+ c.restore();c.restore();
+ if(turn>0.2){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=al*turn;const ex=x+dir*0.92*(6.5+lerp(2.6,0.2,turn)),ey=y-0.92*64;
+  const eg=c.createRadialGradient(ex,ey,0,ex,ey,9);eg.addColorStop(0,'rgba(255,60,40,0.7)');eg.addColorStop(1,'rgba(255,60,40,0)');c.fillStyle=eg;c.fillRect(ex-9,ey-9,18,18);c.restore()}
+}
+registerMechanic('passer',{
+ init(g,d){return{state:'wait',t:0,next:10+Math.random()*8,dir:1,dur:18,held:false,holdT:0,turn:0,ph:0,x:-999,seen:false}},
+ update(g,dt,s){
+  if(g.state!=='play')return;
+  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.dir=Math.random()<0.5?1:-1;s.dur=17+Math.random()*5;s.held=false;s.holdT=0;s.turn=0;s.stopAt=0.38+Math.random()*0.24}return}
+  const pause=s.held&&s.holdT<3;
+  if(pause)s.holdT+=dt;else s.t+=dt;
+  const p=s.t/s.dur;
+  if(!s.held&&p>=s.stopAt){s.held=true;s.holdT=0}
+  s.turn=pause?sstep(0,0.8,s.holdT)*(1-sstep(2.2,3,s.holdT)):0;
+  if(!pause){const o=s.ph;s.ph+=dt*0.95;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx)Snd.thud(0.16)}
+  const vw=W/sc,q=clamp(p,0,1);s.x=g.camX+vw*(s.dir>0?lerp(-0.15,1.15,q):lerp(1.15,-0.15,q));
+  if(p>=1){s.state='wait';s.t=0;s.next=20+Math.random()*18;s.x=-999}
+ },
+ contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.5?2:0,expo:0}},
+ drawBack(c,g,s){if(s.state!=='walk')return;drawPasser(c,s.x,12*T-2,s.dir,g.time,s.turn,0.72)}
+});
+
 /* ===== Meccanica: eco (ruminazione) =====
    I pensieri rifanno i tuoi passi con qualche secondo di ritardo. Premono le piastre come te,
    ma se ti raggiungono (perché ti fermi o torni indietro) l'ansia sale. Respirare li dissolve. */
@@ -1987,7 +2029,7 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
   const L=new Level(232,15);L.ceil(0,232,3).floor(0,232);
   L.solid(11,3,4,6);L.solid(17,11,1,1);L.solid(22,10,3,2);L.solid(28,11,1,1);  // A
   L.solid(54,10,5,2);L.solid(58,9,1,1);                                       // B: sporgenza con fermacassa
-  L.solid(81,10,2,2);L.solid(84,7,3,5);L.clear(90,12,2,3);                    // C
+  L.solid(81,10,2,2);L.solid(83,9,1,3);L.solid(84,7,3,5);L.clear(90,12,2,3);   // C: due gradini per salire sul muro della leva
   L.clear(131,12,2,3);                                                        // dopo D
   L.solid(156,10,4,2);L.solid(162,3,6,6);                                     // E
   L.solid(202,11,1,1);L.solid(205,9,3,3);                                     // F
@@ -2006,7 +2048,7 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
      {x0:107,x1:127,breath:4,hint:'fermati sotto la luce. respira.'},
      {x0:133,x1:182,need:{e1:1,e2:0,e3:1},hint:'guarda il quadro. acceso, spento, acceso.'},
      {x0:189,x1:222,plates:['pf1','pf2'],hint:'due piastre, due casse. una è in alto.'}],
-    lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:150,y:12,r:4},{x:176,y:12,r:4},{x:214,y:12,r:4}]}}};
+    lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:150,y:12,r:4},{x:176,y:12,r:4},{x:214,y:12,r:4}]},passer:[{}]}};
  }});
 
 /* IV · Scadenza */
@@ -3405,9 +3447,10 @@ $('splash').addEventListener('click',enterGame);
 function showSplash(){menu.classList.remove('open');paused=true;Input.clear();hideTut();{const c=$('card');c.classList.remove('on','end')}
  Splash.on=true;Splash.t0=performance.now();$('splash').classList.remove('out');document.body.classList.add('splash');Snd.music(true)}
 $('bHome').onclick=showSplash;
-function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*36)-vw/2;
- // sala dell'occhio: la camera guarda avanti, verso il muro, cosi' si vedono il raggio e l'occhio
- {const bm=g.mech.find(q=>q.name==='boss');if(bm&&P.x>bm.s.arena&&bm.s.state!=='dead')tx+=9*T}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw)}
+function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
+ // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
+ // su schermi stretti (telefono) sta al centro, su schermi larghi un po' a sinistra
+ {const bm=g.mech.find(q=>q.name==='boss');if(bm&&P.x>bm.s.arena&&bm.s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
