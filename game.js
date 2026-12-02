@@ -1231,61 +1231,71 @@ registerMechanic('crumble',{
 /* ===== Meccanica: passante (capitolo III) =====
    Ogni tanto, nello sfondo, una figura altissima attraversa le stanze, sempre con lo stesso passo lento.
    A metà strada si ferma e gira il viso vuoto verso di te. Non ti insegue: ti ricorda che il giro si ripete. */
-function drawPasser(c,x,y,dir,t,turn,al,stoop){
- stoop=stoop||0;
- const sw=Math.sin(t*0.9),sw2=Math.sin(t*1.7+1),D='#040303',breath=Math.sin(t*0.8)*2;
+function drawPasser(c,x,y,dir,t,turn,al,stoop,ph){
+ stoop=stoop||0;ph=ph||0;const wk=1-turn,st=Math.sin(ph*Math.PI)*wk,bob=Math.abs(Math.cos(ph*Math.PI))*2.5*wk;
+ const sw=Math.sin(t*0.9),D='#050404',breath=Math.sin(t*0.8)*1.4,HIP=-112;
  c.save();c.translate(x,y);c.scale(dir*0.7,0.7);c.globalAlpha=al;c.lineCap='round';c.lineJoin='round';
- // cappotto lacero: spalle strette, orlo a brandelli che sfiora il pavimento
- c.fillStyle=D;c.beginPath();c.moveTo(-34,-214+breath);c.quadraticCurveTo(-48,-120,-58+sw*3,-4);
- for(let k=0;k<9;k++){const px=-58+k*13+sw*3,py=-4+(k%2?-9-hash(k*2.1)*9:6);c.lineTo(px+6,py)}
- c.lineTo(60+sw*3,-4);c.quadraticCurveTo(50,-120,36,-214+breath);c.quadraticCurveTo(0,-226+breath,-34,-214+breath);c.closePath();c.fill();
- // gobba e collo lunghissimo piegato in avanti
- const hx=18+stoop*46,hy=-250+stoop*34+breath*0.5;
- c.beginPath();c.moveTo(-30,-214+breath);c.quadraticCurveTo(-20,-244,6,-240);c.lineTo(22,-230+breath);c.quadraticCurveTo(6,-226,-4,-212+breath);c.closePath();c.fill();
- c.strokeStyle=D;c.lineWidth=15;c.beginPath();c.moveTo(4,-226+breath);c.quadraticCurveTo(10+stoop*20,-244,hx-2,hy+24);c.stroke();
- // braccia sproporzionate, mani a ragno che quasi toccano terra
- c.lineWidth=7;
- for(const side of[-1,1]){const w=side>0?sw:sw2,sx=side*30,ex=side*(52+w*3),hx2=side*(56+w*8),hy2=-14;
-  c.beginPath();c.moveTo(sx,-208+breath);c.quadraticCurveTo(ex+side*8,-150,ex,-96);c.quadraticCurveTo(hx2-side*6,-52,hx2,hy2);c.stroke();
-  c.lineWidth=2.4;for(let f=0;f<5;f++){const a=(f-2)*0.28+side*0.1,l=26+hash(f*3.7+side)*14,tw=Math.sin(t*2.3+f+side)*2.5;
-   c.beginPath();c.moveTo(hx2,hy2);c.quadraticCurveTo(hx2+Math.sin(a)*l*0.5+tw,hy2+Math.cos(a)*l*0.5,hx2+Math.sin(a)*l*0.9+tw*1.6,hy2+Math.cos(a)*l+8);c.stroke()}
-  c.lineWidth=7}
- // testa: lunga, pallida, svuotata. di profilo mentre cammina, di fronte quando si gira verso di te
- c.save();c.translate(hx,hy);c.rotate(0.1*Math.sin(t*0.6)-0.22*turn+stoop*0.18);
- const sx=lerp(0.42,1,turn);c.scale(sx*1.3,1.3);
- const g2=c.createLinearGradient(-18,-30,18,30);g2.addColorStop(0,'#8d877a');g2.addColorStop(1,'#26231e');c.fillStyle=g2;
- c.beginPath();c.moveTo(0,-34);c.bezierCurveTo(24,-30,22,10,10,34);c.quadraticCurveTo(0,42,-10,34);c.bezierCurveTo(-22,10,-24,-30,0,-34);c.closePath();c.fill();
- // occhiaie vuote
- c.fillStyle='#030202';const ey=-9;
- for(const ex of[-8.5,8.5]){c.beginPath();c.ellipse(ex*lerp(0.8,1,turn),ey,5.4,9.5,ex*0.014,0,6.2832);c.fill()}
- // bocca: sorriso sottile e troppo largo, con denti a tacche
- const mw=lerp(10,15,turn),my=17+stoop*1.5;
- c.strokeStyle='#030202';c.lineWidth=1.8;c.beginPath();c.moveTo(-mw,my-4);c.quadraticCurveTo(0,my+7+turn*2,mw,my-4);c.stroke();
- c.lineWidth=0.9;c.beginPath();for(let k=-5;k<=5;k++){const px=k*mw/5.4,py=my-4+(1-Math.pow(k/5.4,2))*(7+turn*2)*0.5;c.moveTo(px,py-2.2);c.lineTo(px,py+2.2)}c.stroke();
- c.restore();c.restore();
+ // gambe lunghe e sottili, con il passo vero: ginocchio che si piega, piede che si stacca
+ c.strokeStyle=D;c.fillStyle=D;
+ for(const k of[0,1]){const a=(k?-1:1)*st*0.42,lift=Math.max(0,(k?-1:1)*Math.cos(ph*Math.PI))*wk;
+  const kx=Math.sin(a)*56+3,ky=HIP+Math.cos(a)*56-lift*5,fx=kx+Math.sin(a*0.4-0.12*lift)*54,fy=Math.min(0,ky+Math.sqrt(Math.max(0,56*56-(fx-kx)*(fx-kx)))-lift*16);
+  c.lineWidth=13;c.beginPath();c.moveTo(k?-6:6,HIP);c.lineTo(kx,ky);c.stroke();
+  c.lineWidth=10;c.beginPath();c.moveTo(kx,ky);c.lineTo(fx,fy);c.stroke();
+  c.beginPath();c.ellipse(fx+7,fy-2,13,4.2,0,0,6.2832);c.fill()}
+ // busto: si piega in avanti quando si china verso di te
+ c.save();c.translate(0,HIP+bob);c.rotate(stoop*0.2+st*0.012);c.translate(0,-HIP);
+ // cappotto lungo fino al ginocchio, orlo sfilacciato che dondola con il passo
+ c.beginPath();c.moveTo(-26,-204+breath);c.quadraticCurveTo(-38,-150,-40-st*5,-70);
+ for(let k=0;k<8;k++){const px=-40-st*5+k*11,py=-70+(k%2?-8-hash(k*2.1)*8:3);c.lineTo(px+5,py)}
+ c.lineTo(42-st*5,-70);c.quadraticCurveTo(40,-150,28,-204+breath);c.quadraticCurveTo(0,-214+breath,-26,-204+breath);c.closePath();
+ const cg=c.createLinearGradient(0,-210,0,-70);cg.addColorStop(0,'#0c0b0a');cg.addColorStop(1,'#030202');c.fillStyle=cg;c.fill();
+ c.strokeStyle='rgba(170,165,150,0.07)';c.lineWidth=1.1;c.beginPath();for(let k=0;k<5;k++){c.moveTo(-18+k*9,-196);c.quadraticCurveTo(-24+k*12-st*2,-140,-26+k*13-st*4,-76)}c.stroke();
+ // gobba e spalle cadenti
+ c.fillStyle=D;c.beginPath();c.moveTo(-28,-200+breath);c.quadraticCurveTo(-30,-226,-6,-226);c.quadraticCurveTo(14,-226,28,-204+breath);c.lineTo(-26,-196+breath);c.closePath();c.fill();
+ // testa e collo
+ const hx=14+stoop*34,hy=-246+stoop*22+breath*0.4;
+ c.strokeStyle=D;c.lineWidth=11;c.beginPath();c.moveTo(2,-218+breath);c.quadraticCurveTo(6+stoop*14,-232,hx-1,hy+18);c.stroke();
+ // braccia: spalla, gomito, mano lunga che pende. Il passo le fa oscillare in contrasto con le gambe
+ for(const side of[-1,1]){const w=side*st*0.5+sw*0.15,sx=side*28,ex=side*34+w*14,ey=-146,hx2=side*30+w*30,hy2=-82+Math.abs(w)*3;
+  c.strokeStyle=D;c.lineWidth=7;c.beginPath();c.moveTo(sx,-198+breath);c.lineTo(ex,ey);c.stroke();
+  c.lineWidth=5.5;c.beginPath();c.moveTo(ex,ey);c.lineTo(hx2,hy2);c.stroke();
+  c.lineWidth=1.8;for(let f=0;f<5;f++){const a=(f-2)*0.2+side*0.06+w*0.1,l=24+hash(f*3.7+side)*9,tw=Math.sin(t*1.6+f+side)*1.2;
+   c.beginPath();c.moveTo(hx2,hy2);c.quadraticCurveTo(hx2+Math.sin(a)*l*0.5+tw,hy2+Math.cos(a)*l*0.5,hx2+Math.sin(a)*l*0.85+tw*1.5,hy2+Math.cos(a)*l)}
+  c.stroke()}
+ // testa: cranio lungo e pallido, tratti scavati. di profilo mentre cammina, di fronte quando si gira
+ c.save();c.translate(hx,hy);c.rotate(0.06*Math.sin(t*0.6)-0.16*turn+stoop*0.2);
+ const sx=lerp(0.5,1,turn);c.scale(sx*1.15,1.15);
+ const g2=c.createLinearGradient(-14,-28,10,30);g2.addColorStop(0,'#aaa496');g2.addColorStop(0.6,'#6c675c');g2.addColorStop(1,'#25221d');c.fillStyle=g2;
+ c.beginPath();c.moveTo(0,-30);c.bezierCurveTo(17,-29,18,6,9,30);c.quadraticCurveTo(0,36,-9,30);c.bezierCurveTo(-18,6,-17,-29,0,-30);c.closePath();c.fill();
+ // guance incavate e orbite profonde, sfumate
+ for(const e of[-1,1]){const ex=e*7.5*lerp(0.75,1,turn);
+  let q=c.createRadialGradient(ex,-8,0.5,ex,-8,9);q.addColorStop(0,'rgba(2,1,1,1)');q.addColorStop(0.55,'rgba(2,1,1,0.92)');q.addColorStop(1,'rgba(2,1,1,0)');c.fillStyle=q;c.beginPath();c.ellipse(ex,-8,9,11.5,0,0,6.2832);c.fill();
+  q=c.createRadialGradient(e*8,10,0,e*8,10,10);q.addColorStop(0,'rgba(10,8,6,0.5)');q.addColorStop(1,'rgba(10,8,6,0)');c.fillStyle=q;c.fillRect(e*8-10,0,20,20)}
+ // bocca: una linea sottile e storta, appena abbassata
+ const mw=lerp(6,10,turn),my=19;c.strokeStyle='rgba(3,2,2,0.9)';c.lineWidth=1.3;c.beginPath();c.moveTo(-mw,my);c.quadraticCurveTo(0,my+1.6+turn*1.5,mw,my-1.2-turn);c.stroke();
  // pupille che si accendono quando ti ha visto
- if(turn>0.25){c.save();c.globalCompositeOperation='lighter';c.globalAlpha=al*clamp((turn-0.25)*1.6,0,1);
-  for(const e of[-8.5,8.5]){const px=x+dir*0.7*(hx+e*sx*1.3),py=y+0.7*(hy-9*1.3);
-   const gr=c.createRadialGradient(px,py,0,px,py,15);gr.addColorStop(0,'rgba(255,70,45,0.95)');gr.addColorStop(0.3,'rgba(255,50,35,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(px-15,py-15,30,30)}
-  c.restore()}
+ if(turn>0.25){c.globalCompositeOperation='lighter';c.globalAlpha=al*clamp((turn-0.25)*1.6,0,1);
+  for(const e of[-1,1]){const ex=e*7.5*lerp(0.75,1,turn);const gr=c.createRadialGradient(ex,-8,0,ex,-8,10);gr.addColorStop(0,'rgba(255,75,50,0.95)');gr.addColorStop(0.3,'rgba(255,55,38,0.4)');gr.addColorStop(1,'rgba(255,50,35,0)');c.fillStyle=gr;c.fillRect(ex-10,-18,20,20)}}
+ c.restore();c.restore();c.restore();
 }
 registerMechanic('passer',{
- init(g,d){return{state:'wait',t:0,next:9+Math.random()*7,dir:1,dur:28,held:false,holdT:0,turn:0,stoop:0,ph:0,x:-999,seen:false}},
+ init(g,d){return{state:'wait',t:0,next:9+Math.random()*7,dir:1,held:false,holdT:0,turn:0,stoop:0,ph:0,wx:-9999,age:0,willStop:true}},
  update(g,dt,s){
   if(g.state!=='play')return;
-  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.dir=Math.random()<0.5?1:-1;s.dur=26+Math.random()*6;s.held=false;s.holdT=0;s.turn=0;s.stoop=0;s.stopAt=0.36+Math.random()*0.26;Snd.rumble()}return}
-  const HOLD=5,pause=s.held&&s.holdT<HOLD;
-  if(pause)s.holdT+=dt;else s.t+=dt;
-  const p=s.t/s.dur;
-  if(!s.held&&p>=s.stopAt){s.held=true;s.holdT=0}
+  const vw=W/sc;
+  if(s.state==='wait'){s.t+=dt;if(s.t>=s.next){s.state='walk';s.t=0;s.age=0;s.dir=Math.random()<0.5?1:-1;s.held=false;s.holdT=0;s.turn=0;s.stoop=0;s.willStop=true;
+   s.wx=s.dir>0?g.camX-vw*0.35:g.camX+vw*1.35;Snd.rumble()}return}
+  // il gigante vive nel mondo, non nello schermo: cammina da solo a passo lento, la camera lo supera o lo lascia indietro
+  const HOLD=5,fx=(s.wx-g.camX)/vw,pause=s.held&&s.holdT<HOLD;s.age+=dt;
+  if(pause)s.holdT+=dt;
+  else{s.wx+=s.dir*21*dt;const o=s.ph;s.ph+=dt*0.62;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx&&fx>-0.2&&fx<1.2){Snd.thud(0.32);g.jolt=Math.max(g.jolt||0,0.7)}}
+  if(s.willStop&&!s.held&&s.age>3&&fx>0.3&&fx<0.7){s.held=true;s.holdT=0;s.willStop=false}
   s.turn=pause?sstep(0,1.6,s.holdT)*(1-sstep(4.1,5,s.holdT)):0;
   s.stoop=pause?sstep(1.2,3.4,s.holdT)*(1-sstep(4.2,5,s.holdT)):0;
-  if(!pause){const o=s.ph;s.ph+=dt*0.55;if(Math.floor(s.ph)>Math.floor(o)&&!lowFx){Snd.thud(0.32);g.jolt=Math.max(g.jolt||0,0.7)}}
-  const vw=W/sc,q=clamp(p,0,1);s.x=g.camX+vw*(s.dir>0?lerp(-0.3,1.3,q):lerp(1.3,-0.3,q));
-  if(p>=1){s.state='wait';s.t=0;s.next=18+Math.random()*16;s.x=-999}
+  if(s.age>12&&(fx>1.5||fx<-0.5)||s.age>120){s.state='wait';s.t=0;s.next=14+Math.random()*14;s.wx=-9999}
  },
  contrib(g,s){return{rate:s.state==='walk'&&s.turn>0.6?3:0,expo:0}},
- drawBack(c,g,s){if(s.state!=='walk')return;drawPasser(c,s.x,12*T-2,s.dir,g.time,s.turn,0.9,s.stoop)}
+ drawBack(c,g,s){if(s.state!=='walk')return;const vw=W/sc;if(s.wx<g.camX-200||s.wx>g.camX+vw+200)return;drawPasser(c,s.wx,12*T-2,s.dir,g.time,s.turn,0.9,s.stoop,s.ph)}
 });
 
 /* ===== Meccanica: eco (ruminazione) =====
@@ -1756,7 +1766,7 @@ registerMechanic('boss',{
    if(edge&&(s.light>0.02||s.open>0.02)){const a=Math.min(0.55,0.12+0.5*s.light+0.2*s.open),c=s.red>0.05?'255,60,40':'255,215,170';
     ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createLinearGradient(g.camX+vw-70,0,g.camX+vw,0);gr.addColorStop(0,`rgba(${c},0)`);gr.addColorStop(1,`rgba(${c},${a})`);ctx.fillStyle=gr;ctx.fillRect(g.camX+vw-70,g.camY-4,70,vh+8);ctx.restore()}
    const hx=g.camX+vw/2,hy=g.camY+30,ph=s.ph,col=s.seen||ph==='gaze'?'255,90,70':ph==='warn'?'255,200,110':'200,205,200';
-   ctx.save();ctx.translate(hx,hy);ctx.globalAlpha=0.92;
+   ctx.save();ctx.translate(hx,g.camY+30/zoomK);ctx.scale(1/zoomK,1/zoomK);ctx.globalAlpha=0.92;
    ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.arc(0,0,19,0,6.2832);ctx.fill();
    if(s.intro!==1){const fr=ph==='sleep'?clamp(1-s.t/s.sleepFor,0,1):ph==='warn'?clamp(1-s.t/1.2,0,1):ph==='gaze'?clamp(1-s.t/1.4,0,1):0;
     ctx.strokeStyle=`rgba(${col},0.9)`;ctx.lineWidth=2.4;ctx.beginPath();ctx.arc(0,0,17,-Math.PI/2,-Math.PI/2+6.2832*fr);ctx.stroke()}
@@ -2961,10 +2971,10 @@ function drawPar(g,ox,oy){
 
 /* ===== Rendering ===== */
 const cv=$('c'),ctx=cv.getContext('2d');
-let maxDpr=2,W=1,H=1,dpr=1,sc=1,bgGrad=null,grain=null,lowFx=false,quality=0;
+let maxDpr=2,W=1,H=1,dpr=1,sc=1,baseSc=1,zoomK=1,bgGrad=null,grain=null,lowFx=false,quality=0;
 function resize(){
  dpr=Math.min(maxDpr,window.devicePixelRatio||1);W=cv.width=Math.max(1,Math.floor(innerWidth*dpr));H=cv.height=Math.max(1,Math.floor(innerHeight*dpr));
- sc=Math.min(H/VH,W/300);bgGrad=null;
+ baseSc=Math.min(H/VH,W/300);sc=baseSc*zoomK;bgGrad=null;
 }
 // livelli di qualità: 0 pieno, 1 risoluzione ridotta, 2 niente effetti a schermo intero e audio leggero, 3 risoluzione ancora più bassa.
 // Scende da solo se i frame sono lenti (telefoni vecchi); parte già più in basso se il dispositivo dichiara poca memoria. ?q=0..3 lo forza.
@@ -3521,8 +3531,12 @@ $('bHome').onclick=showSplash;
 function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
  // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
  // su schermi stretti (telefono) sta al centro, su schermi larghi un po' a sinistra
- {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.88;else if(P.x>s.arena&&s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
+ {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.72;else if(P.x>s.arena&&s.state!=='dead'){const f=zoomK<0.95?0.3:lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
 function camera(dt,snap){
+ // telefono in verticale: nella sala del boss si allontana la visuale per vedere ombre, luce e occhio
+ {const bm=G.mech.find(q=>q.name==='boss');let zt=1;
+  if(bm&&W/baseSc<420&&G.P.x>bm.s.arena-6*T&&!(bm.s.state==='dead'&&bm.s.deadT>3))zt=0.6;
+  const nz=snap?zt:zoomK+(zt-zoomK)*(1-Math.exp(-3*dt));if(Math.abs(nz-zoomK)>1e-4){zoomK=nz;sc=baseSc*zoomK;bgGrad=null}}
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
  g.camY=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
