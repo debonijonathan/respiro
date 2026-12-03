@@ -1665,7 +1665,7 @@ registerMechanic('boulder',{
    for(let it=0;it<3;it++)MECH.boulder.collide(g,b);
    b.rot+=b.vx*dt/b.r;
    // non resta mai incastrato: se rallenta troppo prende una spinta
-   if(Math.abs(b.vx)<45){b.st+=dt;if(b.st>0.5){b.st=0;b.vy=-260;b.vx=-120}}else b.st=0;
+   if(Math.abs(b.vx)<45){b.st+=dt;if(b.st>0.22){b.state='gone';Snd.boom(0.9);Snd.crack&&Snd.crack();g.jolt=Math.max(g.jolt||0,5);for(let i=0;i<22;i++)fxAdd('frag',b.x+(Math.random()-.5)*b.r,b.y+(Math.random()-.2)*b.r,(Math.random()-.5)*200,-60-Math.random()*160,0.9+Math.random()*0.6,2+Math.random()*2);for(let i=0;i<10;i++)fxAdd('dust',b.x+(Math.random()-.5)*b.r*1.5,b.y+b.r*0.6,(Math.random()-.5)*70,-Math.random()*40,0.9,2.4);continue}}else b.st=0;
    const d=Math.abs(b.x-pc),prox=clamp(1-d/(20*T),0,1);
    if(b.hit>0){Snd.boom(prox*clamp(b.hit/400,0.3,1)*0.7);g.jolt=Math.max(g.jolt||0,prox*clamp(b.hit/300,0.3,1)*4);b.hit=0}
    b.tk+=Math.abs(b.vx)*dt/(b.r*3.1416);if(b.tk>=1){b.tk-=1;if(b.on)Snd.tone(62,40,0.13*prox,0.16,'sine')}
@@ -2476,8 +2476,8 @@ extendChapter(4,376,{},(o,L)=>{
  gateKeys(o,L,284,'D');o.lamps.length=0;o.lamps.push({x:232,y:12},{x:362,y:9});
  // oltre il cancello: un corridoio con due ripari in alto e, in fondo, una scala da cui scende il masso
  o.cps.push({x:298,y:12},{x:330,y:12});
- L.solid(309,11,2,1);L.solid(311,8,6,1);          // gradino + riparo 1
- L.solid(321,11,2,1);L.solid(323,8,6,1);          // gradino + riparo 2
+ L.solid(309,10,2,2);L.solid(311,8,6,1);          // gradino + riparo 1
+ L.solid(321,10,2,2);L.solid(323,8,6,1);          // gradino + riparo 2
  for(let k=0;k<3;k++)L.solid(334+2*k,11-k,2,1+k);L.solid(340,9,36,3);   // scala e altopiano
  o.mech.boulder=[{x:354,y:9,trig:305,r:33,end:280}];
  o.exit={x:368,y:9};
@@ -2485,11 +2485,11 @@ extendChapter(4,376,{},(o,L)=>{
 });
 // V · Eco — le porte che si rispondono
 extendChapter(5,344,{},(o,L)=>{
- o.cps.push({x:206,y:12},{x:238,y:12},{x:270,y:12});
+ o.cps.push({x:206,y:12},{x:234,y:12},{x:270,y:12});
  o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
  o.doors.push({id:'dEa',x:216,y:8,w:1,h:4,plates:['pE1'],inv:true},{id:'dEb',x:222,y:8,w:1,h:4,plates:['pE1']});o.keys.push({x:228,y:12,g:'E'});
- L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
+ L.solid(238,10,2,2);L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
  gateKeys(o,L,284,'E');o.doors[o.doors.length-1].keys.n=2;o.lamps.push({x:294,y:12});o.cps.push({x:298,y:12});
  L.solid(302,3,30,7);o.mech.swarm={x0:304,x1:330,n:4};o.lamps.push({x:334,y:12});o.exit={x:336,y:12};
  o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1});
