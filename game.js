@@ -1470,6 +1470,7 @@ registerMechanic('loop',{
    l.ping=Math.max(0,l.ping-dt*0.8);
    if(((g.time+l.ph)%3.4)<dt){l.ping=1;if(Math.abs(pc-l.x)<l.r*2.5)Snd.ping()}
    if(g.state==='play'&&P.mode==='normal'&&P.on){const d=l.x-pc,ad=Math.abs(d);
+    if(ad<l.r*0.8&&!l.said&&g.time-(s.lastSay||-99)>14){l.said=1;s.lastSay=g.time;say(['una notifica. non è urgente.','solo un attimo. poi lo fai.','guarda, qualcosa di più facile.'][Math.floor(hash(l.x)*3)])}
     if(ad<l.r&&ad>2){moveX(P,Math.sign(d)*52*Math.sin(Math.PI*ad/l.r)*dt,false);P.hitX=false}}
   }
  },
@@ -1687,6 +1688,7 @@ for(const lg of['en','fr','de'])for(let i=0;i<8;i++)TR[lg][NOTES[i+1]]=NOTES_TR[
 Object.assign(TR.en,{'qui puoi fermarti un momento.':'here you can stop for a moment.','un biglietto':'a note','caro te,':'dear you,'});
 Object.assign(TR.fr,{'qui puoi fermarti un momento.':'ici tu peux t\'arrêter un instant.','un biglietto':'un mot','caro te,':'cher toi,'});
 Object.assign(TR.de,{'qui puoi fermarti un momento.':'hier kannst du einen Moment anhalten.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
+Object.assign(TR.en,{"da fare": "to do", "aprire la finestra": "open the window", "mettere via la scatola": "put the box away", "accendere la luce di sopra": "turn on the light upstairs", "fermarsi un momento": "stop for a moment", "raddrizzare i quadri": "straighten the pictures", "fare i bagagli": "pack the bags", "finire le tre lettere": "finish the three letters", "la finestra è chiusa da giorni. la leva è accanto a te.": "the window has been shut for days. the lever is right beside you.", "la scatola va portata su, sulla piastra.": "the box has to go up, onto the plate.", "la leva è lassù. aggrappati al bordo.": "the lever is up there. grab the ledge.", "hai rimandato troppe cose. falle, una alla volta.": "you've put off too much. do it, one thing at a time.", "una notifica. non è urgente.": "a notification. it isn't urgent.", "solo un attimo. poi lo fai.": "just a moment. then you do it.", "guarda, qualcosa di più facile.": "look, something easier."});Object.assign(TR.fr,{"da fare": "à faire", "aprire la finestra": "ouvrir la fenêtre", "mettere via la scatola": "ranger la boîte", "accendere la luce di sopra": "allumer la lumière à l'étage", "fermarsi un momento": "s'arrêter un instant", "raddrizzare i quadri": "redresser les tableaux", "fare i bagagli": "faire les valises", "finire le tre lettere": "finir les trois lettres", "hai rimandato troppe cose. falle, una alla volta.": "tu as trop remis à plus tard. fais-les, une à la fois.", "una notifica. non è urgente.": "une notification. ce n'est pas urgent."});Object.assign(TR.de,{"da fare": "zu erledigen", "aprire la finestra": "das Fenster öffnen", "mettere via la scatola": "die Kiste wegräumen", "accendere la luce di sopra": "oben das Licht anmachen", "fermarsi un momento": "einen Moment innehalten", "raddrizzare i quadri": "die Bilder geraderücken", "fare i bagagli": "die Koffer packen", "finire le tre lettere": "die drei Briefe beenden", "hai rimandato troppe cose. falle, una alla volta.": "du hast zu viel aufgeschoben. eins nach dem anderen.", "una notifica. non è urgente.": "eine Nachricht. nicht dringend."});
 registerMechanic('story',{
  init(g,d){return{fl:-1,id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
  contrib(){return{rate:0,expo:0}},
@@ -2776,14 +2778,15 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
    levers:[{id:'la',x:12,y:12},{id:'lbx',x:49,y:12},{id:'lc',x:85,y:7},{id:'e1',x:145,y:12},{id:'e2',x:158,y:10,on:true},{id:'e3',x:171,y:12}],
    lifts:[{id:'LB',x:52,y:12,ty:10,w:2,speed:40,levers:['lbx']}],
    lamps:[{x:6,y:12},{x:117,y:12},{x:140,y:12},{x:226,y:12}],
+   hints:[{x:4,t:'hai rimandato troppe cose. falle, una alla volta.'}],
    mech:{loop:{
     zones:[
-     {x0:9,x1:32,lever:'la',hint:"c'è qualcosa che stai evitando. guarda indietro."},
-     {x0:37,x1:66,plate:'pb',hint:'la cassa deve salire. qualcosa può portarla su.'},
-     {x0:69,x1:101,lever:'lc',hint:'il compito è lassù. aggrappati al bordo.'},
-     {x0:107,x1:127,breath:3.5,lamp:117,hint:'fermati sotto la luce. respira.'},
-     {x0:133,x1:182,need:{e1:1,e2:0,e3:1},hint:'guarda il quadro. acceso, spento, acceso.'},
-     {x0:189,x1:222,plates:['pf1','pf2'],hint:'due piastre, due casse. una è in alto.'}],
+     {x0:9,x1:32,lever:'la',task:'aprire la finestra',hint:'la finestra è chiusa da giorni. la leva è accanto a te.'},
+     {x0:37,x1:66,plate:'pb',task:'mettere via la scatola',hint:'la scatola va portata su, sulla piastra.'},
+     {x0:69,x1:101,lever:'lc',task:'accendere la luce di sopra',hint:'la leva è lassù. aggrappati al bordo.'},
+     {x0:107,x1:127,breath:3.5,lamp:117,task:'fermarsi un momento',hint:'fermati sotto la luce. respira.'},
+     {x0:133,x1:182,need:{e1:1,e2:0,e3:1},task:'raddrizzare i quadri',hint:'guarda il quadro. acceso, spento, acceso.'},
+     {x0:189,x1:222,plates:['pf1','pf2'],task:'fare i bagagli',hint:'due piastre, due casse. una è in alto.'}],
     lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:150,y:12,r:4},{x:176,y:12,r:4},{x:214,y:12,r:4}]},passer:[{}]}};
  }});
 
@@ -2961,7 +2964,7 @@ extendChapter(3,380,{},(o,L)=>{
  o.levers.push({id:'lG',x:239,y:12,timer:4});o.lifts.push({id:'LC3',x:235,y:12,ty:6,w:2,speed:80,levers:['lG'],inv:true});
  o.levers.push({id:'lC',x:244,y:12,timer:5});L.solid(256,3,5,5);o.doors.push({id:'dC',x:258,y:8,w:1,h:4,levers:['lC']});o.keys.push({x:262,y:12,g:'C'});
  o.boxes.push({x:266,y:11});o.plates.push({id:'pC',x:276,y:12,w:1});L.solid(277,11,1,1);L.solid(282,3,5,5);o.doors.push({id:'dC2',x:284,y:8,w:1,h:4,plates:['pC']});o.keys.push({x:288,y:12,g:'C'});
- o.mech.loop.zones.push({x0:229,x1:300,keys:{g:'C',n:3},hint:'tre frammenti. uno è rimasto indietro.'});
+ o.mech.loop.zones.push({x0:229,x1:300,keys:{g:'C',n:3},task:'finire le tre lettere',hint:'tre frammenti. uno è rimasto indietro.'});
  o.mech.loop.lures.push({x:272,y:12,r:4});
  o.lamps.push({x:240,y:12},{x:320,y:12},{x:326,y:12},{x:374,y:12});o.cps.push({x:328,y:12});
  L.solid(340,11,1,1);L.solid(346,10,1,2);L.solid(351,11,1,1);L.solid(357,10,1,2);L.solid(362,11,1,1);L.solid(367,10,1,2);o.mech.chase={x0:332,x1:370,speed:116,lead:5,kind:'dark'};o.exit={x:376,y:12};
@@ -4132,8 +4135,26 @@ function render(){
    ctx.fillStyle='#000';ctx.fillRect(0,H-hb,W,hb);const bg2=ctx.createLinearGradient(0,H-hb+1,0,H-hb-e);bg2.addColorStop(0,'rgba(0,0,0,0.96)');bg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg2;ctx.fillRect(0,H-hb-e,W,e+1)}}
  if(g.state==='exit'&&g.ch===1)drawWatcher(g);
  if(g.fade>0){ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}
+ if(g.def&&g.def.id===3&&g.state!=='cine')drawTaskList(g);
  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
 }
+
+// Capitolo 3: la lista delle cose rimandate. Ogni zona del loop e' una cosa da fare; quando e' fatta si barra.
+function drawTaskList(g){
+ const lp=g.mech.find(m=>m.name==='loop');if(!lp)return;const zs=lp.s.zones.filter(z=>z.task);if(!zs.length)return;
+ const pc=g.P.x+6,fs=Math.max(11,Math.round(H*0.034)),lh=fs*1.5,x0=Math.round(H*0.045),y0=Math.round(H*0.2),alpha=g.state==='play'||g.state==='collapse'?1:0.5;
+ ctx.save();ctx.font=`italic 500 ${fs}px "Cormorant Garamond",Georgia,serif`;ctx.textAlign='left';if('letterSpacing' in ctx)ctx.letterSpacing='0.5px';
+ ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=8;
+ ctx.fillStyle=`rgba(200,206,206,${0.55*alpha})`;ctx.fillText(L('da fare'),x0,y0);
+ zs.forEach((z,i)=>{const y=y0+lh*(i+1),done=z.done||z.solved,cur=pc>z.x0*T&&pc<z.x1*T,al=(done?0.38:cur?1:0.62)*alpha;
+  ctx.fillStyle=`rgba(214,219,218,${al})`;ctx.shadowBlur=0;ctx.strokeStyle=`rgba(214,219,218,${al})`;ctx.lineWidth=1;
+  const bs=fs*0.62;ctx.strokeRect(x0+0.5,y-bs+1.5,bs,bs);
+  if(done){ctx.beginPath();ctx.moveTo(x0+bs*0.15,y-bs*0.45);ctx.lineTo(x0+bs*0.45,y-bs*0.1+0.5);ctx.lineTo(x0+bs*1.1,y-bs*1.15);ctx.stroke()}
+  ctx.shadowBlur=7;const tx=x0+bs+fs*0.6,txt=L(z.task);ctx.fillText(txt,tx,y);
+  if(done){const w=ctx.measureText(txt).width;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(tx,y-fs*0.3);ctx.lineTo(tx+w,y-fs*0.3);ctx.stroke()}});
+ ctx.restore();if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+}
+
 /* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
 function drawWatcher(g){
  const a=g.stT,op=sstep(3,7.5,a);if(op<=0)return;
