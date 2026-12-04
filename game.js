@@ -265,9 +265,9 @@ const Snd={
   s.connect(f);f.connect(g);g.connect(this.master);this.sendTo(g,send==null?0.3:send);s.start(t,Math.random()*1.5);s.stop(t+dur+0.1);
  },
  // goccia: un piccolo suono che sale di tono, con una lunga coda di eco
- drip(){const f=900+Math.random()*900;this.tone(f,f*1.9,0.035,0.08,'sine',0.9);this.modal(f*1.6,0.008,0.35,0.9,[[1,1,1],[2.4,0.3,0.4]]);this.tk(f*2,0.012,0.02,3,0.7)},
+ drip(){const f=900+Math.random()*900;this.tone(f,f*1.9,0.035,0.08,'sine',0.9);this.modal(f*1.6,0.008,0.35,0.9,[[1,1,1],[2.4,0.3,0.4]]);this.nz(f*2,0.012,0.02,3,0.7)},
  // tintinnio di metallo: uno scatto di rumore e qualche parziale non armonico
- clink(){const f=1900+Math.random()*900;this.tk(f*1.4,0.02,0.02,3,0.4);this.modal(f,0.016,0.5,0.55,[[1,1,1],[2.32,0.7,0.8],[4.25,0.45,0.55],[6.63,0.25,0.35]])},
+ clink(){const f=1900+Math.random()*900;this.nz(f*1.4,0.02,0.02,3,0.4);this.modal(f,0.016,0.5,0.55,[[1,1,1],[2.32,0.7,0.8],[4.25,0.45,0.55],[6.63,0.25,0.35]])},
  // campana lontana: parziali inarmonici, ovattata
  bell(f,vol,dur,lp){[[1,1],[2.01,0.5],[2.76,0.35],[4.07,0.18],[5.4,0.1]].forEach((p,i)=>this.note(f*p[0],vol*p[1],dur/(1+i*0.45),'sine',0.45,null,lp))},
 
@@ -281,24 +281,24 @@ const Snd={
   this.out(mix,pan);this.sendTo(mix,send);
  },
  // scatto breve di rumore (l'attacco di un colpo)
- tk(f,vol,dur,q,send){this.env(this.wb,0,'bandpass',f,vol,dur,q||1.5,send==null?0.12:send)},
+ nz(f,vol,dur,q,send){this.env(this.wb,0,'bandpass',f,vol,dur,q||1.5,send==null?0.12:send)},
  surf(){return SURF[this.ambCh]||'stone'},
  vib(p){try{if(navigator.vibrate&&this.on!==undefined)navigator.vibrate(p)}catch(e){}},
- beat(k){this.vib(10+16*k);const v=0.35+0.4*k,beat=(w,vv)=>{this.tone(68,32,vv,0.24);this.env(this.bb,0,'lowpass',150,vv*0.35,0.12,0,0.12);this.tk(260,vv*0.08,0.02,1,0.05)};
+ beat(k){this.vib(10+16*k);const v=0.35+0.4*k,beat=(w,vv)=>{this.tone(68,32,vv,0.24);this.env(this.bb,0,'lowpass',150,vv*0.35,0.12,0,0.12);this.nz(260,vv*0.08,0.02,1,0.05)};
   beat(0,v);setTimeout(()=>beat(1,v*0.7),150-60*k)},
- boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;v=v||1;this.env(this.bb,0,'lowpass',200,0.7*v,0.9,0,0.4);this.tone(52,26,0.5*v,0.8,'sine',0.35);this.env(this.wb,0,'bandpass',420,0.12*v,0.35,0.7,0.35,120);this.tk(1800,0.06*v,0.03,1,0.3)},
+ boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;v=v||1;this.env(this.bb,0,'lowpass',200,0.7*v,0.9,0,0.4);this.tone(52,26,0.5*v,0.8,'sine',0.35);this.env(this.wb,0,'bandpass',420,0.12*v,0.35,0.7,0.35,120);this.nz(1800,0.06*v,0.03,1,0.3)},
  // passi: cambiano con la superficie e variano un poco a ogni passo
  step(){if(this.inW>0.05){this.wade();return}const s=this.surf(),r=0.85+Math.random()*0.3,v=0.8+Math.random()*0.4,tn=(...a)=>{if(!this.lite)this.tone(...a)};
-  if(s==='wood'){this.modal(190*r,0.05*v,0.16,0.18,[[1,1,1],[2.4,0.55,0.55],[4.1,0.28,0.3]]);this.env(this.bb,0,'lowpass',420,0.05*v,0.07,0,0.15);this.tk(1400*r,0.02*v,0.015,1)}
-  else if(s==='metal'){this.modal(780*r,0.016*v,0.5,0.4,[[1,1,1],[2.32,0.6,0.7],[4.25,0.4,0.45],[6.63,0.2,0.3]]);this.env(this.bb,0,'lowpass',380,0.045*v,0.06,0,0.15);this.tk(3200*r,0.03*v,0.012,2,0.3)}
+  if(s==='wood'){this.modal(190*r,0.05*v,0.16,0.18,[[1,1,1],[2.4,0.55,0.55],[4.1,0.28,0.3]]);this.env(this.bb,0,'lowpass',420,0.05*v,0.07,0,0.15);this.nz(1400*r,0.02*v,0.015,1)}
+  else if(s==='metal'){this.modal(780*r,0.016*v,0.5,0.4,[[1,1,1],[2.32,0.6,0.7],[4.25,0.4,0.45],[6.63,0.2,0.3]]);this.env(this.bb,0,'lowpass',380,0.045*v,0.06,0,0.15);this.nz(3200*r,0.03*v,0.012,2,0.3)}
   else if(s==='wet'){this.splash(0.55*v,r)}
   else if(s==='grass'){this.env(this.wb,0,'bandpass',2600*r,0.026*v,0.13,0.5,0.1,1500*r);this.env(this.bb,0,'lowpass',200,0.035*v,0.07,0,0.1);setTimeout(()=>this.env(this.wb,0,'bandpass',3400*r,0.012*v,0.08,0.6,0.08),30+Math.random()*25)}
-  else{this.env(this.bb,0,'lowpass',280*r,0.075*v,0.09,0,0.2);tn(100*r,52*r,0.035*v,0.09,'sine',0.15);this.tk(2400*r,0.016*v,0.014,1.2,0.12);setTimeout(()=>this.env(this.wb,0,'bandpass',1700*r,0.01*v,0.06,0.8,0.1),22+Math.random()*20)}},
- jump(){const r=0.9+Math.random()*0.2;this.env(this.wb,0,'bandpass',420*r,0.05,0.2,0.9,0.15,1500*r);this.env(this.bb,0,'lowpass',260,0.03,0.09,0,0.1);this.tk(2600,0.008,0.05,0.6,0.1)},
+  else{this.env(this.bb,0,'lowpass',280*r,0.075*v,0.09,0,0.2);tn(100*r,52*r,0.035*v,0.09,'sine',0.15);this.nz(2400*r,0.016*v,0.014,1.2,0.12);setTimeout(()=>this.env(this.wb,0,'bandpass',1700*r,0.01*v,0.06,0.8,0.1),22+Math.random()*20)}},
+ jump(){const r=0.9+Math.random()*0.2;this.env(this.wb,0,'bandpass',420*r,0.05,0.2,0.9,0.15,1500*r);this.env(this.bb,0,'lowpass',260,0.03,0.09,0,0.1);this.nz(2600,0.008,0.05,0.6,0.1)},
  // stoffa che si muove (cappotto, coperta): rumore ovattato a fruscio
  cloth(v){v=v||1;this.env(this.wb,0,'bandpass',1100+Math.random()*500,0.026*v,0.4,0.5,0.15,500);this.env(this.wb,0,'highpass',3500,0.007*v,0.22,0,0.1);this.env(this.bb,0,'lowpass',500,0.02*v,0.3,0,0.1)},
  // corpo che si appoggia a terra
- thud(v){v=v||1;this.env(this.bb,0,'lowpass',220,0.18*v,0.22,0,0.25);if(!this.lite)this.tone(78,42,0.08*v,0.18,'sine',0.2);this.tk(900,0.025*v,0.03,1,0.15)},
+ thud(v){v=v||1;this.env(this.bb,0,'lowpass',220,0.18*v,0.22,0,0.25);if(!this.lite)this.tone(78,42,0.08*v,0.18,'sine',0.2);this.nz(900,0.025*v,0.03,1,0.15)},
  // acqua: sciacquio (rumore che sale di tono) + gocce che sciolgono. v = intensità, r = variazione
  splash(v,r){r=r||1;this.env(this.wb,0,'bandpass',500*r,0.05*v,0.16,0.9,0.3,1300*r);this.env(this.wb,0,'highpass',3000,0.014*v,0.07,0,0.25);
   if(!this.lite){const n=1+(Math.random()*2|0);for(let i=0;i<n;i++)setTimeout(()=>{const f=700+Math.random()*900;this.tone(f,f*1.7,0.016*v,0.07,'sine',0.5)},30+Math.random()*110)}},
@@ -323,13 +323,13 @@ const Snd={
   else if(s==='wood'){this.modal(160*r,0.07,0.28,0.3,[[1,1,1],[2.3,0.5,0.5],[3.9,0.3,0.3]]);this.env(this.bb,0,'lowpass',320,0.1,0.14,0,0.25)}
   else if(s==='wet')this.splash(1.4,0.9);
   else if(s==='grass'){this.env(this.wb,0,'bandpass',2200,0.045,0.18,0.5,0.1,1200);this.env(this.bb,0,'lowpass',240,0.1,0.14,0,0.15)}
-  else{this.env(this.bb,0,'lowpass',340,0.15,0.16,0,0.22);this.tk(2000*r,0.025,0.02,1,0.15);setTimeout(()=>this.env(this.wb,0,'bandpass',1500,0.014,0.1,0.7,0.1),25)}},
- click(){const r=0.95+Math.random()*0.1;this.modal(1650*r,0.035,0.09,0.25,[[1,1,1],[2.1,0.5,0.5]]);this.tone(240*r,120,0.1,0.09,'sine',0.25);this.tk(3800,0.04,0.012,2,0.2)},
+  else{this.env(this.bb,0,'lowpass',340,0.15,0.16,0,0.22);this.nz(2000*r,0.025,0.02,1,0.15);setTimeout(()=>this.env(this.wb,0,'bandpass',1500,0.014,0.1,0.7,0.1),25)}},
+ click(){const r=0.95+Math.random()*0.1;this.modal(1650*r,0.035,0.09,0.25,[[1,1,1],[2.1,0.5,0.5]]);this.tone(240*r,120,0.1,0.09,'sine',0.25);this.nz(3800,0.04,0.012,2,0.2)},
  chime(){this.vib(14);const B=[[1,1,1],[2.0,0.42,0.7],[3.01,0.2,0.45],[4.2,0.1,0.3]];this.modal(523,0.045,2.2,0.65,B);setTimeout(()=>this.modal(784,0.036,2.6,0.65,B),190);this.tone(262,258,0.014,1.8,'sine',0.5)},
  rumble(){this.env(this.bb,0,'lowpass',130,0.4,1.2,0,0.3)},
- crack(){this.env(this.wb,0,'highpass',1500,0.22,0.28,0,0.35);this.env(this.wb,0,'bandpass',700,0.14,0.2,1,0.35);this.tone(200,50,0.22,0.34,'sine',0.3);this.tk(4200,0.14,0.012,2,0.3);this.env(this.bb,0,'lowpass',240,0.12,0.4,0,0.3)},
+ crack(){this.env(this.wb,0,'highpass',1500,0.22,0.28,0,0.35);this.env(this.wb,0,'bandpass',700,0.14,0.2,1,0.35);this.tone(200,50,0.22,0.34,'sine',0.3);this.nz(4200,0.14,0.012,2,0.3);this.env(this.bb,0,'lowpass',240,0.12,0.4,0,0.3)},
  collapse(){this.vib([70,50,140]);this.env(this.bb,0,'lowpass',260,0.5,1.6,0,0.35);this.tone(90,24,0.4,1.5,'sine',0.35)},
- clock(v){this.tk(3000,0.05*v,0.03,3,0.1);this.modal(1700,0.016*v,0.07,0.12,[[1,1,1],[2.7,0.4,0.5]])},
+ clock(v){this.nz(3000,0.05*v,0.03,3,0.1);this.modal(1700,0.016*v,0.07,0.12,[[1,1,1],[2.7,0.4,0.5]])},
  rewind(){this.tone(1100,90,0.09,0.6,'sawtooth',0.2);this.env(this.wb,0,'bandpass',900,0.12,0.5,0.8,0.2)},
  ping(){const B=[[1,1,1],[2.0,0.3,0.5],[3.9,0.12,0.3]];this.modal(1320,0.03,0.7,0.5,B);setTimeout(()=>this.modal(1760,0.024,0.9,0.5,B),110)},
  /* Musica della schermata iniziale: un carillon in la minore, lento, con un basso morbido.
