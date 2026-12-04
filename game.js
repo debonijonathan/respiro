@@ -1629,7 +1629,7 @@ registerMechanic('press',{
    else if(u<0.90){yb=c.fl;if(!c.hit){c.hit=true;if(Math.abs(g.P.x-c.x)<12*T){Snd.boom(0.7);g.jolt=Math.max(g.jolt||0,2.2)}for(let k=0;k<7;k++)fxAdd('dust',c.x+Math.random()*c.w,c.fl-2,(Math.random()-.5)*50,-10-Math.random()*16,0.9,3+Math.random()*3)}}
    else{const k=(u-0.90)/0.10;yb=lerp(c.fl,rest,k*k*(3-2*k))}
    c.yb=yb;c.u=u;
-   g.xs.push({x:c.x,y:c.top,w:c.w,h:Math.max(1,yb-c.top)});
+   if(!mv)g.xs.push({x:c.x,y:c.top,w:c.w,h:Math.max(1,yb-c.top)});
    if(mv&&g.state==='play'){const P=g.P;if(P.x+P.w-2>c.x&&P.x+2<c.x+c.w&&P.y+2<yb&&P.y+P.h-2>c.top){collapse('crush');return}}
   }
  },
@@ -1643,6 +1643,42 @@ registerMechanic('press',{
    ctx.fillStyle='#07090a';ctx.beginPath();for(let i=0;i<w;i+=6){ctx.moveTo(x+i,yb);ctx.lineTo(x+i+3,yb+7);ctx.lineTo(x+i+6,yb)}ctx.fill();
    if(warn>0){ctx.fillStyle='rgba(255,110,70,'+(0.5*warn)+')';ctx.fillRect(x,yb-1.5,w,1.5)}
   }
+ }
+});
+// blocco che cade dal soffitto: un innesco invisibile, un secondo di avviso (polvere e scricchiolio), poi crolla e si frantuma
+registerMechanic('drop',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{list:d.map(o=>({t:o.t*T,x:o.x*T,w:(o.w||3)*T,h:(o.h||2)*T,top:(o.top||3)*T,fl:(o.floor||12)*T,st:'armed',tm:0,y:0,vy:0}))}},
+ update(g,dt,s){
+  const P=g.P;
+  for(const c of s.list){
+   if(c.st==='gone')continue;
+   if(c.st==='armed'){if(g.state==='play'&&P.x+6>c.t&&P.x<c.x+c.w){c.st='warn';c.tm=0;Snd.creak(50,80,0.1,1.1)}continue}
+   c.tm+=dt;
+   if(c.st==='warn'){
+    c.y=c.top-c.h+Math.min(6,c.tm*8);
+    if(Math.random()<dt*30)fxAdd('dust',c.x+Math.random()*c.w,c.top+1,(Math.random()-.5)*10,10+Math.random()*20,0.8,2+Math.random()*2);
+    if(c.tm>0.8){c.st='fall';c.vy=0;c.tm=0}
+   }
+   if(c.st==='fall'){
+    c.vy+=2400*dt;c.y+=c.vy*dt;
+    if(g.state==='play'&&P.x+P.w-2>c.x&&P.x+2<c.x+c.w&&P.y+2<Math.min(c.y+c.h,c.fl)&&P.y+P.h-2>c.y){collapse('crush');return}
+    if(c.y+c.h>=c.fl){c.y=c.fl-c.h;c.st='rest';c.tm=0;if(Math.abs(P.x-c.x)<12*T){Snd.boom(0.9);g.jolt=Math.max(g.jolt||0,2.6)}
+     for(let k=0;k<9;k++)fxAdd('dust',c.x+Math.random()*c.w,c.fl-2,(Math.random()-.5)*70,-10-Math.random()*20,1,3+Math.random()*3)}
+
+   }
+   if(c.st==='rest'&&c.tm>0.7){c.st='gone';for(let k=0;k<14;k++)fxAdd('frag',c.x+Math.random()*c.w,c.fl-4-Math.random()*c.h,(Math.random()-.5)*120,-60-Math.random()*60,1.2,2+Math.random()*3);Snd.crack()}
+   if(c.st==='rest')g.xs.push({x:c.x,y:c.y,w:c.w,h:c.h});
+  }
+ },
+ drawFront(ctx,g,s){
+  for(const c of s.list){if(c.st==='gone'||c.x<g.camX-80||c.x>g.camX+W/sc+80)continue;
+   if(c.st==='armed'){ctx.fillStyle='rgba(0,0,0,0.35)';ctx.fillRect(c.x+3,c.top,c.w-6,1.5);continue}
+   ctx.save();ctx.beginPath();ctx.rect(c.x-4,c.top,c.w+8,c.fl-c.top);ctx.clip();
+   const sh=c.st==='warn'?(Math.random()-.5)*2.2:0,x=c.x+sh,y=c.y;
+   ctx.fillStyle='#14181a';ctx.fillRect(x,y,c.w,c.h);ctx.fillStyle='rgba(210,222,228,0.16)';ctx.fillRect(x,y,c.w,1.4);ctx.fillRect(x,y,1.2,c.h);
+   ctx.strokeStyle='rgba(0,0,0,0.7)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+c.w*0.3,y);ctx.lineTo(x+c.w*0.42,y+c.h*0.45);ctx.lineTo(x+c.w*0.3,y+c.h*0.8);ctx.moveTo(x+c.w*0.7,y+c.h*0.2);ctx.lineTo(x+c.w*0.6,y+c.h);ctx.stroke();
+   ctx.restore()}
  }
 });
 registerMechanic('ladder',{
@@ -2632,6 +2668,7 @@ function extendChapter(id,W2,opts,fn){const d=CHAPTERS[id-1],ob=d.build;
 const gateKeys=(o,L,x,g,top)=>{top=top||12;L.solid(x-2,3,5,top-7);o.doors.push({id:'gate'+g,x,y:top-4,w:1,h:4,keys:{g,n:3}})};
 // I · Rumore — il cantiere
 extendChapter(1,378,{},(o,L)=>{
+ o.mech.drop=[{t:308,x:312}];   // blocco che cade (innesco invisibile)
  o.cps.push({x:228,y:12},{x:266,y:12},{x:284,y:12});
  o.lifts.push({id:'LH1',x:232,y:12,ty:6,w:2,speed:40,loop:true});
  L.solid(234,6,16,1);o.keys.push({x:248,y:6,g:'A'});
@@ -2667,6 +2704,7 @@ extendChapter(2,392,{},(o,L)=>{
 });
 // III · Ritorno — la stanza dei rimandi (il loop aiuta a tornare indietro)
 extendChapter(3,380,{},(o,L)=>{
+ o.mech.drop=[{t:72,x:76},{t:176,x:180}];
  o.mech.press=[{x:94,per:3.4,ph:0},{x:98,per:3.4,ph:1.7},{x:122,per:3.0,ph:0},{x:125,per:3.0,ph:1},{x:128,per:3.0,ph:2}];   // pistoni schiaccia
  o.cps.push({x:226,y:12});
  L.solid(232,6,3,1);o.keys.push({x:233,y:6,g:'C'});
@@ -2699,6 +2737,7 @@ extendChapter(4,376,{},(o,L)=>{
 });
 // V · Eco — le porte che si rispondono
 extendChapter(5,344,{},(o,L)=>{
+ o.mech.drop=[{t:257,x:261}];
  o.cps.push({x:206,y:12},{x:234,y:12},{x:270,y:12});
  o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
@@ -2710,6 +2749,7 @@ extendChapter(5,344,{},(o,L)=>{
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,420,{},(o,L)=>{
+ o.mech.drop=[{t:355,x:359}];
  o.mech.press=[{x:224,per:3.2,ph:0},{x:227,per:3.2,ph:1.6}];   // pistoni schiaccia
  L.solid(274,3,8,8);o.hints.push({x:270,t:'un cunicolo basso: ci si striscia dentro.'});   // cunicolo: una sola riga libera, si striscia da soli
  o.cps.push({x:212,y:12},{x:232,y:12},{x:252,y:12});
