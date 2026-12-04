@@ -339,6 +339,7 @@ const Snd={
  },
  mf(n){return 440*Math.pow(2,(n-69)/12)},
  chapMusic(id){
+  if(id>=1&&id<=7)id=0;   // musica solo nell'ultimo capitolo
   if(!this.ctx)return;const c=this.ctx,t=c.currentTime;
   if(!this.mb){
    this.mb=c.createGain();this.mb.gain.value=0;this.mb.connect(this.master);
@@ -615,14 +616,16 @@ function restore(str){
 function say(t){if(G){G.sayMsg=L(t);G.sayT=G.time}}
 // testo nel mondo: va a capo e resta dentro lo schermo
 function worldText(g,txt,x,y,al){
- ctx.font='italic 600 12px "Cormorant Garamond",Georgia,serif';ctx.textAlign='center';
- const maxW=Math.min(170,W/sc-24),words=txt.split(' '),lines=[];let cur='';
+ ctx.font='italic 500 12.5px "Cormorant Garamond",Georgia,serif';ctx.textAlign='center';if('letterSpacing' in ctx)ctx.letterSpacing='0.6px';
+ const maxW=Math.min(180,W/sc-24),words=txt.split(' '),lines=[];let cur='';
  for(const w of words){const t2=cur?cur+' '+w:w;if(ctx.measureText(t2).width>maxW&&cur){lines.push(cur);cur=w}else cur=t2}if(cur)lines.push(cur);
  let mw=0;for(const l of lines)mw=Math.max(mw,ctx.measureText(l).width);
  const cx=clamp(x,g.camX+mw/2+10,g.camX+W/sc-mw/2-10),y0=y-(lines.length-1)*14;
- ctx.save();ctx.lineJoin='round';ctx.shadowColor=`rgba(0,0,0,${0.9*al})`;ctx.shadowBlur=7;
- ctx.strokeStyle=`rgba(6,5,5,${0.88*al})`;ctx.lineWidth=3.4;lines.forEach((l,i)=>ctx.strokeText(l,cx,y0+i*14));
- ctx.shadowBlur=0;ctx.fillStyle=`rgba(250,245,232,${al})`;lines.forEach((l,i)=>ctx.fillText(l,cx,y0+i*14));ctx.restore();ctx.textAlign='left';
+ ctx.save();ctx.fillStyle=`rgba(212,219,220,${0.9*al})`;
+ // niente contorno: solo un'ombra morbida e scura, come nebbia attorno alle lettere
+ ctx.shadowColor=`rgba(0,0,0,${0.95*al})`;ctx.shadowBlur=9;lines.forEach((l,i)=>ctx.fillText(l,cx,y0+i*14));
+ ctx.shadowBlur=3;lines.forEach((l,i)=>ctx.fillText(l,cx,y0+i*14));
+ ctx.restore();if('letterSpacing' in ctx)ctx.letterSpacing='0px';ctx.textAlign='left';
 }
 function liftStep(g,l,dt){
  if(l.loop){if(l.wait>0)l.wait-=dt;else{l.p+=l.dir*l.sp*dt/l.len;if(l.p>=1){l.p=1;l.dir=-1;l.wait=0.9}else if(l.p<=0){l.p=0;l.dir=1;l.wait=0.9}}}
@@ -1081,7 +1084,7 @@ const BRIDGE={1:'il silenzio dura un attimo. poi senti che qualcuno ti guarda.',
  5:'per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.',6:'le sbarre si aprono. fuori non c\'è più terra: solo acqua.',
  7:'riemergi. l\'aria è diversa. all\'orizzonte, una luce.'};
 const INTER_A={1:'il rumore si è spento. ma il cuore no.',2:'nessuno ti guarda più. ne sei sicuro?',3:'hai smesso di girare in tondo. almeno questa volta.',4:'il tempo si è fermato. e tu con lui.',5:'la voce nella testa si è calmata. per ora.',6:'hai attraversato le sbarre. nessuno le aveva chiuse.',7:'l\'acqua si ritira. tu respiri ancora.'};
-function interCard(txt,ms,sm){const c=$('card');c.classList.add('end');c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.27em':'.36em')+';line-height:1.35;letter-spacing:.03em;padding:0 9vw;'+(sm?'opacity:.72;font-style:italic':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
+function interCard(txt,ms,sm){const c=$('card');c.classList.remove('end');c.classList.add('story');c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.3em':'.4em')+';line-height:1.4;letter-spacing:.05em;padding:0 10vw;'+(sm?'opacity:.7':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
 function nextChapter(id){if(!G||G.ch!==id)return;const nx=CHAPTERS[id];if(nx&&nx.build)startChapter(id,false,true);else{G=null;openMenu()}}
 function bridgeCard(txt){const c=$('card');c.classList.add('end');c.innerHTML='<b style="display:block;font-weight:500;font-size:.36em;line-height:1.35;letter-spacing:.03em;padding:0 9vw">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},2400)}
 function completeChapter(){
@@ -3933,9 +3936,46 @@ function render(){
    const tg=ctx.createLinearGradient(0,ht-1,0,ht+e);tg.addColorStop(0,'rgba(0,0,0,0.96)');tg.addColorStop(1,'rgba(0,0,0,0)');
    ctx.fillStyle='#000';ctx.fillRect(0,0,W,ht);ctx.fillStyle=tg;ctx.fillRect(0,ht-1,W,e+1);
    ctx.fillStyle='#000';ctx.fillRect(0,H-hb,W,hb);const bg2=ctx.createLinearGradient(0,H-hb+1,0,H-hb-e);bg2.addColorStop(0,'rgba(0,0,0,0.96)');bg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg2;ctx.fillRect(0,H-hb-e,W,e+1)}}
+ if(g.state==='exit'&&g.ch===1)drawWatcher(g);
  if(g.fade>0){ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}
  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
 }
+/* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
+function drawWatcher(g){
+ const a=g.stT,op=sstep(3,7.5,a);if(op<=0)return;
+ const s=H/VH,vw=W/s,ex=vw*0.7,ey=92,px=(g.P.x+6-g.camX)*sc/s,t=g.time;
+ ctx.save();ctx.setTransform(s,0,0,s,0,0);
+ const dk=ctx.createLinearGradient(0,0,0,VH);dk.addColorStop(0,`rgba(0,0,0,${0.62*op})`);dk.addColorStop(1,`rgba(0,0,0,${0.2*op})`);ctx.fillStyle=dk;ctx.fillRect(0,0,vw,VH);
+ const open=sstep(4.2,7.6,a);
+ if(open>0.02){
+  const rw=64,rh=34*open,tw=Math.sin(t*37)*Math.max(0,Math.sin(t*0.9)-0.93)*14;   // ogni tanto un tic
+  // nebbia scura attorno
+  const fog=ctx.createRadialGradient(ex,ey,20,ex,ey,170);fog.addColorStop(0,`rgba(0,0,0,${0.5*op})`);fog.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fog;ctx.fillRect(0,0,vw,VH);
+  const lid=(k)=>{ctx.beginPath();ctx.moveTo(ex-rw,ey+3);ctx.bezierCurveTo(ex-rw*0.5,ey-rh*1.45*k,ex+rw*0.35,ey-rh*1.5*k,ex+rw,ey-2);ctx.bezierCurveTo(ex+rw*0.45,ey+rh*1.15,ex-rw*0.4,ey+rh*1.25,ex-rw,ey+3);ctx.closePath()};
+  // palpebre pesanti e rughe
+  ctx.strokeStyle=`rgba(0,0,0,${0.32*op})`;ctx.lineWidth=2.2;for(let i=1;i<=2;i++){ctx.beginPath();ctx.moveTo(ex-rw*(1+0.05*i),ey+2-i*3);ctx.bezierCurveTo(ex-rw*0.4,ey-rh*(1.55+0.28*i),ex+rw*0.3,ey-rh*(1.6+0.28*i),ex+rw*(1+0.06*i),ey-3-i*2);ctx.stroke()}
+  ctx.save();lid(1);ctx.clip();
+  const sc2=ctx.createRadialGradient(ex,ey,6,ex,ey,rw*1.05);sc2.addColorStop(0,'#aaa594');sc2.addColorStop(0.6,'#807c6c');sc2.addColorStop(1,'#26231e');ctx.fillStyle=sc2;ctx.fillRect(ex-rw-4,ey-rh*2,rw*2+8,rh*4);
+  // vene: rami irregolari dagli angoli
+  ctx.lineCap='round';
+  for(let i=0;i<16;i++){const side=i%2?1:-1,y0=ey+(hash(i*2.3)-0.5)*rh*0.8;let x=ex+side*rw*1.02,y=y0;ctx.strokeStyle=`rgba(${70+hash(i)*40|0},14,12,${0.5+0.3*hash(i+9)})`;ctx.lineWidth=0.5+hash(i*5)*0.8;ctx.beginPath();ctx.moveTo(x,y);
+   for(let k=0;k<5;k++){x-=side*(7+hash(i*7+k)*8);y+=(hash(i*3+k*1.7)-0.5)*9+(y0-ey)*0.05;ctx.lineTo(x,y)}ctx.stroke()}
+  const dx=clamp((px-ex)/vw*36,-22,22)+tw,dy=3+Math.sin(t*0.7)*1.2,ir=21,pr=9+7*sstep(8,10.5,a)+Math.sin(t*5)*0.8;
+  // iride spenta e cinerea, striata
+  const ig=ctx.createRadialGradient(ex+dx,ey+dy,pr*0.6,ex+dx,ey+dy,ir);ig.addColorStop(0,'#1a1712');ig.addColorStop(0.55,'#54513f');ig.addColorStop(1,'#15130f');ctx.fillStyle=ig;ctx.beginPath();ctx.arc(ex+dx,ey+dy,ir,0,6.2832);ctx.fill();
+  ctx.strokeStyle='rgba(10,8,6,0.55)';ctx.lineWidth=0.6;for(let i=0;i<24;i++){const an=i/24*6.2832;ctx.beginPath();ctx.moveTo(ex+dx+Math.cos(an)*pr,ey+dy+Math.sin(an)*pr);ctx.lineTo(ex+dx+Math.cos(an)*ir,ey+dy+Math.sin(an)*ir);ctx.stroke()}
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(ex+dx,ey+dy,pr,0,6.2832);ctx.fill();
+  // riflesso umido: un filo, non un punto
+  ctx.strokeStyle='rgba(235,235,225,0.28)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(ex+dx,ey+dy,ir*0.72,3.6,4.5);ctx.stroke();
+  // ombra della palpebra superiore sopra il bulbo
+  const sh=ctx.createLinearGradient(0,ey-rh*1.2,0,ey);sh.addColorStop(0,'rgba(0,0,0,0.85)');sh.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sh;ctx.fillRect(ex-rw-4,ey-rh*1.6,rw*2+8,rh*1.6);
+  ctx.restore();
+  ctx.strokeStyle='rgba(0,0,0,0.9)';ctx.lineWidth=2.4;lid(1);ctx.stroke();
+  ctx.strokeStyle='rgba(120,30,26,0.35)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(ex-rw+2,ey+4);ctx.bezierCurveTo(ex-rw*0.4,ey+rh*1.2,ex+rw*0.45,ey+rh*1.1,ex+rw-2,ey-1);ctx.stroke();
+ }
+ ctx.restore();
+}
+
 const Splash={on:true,t0:performance.now(),items:null};
 function splashPose(t){const b=Math.sin(t*1.5),o={},look=sstep(0.55,0.85,Math.sin(t*0.33)*0.5+0.5);
  o.hipY=-8.4+b*0.15;o.lean=0.1+0.02*b;o.fx0=-1.4;o.fy0=0;o.fx1=1.6;o.fy1=0;
