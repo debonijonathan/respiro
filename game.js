@@ -11,10 +11,10 @@ const ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
 /* ===== Salvataggio (localStorage, tutto in try/catch) ===== */
 const Store={
  k:'respiro.save.v1',
- d:{unlocked:1,done:{},cp:{},snap:{},notes:{},mute:false,last:0},
+ d:{unlocked:1,done:{},cp:{},snap:{},notes:{},play:0,mute:false,last:0},
  load(){try{const s=localStorage.getItem(this.k);if(s)Object.assign(this.d,JSON.parse(s));}catch(e){}},
  save(){try{localStorage.setItem(this.k,JSON.stringify(this.d));}catch(e){}},
- reset(){const m=this.d.mute,lg=this.d.lang;this.d={ver:3,lang:lg,unlocked:1,done:{},cp:{},snap:{},notes:{},mute:m,last:0};this.save();}
+ reset(){const m=this.d.mute,lg=this.d.lang;this.d={ver:3,lang:lg,unlocked:1,done:{},cp:{},snap:{},notes:{},play:0,mute:m,last:0};this.save();}
 };
 Store.load();Store.d.notes=Store.d.notes||{};
 /* ===== Lingue =====
@@ -113,6 +113,7 @@ Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt a
 Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
 Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
 Object.assign(TR.en,{'spingi la cassa: ti fa da scudo.':'push the crate: it shields you.'});Object.assign(TR.fr,{'spingi la cassa: ti fa da scudo.':'pousse la caisse : elle te protège.'});Object.assign(TR.de,{'spingi la cassa: ti fa da scudo.':'schieb die Kiste: sie schützt dich.'});
+Object.assign(TR.en,{'e la voce che ti diceva "ancora un po" era la tua.':'and the voice that kept saying "just a little longer" was yours.','Tempo di gioco':'Play time','biglietti':'notes','Condividi':'Share','Link copiato':'Link copied'});Object.assign(TR.fr,{'e la voce che ti diceva "ancora un po" era la tua.':'et la voix qui te disait « encore un peu » était la tienne.','Tempo di gioco':'Temps de jeu','biglietti':'mots','Condividi':'Partager','Link copiato':'Lien copié'});Object.assign(TR.de,{'e la voce che ti diceva "ancora un po" era la tua.':'und die Stimme, die "noch ein bisschen" sagte, war deine.','Tempo di gioco':'Spielzeit','biglietti':'Zettel','Condividi':'Teilen','Link copiato':'Link kopiert'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
 Object.assign(TR.de,{'non farti vedere.':'lass dich nicht sehen.'});
@@ -196,7 +197,7 @@ const Snd={
   if(this.revOut)this.revOut.gain.setTargetAtTime(this.lite?0:(REV[this.ambCh]||0.5),this.ctx.currentTime,0.3)}},
  tick(g){
   if(!this.ctx)return;const c=this.ctx,t=c.currentTime,k=g.k;
-  this.amb(g,t);
+  this.amb(g,t);this.cmTick(g,t);
   this.tg.gain.setTargetAtTime(0.0015+0.012*sstep(0.35,1,k),t,0.2);
   this.hg.gain.setTargetAtTime(0.004+g.noiseLvl*0.5,t,0.05);
   this.hum.frequency.setTargetAtTime(98+g.noiseLvl*30+k*8,t,0.1);
@@ -245,8 +246,9 @@ const Snd={
  // campana lontana: parziali inarmonici, ovattata
  bell(f,vol,dur,lp){[[1,1],[2.01,0.5],[2.76,0.35],[4.07,0.18],[5.4,0.1]].forEach((p,i)=>this.note(f*p[0],vol*p[1],dur/(1+i*0.45),'sine',0.45,null,lp))},
  surf(){return SURF[this.ambCh]||'stone'},
- beat(k){const v=0.35+0.4*k;this.tone(64,34,v,0.22);setTimeout(()=>this.tone(54,30,v*0.7,0.2),150-60*k)},
- boom(v){if(!this.ctx)return;this.env(this.bb,0,'lowpass',200,0.7*v,0.8,0,0.35);this.tone(52,28,0.5*v,0.7,'sine',0.3)},
+ vib(p){try{if(navigator.vibrate&&this.on!==undefined)navigator.vibrate(p)}catch(e){}},
+ beat(k){this.vib(10+16*k);const v=0.35+0.4*k;this.tone(64,34,v,0.22);setTimeout(()=>this.tone(54,30,v*0.7,0.2),150-60*k)},
+ boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;this.env(this.bb,0,'lowpass',200,0.7*v,0.8,0,0.35);this.tone(52,28,0.5*v,0.7,'sine',0.3)},
  // passi: cambiano con la superficie e variano un poco a ogni passo
  step(){if(this.inW>0.05){this.wade();return}const s=this.surf(),r=0.85+Math.random()*0.3,v=0.8+Math.random()*0.4,tn=(...a)=>{if(!this.lite)this.tone(...a)};
   if(s==='wood'){tn(150*r,85*r,0.045*v,0.09,'sine',0.18);this.env(this.wb,0,'bandpass',520*r,0.03*v,0.06,1.2,0.18)}
@@ -284,10 +286,10 @@ const Snd={
   else if(s==='grass')this.env(this.wb,0,'bandpass',2200,0.04,0.14,0.5,0.1);
   else this.env(this.bb,0,'lowpass',320,0.12,0.14,0,0.2)},
  click(){this.env(this.wb,0,'bandpass',1400,0.05,0.05,2.5,0.3);this.tone(220,130,0.08,0.09,'sine',0.25)},
- chime(){this.tone(523,520,0.05,1.4,'sine',0.45);setTimeout(()=>this.tone(784,780,0.04,1.8,'sine',0.45),180)},
+ chime(){this.vib(14);this.tone(523,520,0.05,1.4,'sine',0.45);setTimeout(()=>this.tone(784,780,0.04,1.8,'sine',0.45),180)},
  rumble(){this.env(this.bb,0,'lowpass',130,0.4,1.2,0,0.3)},
  crack(){this.env(this.wb,0,'highpass',1500,0.2,0.25,0,0.35);this.env(this.wb,0,'bandpass',700,0.12,0.18,1,0.35);this.tone(200,50,0.2,0.3,'sine',0.3)},
- collapse(){this.env(this.bb,0,'lowpass',260,0.5,1.6,0,0.35);this.tone(90,24,0.4,1.5,'sine',0.35)},
+ collapse(){this.vib([70,50,140]);this.env(this.bb,0,'lowpass',260,0.5,1.6,0,0.35);this.tone(90,24,0.4,1.5,'sine',0.35)},
  clock(v){this.env(this.wb,0,'bandpass',3000,0.05*v,0.03,3,0.1);this.tone(1700,1500,0.015*v,0.03,'sine',0.1)},
  rewind(){this.tone(1100,90,0.09,0.6,'sawtooth',0.2);this.env(this.wb,0,'bandpass',900,0.12,0.5,0.8,0.2)},
  ping(){this.tone(1320,1318,0.025,0.25,'sine',0.4);setTimeout(()=>this.tone(1760,1758,0.02,0.35,'sine',0.4),110)},
@@ -320,6 +322,98 @@ const Snd={
  mnote(f,at,dur,vol,type){const c=this.ctx,o=c.createOscillator();o.type=type;o.frequency.value=f;
   const g=c.createGain();g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(vol,at+0.01);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
   o.connect(g);g.connect(this.mus);o.start(at);o.stop(at+dur+0.05)},
+ /* ===== Musica dei capitoli =====
+    Pad caldo che respira, basso, qualche nota di carillon. Ogni capitolo ha tonalità e carattere suoi.
+    Con la tensione il suono si scurisce e compare un grappolo dissonante; respirando il pad si apre. */
+ CM:{
+  1:{root:45,scale:[0,3,5,7,10],prog:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],bpm:52,dens:0.22,fm:3.5,vol:1},
+  2:{root:50,scale:[0,1,3,5,7,8,10],prog:[[0,3,7],[1,5,8],[0,3,7],[-2,2,5]],bpm:50,dens:0.16,fm:2,vol:1},
+  3:{root:52,scale:[0,2,3,5,7,9,10],prog:[[0,3,7],[5,9,12],[0,3,7],[-2,2,5]],bpm:56,dens:0.3,fm:3.5,vol:1,motif:true},
+  4:{root:55,scale:[0,2,3,5,7,8,10],prog:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],bpm:68,dens:0.28,fm:2,vol:1},
+  5:{root:49,scale:[0,2,3,5,7,8,10],prog:[[0,3,7],[-4,0,3],[-2,2,5],[3,7,10]],bpm:54,dens:0.3,fm:3.5,vol:1,echo:true},
+  6:{root:41,scale:[0,2,3,5,7,8,10],prog:[[0,3,7],[-4,0,3],[3,7,10],[-2,2,5]],bpm:46,dens:0.08,fm:2,vol:1.1,low:true},
+  7:{root:50,scale:[0,2,4,6,7,9,11],prog:[[0,4,7],[-3,2,6],[-5,-1,4],[-7,-3,0]],bpm:46,dens:0.2,fm:3.5,vol:1},
+  8:{root:48,scale:[0,2,4,5,7,9,11],prog:[[0,4,7],[-5,-1,2],[-3,0,4],[-7,-3,0]],bpm:60,dens:0.38,fm:3.5,vol:1.05}
+ },
+ mf(n){return 440*Math.pow(2,(n-69)/12)},
+ chapMusic(id){
+  if(!this.ctx)return;const c=this.ctx,t=c.currentTime;
+  if(!this.mb){
+   this.mb=c.createGain();this.mb.gain.value=0;this.mb.connect(this.master);
+   const e=c.createGain();e.gain.value=0.6;this.mb.connect(e);e.connect(this.echo);
+   this.padLP=c.createBiquadFilter();this.padLP.type='lowpass';this.padLP.frequency.value=900;this.padLP.Q.value=0.3;
+   this.padG=c.createGain();this.padG.gain.value=1;this.padLP.connect(this.padG);this.padG.connect(this.mb);
+   // basso: seno puro, sotto il pad
+   this.subO=c.createOscillator();this.subO.type='sine';this.subO.frequency.value=55;this.subG=c.createGain();this.subG.gain.value=0.02;this.subO.connect(this.subG);this.subG.connect(this.mb);this.subO.start();
+   // grappolo dissonante (due note a distanza di semitono), compare solo con la tensione
+   const cl=c.createBiquadFilter();cl.type='lowpass';cl.frequency.value=700;this.clG=c.createGain();this.clG.gain.value=0;cl.connect(this.clG);this.clG.connect(this.mb);
+   this.clO=[0,1].map(()=>{const o=c.createOscillator();o.type='triangle';o.frequency.value=220;o.connect(cl);o.start();return o});
+   this.cm=null;this.cmTimer=null;
+  }
+  if(!id){this.mb.gain.cancelScheduledValues(t);this.mb.gain.setTargetAtTime(0,t,0.7);this.cmOn=false;if(this.cmTimer){clearInterval(this.cmTimer);this.cmTimer=null}return}
+  const cfg=this.CM[id];if(!cfg)return;
+  this.cm={id,cfg,step:0,next:t+0.8,pi:5,chord:-1,hist:[]};this.cmOn=true;
+  this.mb.gain.cancelScheduledValues(t);this.mb.gain.setTargetAtTime(1.25*cfg.vol,t,2.2);
+  if(!this.cmTimer)this.cmTimer=setInterval(()=>this.cmSched(),100);
+ },
+ cmPad(f,at,dur,vol,pan){
+  const c=this.ctx,det=this.lite?[0]:[-7,7];
+  det.forEach((d,i)=>{const o=c.createOscillator();o.type=this.lite?'triangle':'sawtooth';o.frequency.value=f;o.detune.value=d;
+   const g=c.createGain();g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(vol,at+2.4);g.gain.setValueAtTime(vol,at+dur);g.gain.linearRampToValueAtTime(0.0001,at+dur+3.2);
+   let out=g;if(c.createStereoPanner&&!this.lite){const p=c.createStereoPanner();p.pan.value=pan*(i?1:-1)*0.6;g.connect(p);out=p}
+   o.connect(g);out.connect(this.padLP);o.start(at);o.stop(at+dur+3.4)});
+  const o2=c.createOscillator();o2.type='sine';o2.frequency.value=f/2;const g2=c.createGain();g2.gain.setValueAtTime(0.0001,at);g2.gain.linearRampToValueAtTime(vol*1.4,at+2.8);g2.gain.setValueAtTime(vol*1.4,at+dur);g2.gain.linearRampToValueAtTime(0.0001,at+dur+3.2);
+  o2.connect(g2);g2.connect(this.padLP);o2.start(at);o2.stop(at+dur+3.4);
+ },
+ cmPluck(f,at,vol,fm,dur){
+  const c=this.ctx,o=c.createOscillator(),m=c.createOscillator(),mg=c.createGain(),g=c.createGain();
+  o.type='sine';o.frequency.value=f;m.type='sine';m.frequency.value=f*fm;
+  mg.gain.setValueAtTime(f*0.9,at);mg.gain.exponentialRampToValueAtTime(f*0.04,at+0.5);
+  m.connect(mg);mg.connect(o.frequency);
+  g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(vol,at+0.006);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+  o.connect(g);g.connect(this.mb);o.start(at);m.start(at);o.stop(at+dur+0.05);m.stop(at+dur+0.05);
+ },
+ cmSched(){
+  const c=this.ctx,cm=this.cm;if(!c||!cm||!this.cmOn)return;const cfg=cm.cfg,spb=60/cfg.bpm,gg=(typeof G!=='undefined'&&G)?G:null,k=gg?gg.k:0,br=gg&&gg.guided;
+  while(cm.next<c.currentTime+0.6){
+   const at=cm.next,st=cm.step;
+   if(st%16===0){
+    const ci=Math.floor(st/16)%cfg.prog.length,ch=cfg.prog[ci],R=cfg.root,dur=spb*8;
+    if(this.on){
+     ch.forEach((n,i)=>{this.cmPad(this.mf(R+n+12),at,dur,0.012,i-1);if(!cfg.low)this.cmPad(this.mf(R+n+24),at+0.15*i,dur,0.005,1-i)});
+     if(cfg.low)ch.forEach((n,i)=>this.cmPad(this.mf(R+n),at,dur,0.02,i-1));
+    }
+    this.subO.frequency.setTargetAtTime(this.mf(R+ch[0]-12),at,0.4);
+    this.clO[0].frequency.setTargetAtTime(this.mf(R+ch[0]+7+12),at,0.5);this.clO[1].frequency.setTargetAtTime(this.mf(R+ch[0]+8+12),at,0.5);
+    cm.chord=ci;
+    if(cfg.motif)cm.motif=[];
+   }
+   // note di carillon: radi, più rade con la tensione, un po' più aperte quando respiri
+   if(this.on&&k<0.8){
+    const beat=st%2===0,p=cfg.dens*(beat?1:0.35)*(1-0.85*k)*(br?1.5:1);
+    if(Math.random()<p){
+     const pool=[];for(let o=12;o<=36;o+=12)for(const d of cfg.scale)pool.push(cfg.root+o+d);
+     let n;
+     if(cfg.motif&&cm.motif.length>=4&&st%16>=8){n=cm.motif[(st/2|0)%cm.motif.length]}
+     else{cm.pi=clamp(cm.pi+((Math.random()*5|0)-2),Math.floor(pool.length*0.25),Math.floor(pool.length*0.85));
+      if(st%16===0&&Math.random()<0.6){const ct=cfg.root+cfg.prog[cm.chord][Math.random()*3|0]+24;cm.pi=pool.reduce((b,v,i)=>Math.abs(v-ct)<Math.abs(pool[b]-ct)?i:b,0)}
+      n=pool[cm.pi];if(cfg.motif&&cm.motif.length<4)cm.motif.push(n)}
+     const v=(br?0.05:0.036)*(0.7+Math.random()*0.5);
+     this.cmPluck(this.mf(n),at,v,cfg.fm,2.6);
+     if(cfg.echo){this.cmPluck(this.mf(n),at+spb*0.75,v*0.5,cfg.fm,2.0);this.cmPluck(this.mf(n),at+spb*1.5,v*0.25,cfg.fm,1.6)}
+    }
+   }
+   cm.next+=spb/2;cm.step++;
+  }
+ },
+ // chiamata a ogni frame dal gioco: il mix segue tensione e respiro
+ cmTick(g,t){
+  if(!this.cmOn||!this.padLP)return;const k=g.k;
+  this.padLP.frequency.setTargetAtTime((900+500*(1-k))*(g.guided?1.35:1)*(1-0.35*k*k),t,0.5);
+  this.padG.gain.setTargetAtTime(1-0.35*k,t,0.6);
+  this.subG.gain.setTargetAtTime(0.02+0.05*k,t,0.5);
+  this.clG.gain.setTargetAtTime(0.045*sstep(0.45,1,k),t,0.6);
+ },
  // nota morbida, con riverbero e, se serve, un filtro che la rende lontana e ovattata
  note(f,vol,dur,type,echo,f1,lp){
   if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime;
@@ -563,7 +657,7 @@ function drawBalloons(g){
  ctx.stroke();
 }
 function startChapter(i,resume,bridge){
- const def=CHAPTERS[i];if(!def)return;Snd.init();Snd.music(false);Input.clear();
+ const def=CHAPTERS[i];if(!def)return;Snd.init();Snd.music(false);Snd.chapMusic(def.id);Input.clear();
  G=newGame(def,def.build());G.initSnap=snapshot();G.cpSnap=G.initSnap;
  let ci=0;if(resume&&Store.d.cp[def.id]){ci=Store.d.cp[def.id];if(ci>=G.cps.length)ci=0;G.cpSnap=Store.d.snap[def.id]||G.initSnap;restore(G.cpSnap)}
  G.cpIdx=ci;for(let j=0;j<=ci;j++)G.cps[j].lit=true;
@@ -681,7 +775,7 @@ function collapseStep(dt){
 
 /* ===== Simulazione ===== */
 function step(dt){
- const g=G,P=g.P;g.time+=dt;
+ const g=G,P=g.P;g.time+=dt;if(g.state==='play')Store.d.play=(Store.d.play||0)+dt;
  if(Input.press){Input.press=false;doPress()}
  if(Input.act){Input.act=false;if(g.state==='play'&&P.mode==='normal'&&g.nearLever)toggleLever(g.nearLever)}
  for(const l of g.lifts)liftStep(g,l,dt);
@@ -751,7 +845,7 @@ function step(dt){
 function cine(html,stay,small){const c=$('card');c.style.fontSize=small?'clamp(17px,4.2vw,30px)':'';c.style.lineHeight=small?'1.5':'';c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
 const MEL=[523.25,587.33,659.25,783.99,659.25,880,783.99,1046.5];
 function startEnding(){
- const g=G,id=g.ch;g.state='ending';g.endT=0;g.cards=0;Snd.chime();
+ const g=G,id=g.ch;g.state='ending';g.endT=0;g.cards=0;Snd.chime();Snd.chapMusic(0);
  Store.d.done[id]=true;Store.d.cp[id]=0;Store.d.snap[id]=null;Store.save();
 }
 function endingStep(g,dt){
@@ -765,12 +859,12 @@ function endingStep(g,dt){
  g.endGlow=sstep(1,15,t);
  g.chd=g.chd||0;const CH=[[13.2,[261.6,329.6,392]],[15.6,[220,261.6,329.6]],[18,[174.6,220,261.6,349.2]]];
  while(g.chd<CH.length&&t>=CH[g.chd][0]){if(!g.skipped)Snd.pad(CH[g.chd][1],0.012,4.5);g.chd++}
- if(t>=10.5&&!g.letter){g.letter=1;const ns=[];for(let i=1;i<=8;i++)if(Store.d.notes[i])ns.push(L(NOTES[i]));if(ns.length)cine('<span style="margin:0 0 14px">'+L('caro te,')+'</span>'+ns.join('<br>'),true,true);else g.letter=2}
- if(t>=21&&g.letter===1){g.letter=2;$('card').classList.remove('on')}
+ if(t>=10.5&&!g.letter){g.letter=1;const ns=[];for(let i=1;i<=8;i++)if(Store.d.notes[i])ns.push(L(NOTES[i]));g.notesAll=ns.length===8;if(ns.length)cine('<span style="margin:0 0 14px">'+L('caro te,')+'</span>'+ns.join('<br>')+(ns.length===8?'<span style="margin:14px 0 0">'+L('e la voce che ti diceva "ancora un po" era la tua.')+'</span>':''),true,true);else g.letter=2}
+ if(t>=(g.notesAll?22:21)&&g.letter===1){g.letter=2;$('card').classList.remove('on')}
  const C=[[23.8,'Respiro<span>'+L('creato da Jonathan De Boni')+'</span>']];
  while(g.cards<C.length&&t>=C[g.cards][0]){cine(C[g.cards][1],g.cards===C.length-1);Snd.chime();g.cards++}
  if(t>23)g.fadeW=clamp((t-23)/2.2,0,1);
- if(t>31.5&&!g.endDone){g.endDone=true;setTimeout(()=>{if(G&&G.endDone){G=null;openMenu()}},50)}
+ if(t>31.5&&!g.endDone){g.endDone=true;setTimeout(()=>{if(G&&G.endDone){G=null;const m=Math.round((Store.d.play||0)/60),n=Object.keys(Store.d.notes||{}).filter(k=>Store.d.notes[k]).length;openMenu(L('Tempo di gioco')+': '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min')+'  ·  '+L('biglietti')+': '+n+'/8')}},50)}
 }
 /* ===== Scene animate =====
    Una scena prende il controllo per qualche secondo: decide la posa del bambino, la paura (T) e i suoni.
@@ -3735,7 +3829,7 @@ function enterGame(){
 $('splash').addEventListener('click',enterGame);
 // ritorno alla schermata iniziale (la partita in corso resta in pausa e si può riprendere)
 function showSplash(){menu.classList.remove('open');paused=true;Input.clear();hideTut();{const c=$('card');c.classList.remove('on','end')}
- Splash.on=true;Splash.t0=performance.now();$('splash').classList.remove('out');document.body.classList.add('splash');Snd.music(true)}
+ Splash.on=true;Splash.t0=performance.now();$('splash').classList.remove('out');document.body.classList.add('splash');Snd.music(true);Snd.chapMusic(0)}
 $('bHome').onclick=showSplash;
 function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
  // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
@@ -3765,8 +3859,9 @@ function buildMenu(){
  $('bAud').textContent=L('Audio: '+(Snd.on?'on':'off'));
  $('bGo').textContent=L(G?'Riprendi':'Continua');
 }
-function openMenu(note){hideTut();Snd.music(true);{const c=$('card');c.classList.remove('on','end')}paused=true;Input.clear();$('note').textContent=note||'';buildMenu();menu.classList.add('open')}
-function closeMenu(){menu.classList.remove('open');paused=false;last=performance.now();if(G)Snd.music(false)}
+function openMenu(note){hideTut();Snd.music(true);Snd.chapMusic(0);{const c=$('card');c.classList.remove('on','end')}paused=true;Input.clear();$('note').textContent=note||'';buildMenu();$('bShare').style.display=(Store.d.done&&CHAPTERS.length&&CHAPTERS.every((c,i)=>Store.d.done[i+1]))?'':'none';menu.classList.add('open')}
+function closeMenu(){menu.classList.remove('open');paused=false;last=performance.now();if(G){Snd.music(false);Snd.chapMusic(G.ch)}}
+$('bShare').onclick=()=>{const u=location.href.split('#')[0],tx='Respiro, un gioco sull\'ansia e sul respiro';try{if(navigator.share){navigator.share({title:'Respiro',text:tx,url:u}).catch(()=>{});return}}catch(e){}try{navigator.clipboard.writeText(u);$('note').textContent=L('Link copiato')}catch(e){}};
 $('bMenu').onclick=()=>G&&!paused?openMenu():closeMenu();
 $('bGo').onclick=()=>{if(G)closeMenu();else startChapter(Math.min(Store.d.last,Store.d.unlocked-1,CHAPTERS.length-1),true)};
 $('bAud').onclick=()=>{Snd.init();Snd.setOn(!Snd.on);syncSnd()};
