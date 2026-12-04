@@ -1546,7 +1546,11 @@ function deadPress(ctx,g,s,hx,fl){
  ctx.strokeStyle='rgba(215,150,105,0.3)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,yb-h*0.52,17,0,6.2832);ctx.stroke();for(let k=0;k<10;k++){const a=k*0.628;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*17,yb-h*0.52+Math.sin(a)*17);ctx.lineTo(cx+Math.cos(a)*23,yb-h*0.52+Math.sin(a)*23);ctx.stroke()}
  ctx.restore()}
 function deadWreck(ctx,g,s,hx,fl,R){
- const t=g.time,u=s.sm-1.0,BODY='#0a0706',RIM='rgba(215,150,105,0.32)';
+ const t=g.time,u=s.sm-1.0,BODY='#0a0706',RIM='rgba(235,170,120,0.55)';
+ // luce calda che resta sul relitto: dopo il crollo la scena si illumina
+ {const k=sstep(0,0.8,u),fl2=0.8+0.2*Math.sin(t*3);ctx.save();ctx.globalCompositeOperation='lighter';
+  const gr=ctx.createRadialGradient(hx,fl-26,10,hx,fl-26,250);gr.addColorStop(0,`rgba(255,185,120,${0.62*k*fl2})`);gr.addColorStop(0.5,`rgba(230,130,80,${0.28*k})`);gr.addColorStop(1,'rgba(220,120,70,0)');ctx.fillStyle=gr;ctx.fillRect(hx-260,fl-290,520,300);
+  const fg=ctx.createRadialGradient(hx,fl,4,hx,fl,200);fg.addColorStop(0,`rgba(255,210,150,${0.34*k})`);fg.addColorStop(1,'rgba(255,200,140,0)');ctx.save();ctx.translate(hx,fl);ctx.scale(1,0.18);ctx.translate(-hx,-fl);ctx.fillStyle=fg;ctx.fillRect(hx-210,fl-210,420,420);ctx.restore();ctx.restore()}
  ctx.lineCap='round';ctx.lineJoin='round';
  // arti spezzati che sbucano da sotto la pressa
  const lim=(pts,w)=>{ctx.strokeStyle=BODY;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(pts[0],pts[1]);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]);ctx.stroke();ctx.strokeStyle=RIM;ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(pts[0],pts[1]-w*0.4);for(let i=2;i<pts.length;i+=2)ctx.lineTo(pts[i],pts[i+1]-w*0.4);ctx.stroke()};
@@ -1621,7 +1625,7 @@ registerMechanic('deadline',{
    const t=g.time,x=s.sm>=0?s.hx+108:s.wx,top=g.camY-30,bot=g.camY+H/sc+30,left=g.camX-60,f=s.f,R=80,fl=12*T,P=g.P,pw=s.pw,kk=s.killed?sstep(0,0.35,s.kt):0,dd=1-pw;
    const hx=x-108+kk*12,hy0=g.camY+H/sc*0.34,hy=hy0+dd*26;
    if(hx+R+90<left)return;
-   if(!s.noFog){const rg=ctx.createLinearGradient(x-6,0,x+80,0);rg.addColorStop(0,`rgba(150,34,22,${0.28+0.22*f})`);rg.addColorStop(1,'rgba(150,34,22,0)');ctx.fillStyle=rg;ctx.fillRect(x-6,top,86,bot-top);
+   if(!s.noFog&&!s.hit){const rg=ctx.createLinearGradient(x-6,0,x+80,0);rg.addColorStop(0,`rgba(150,34,22,${0.28+0.22*f})`);rg.addColorStop(1,'rgba(150,34,22,0)');ctx.fillStyle=rg;ctx.fillRect(x-6,top,86,bot-top);
    const fog=ctx.createLinearGradient(left,0,x-120,0);fog.addColorStop(0,'rgba(4,3,2,0.97)');fog.addColorStop(1,'rgba(4,3,2,0.55)');ctx.fillStyle=fog;ctx.fillRect(left,top,Math.max(0,x-120-left),bot-top);}
    ctx.lineCap='round';ctx.lineJoin='round';
    if(s.hit){deadWreck(ctx,g,s,s.hx,fl,R);deadPress(ctx,g,s,s.hx,fl);return}
