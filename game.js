@@ -505,6 +505,35 @@ const Snd={
    S.every('pad',t,7,9,()=>S.pad([[220,277.2,329.6],[196,246.9,293.7],[174.6,220,261.6]][Math.floor(Math.random()*3)],0.006,7))}
  }
 };
+
+/* ===== Campioni audio opzionali =====
+   Metti i file in audio/ (mp3 o ogg). Per ogni suono: nome.mp3, e facoltativamente nome_1.mp3 ... nome_4.mp3 come varianti (ne parte una a caso).
+   Se un file manca, resta il suono sintetizzato di prima. Cambi qui il volume (v) o l'intonazione casuale (j). */
+const SAMPLES={
+ step_stone:{v:0.5,j:0.08},step_wood:{v:0.5,j:0.08},step_metal:{v:0.45,j:0.08},step_wet:{v:0.5,j:0.1},step_grass:{v:0.4,j:0.08},
+ jump:{v:0.5,j:0.06},land:{v:0.6,j:0.06},cloth:{v:0.5,j:0.1},thud:{v:0.7,j:0.06},
+ splash:{v:0.6,j:0.1},wade:{v:0.5,j:0.1},swim:{v:0.5,j:0.08},plunge:{v:0.8,j:0.05},
+ snap:{v:0.7,j:0.05},debris:{v:0.7,j:0.06},click:{v:0.6,j:0.03},chime:{v:0.6,j:0},
+ boom:{v:0.9,j:0.04},crack:{v:0.8,j:0.05},collapse:{v:0.9,j:0.03},rumble:{v:0.8,j:0.03},
+ creak:{v:0.6,j:0.1},drip:{v:0.5,j:0.12},clink:{v:0.5,j:0.1},clock:{v:0.5,j:0.02},
+ rewind:{v:0.7,j:0},ping:{v:0.5,j:0},glass:{v:0.8,j:0.05},beat:{v:0.7,j:0},
+ keys:{v:0.5,j:0.08}
+};
+{const buf={};let loading=false;
+ const tryLoad=async(name)=>{for(const ext of['mp3','ogg']){try{const r=await fetch('audio/'+name+'.'+ext);if(!r.ok)continue;const ab=await r.arrayBuffer();buf[name]=buf[name]||[];buf[name].push(await Snd.ctx.decodeAudioData(ab));return true}catch(e){}}return false};
+ Snd.loadSamples=async function(){if(loading||!this.ctx)return;loading=true;
+  for(const n of Object.keys(SAMPLES)){if(!(await tryLoad(n)))continue;for(let i=1;i<=4;i++)await tryLoad(n+'_'+i)}};
+ Snd.sample=function(name,mul,rate){const b=buf[name];if(!b||!b.length||!this.ctx||!this.on)return false;const c=this.ctx,d=SAMPLES[name]||{v:0.6,j:0},s=c.createBufferSource();
+  s.buffer=b[Math.floor(Math.random()*b.length)];s.playbackRate.value=(rate||1)*(1+(Math.random()*2-1)*d.j);
+  const g=c.createGain();g.gain.value=d.v*(mul==null?1:mul);s.connect(g);g.connect(this.master);this.sendTo(g,0.1);s.start();return true};
+ Snd.glass=Snd.glass||function(){this.crack()};Snd.keys=function(){if(!this.sample('keys'))this.clink()};
+ const wrap=(m,key,mul)=>{const o=Snd[m];if(!o)return;Snd[m]=function(...a){if(this.sample(typeof key==='function'?key(this,a):key,mul?mul(a):1))return;return o.apply(this,a)}};
+ for(const m of['glass','jump','cloth','thud','splash','wade','swim','plunge','snap','debris','click','chime','boom','crack','collapse','rumble','creak','drip','clink','clock','rewind','ping','glass','beat'])
+  wrap(m,m,(m==='boom'||m==='cloth'||m==='thud'||m==='splash')?(a=>a[0]==null?1:Math.min(1.3,0.4+0.8*a[0])):null);
+ {const o=Snd.land;Snd.land=function(...a){if(this.inW<=0.05&&this.sample('land'))return;return o.apply(this,a)}}
+ {const o=Snd.step;Snd.step=function(...a){if(this.inW<=0.05&&this.sample('step_'+this.surf()))return;return o.apply(this,a)}}
+ const oi=Snd.init;Snd.init=function(){oi.call(this);if(this.ctx)this.loadSamples()};
+}
 // carattere sonoro dei capitoli: [tipo filtro, frequenza, Q, volume] per il rumore chiaro e per quello profondo
 const AMB={1:[['lowpass',650,0.7,0.022],['lowpass',120,0.7,0.07]],2:[['bandpass',520,1.4,0.05],['lowpass',150,0.7,0.03]],
  3:[['lowpass',300,0.7,0.006],['lowpass',70,4,0.05]],4:[['bandpass',2400,0.8,0.006],['lowpass',160,0.7,0.06]],
@@ -2084,7 +2113,7 @@ registerMechanic('chase',{
   if(pc<s.x0-30){s.on=false;s.done=false;s.fin=-1}
   if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise')Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
-  s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;if(s.kind==='keeper')s.ph+=dt*(5+3*clamp(s.prox,0,1));
+  s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;if(s.kind==='keeper'){s.ph+=dt*(5+3*clamp(s.prox,0,1));s.kt=(s.kt||0)-dt;if(s.kt<=0){s.kt=0.5;Snd.keys()}}
   if(s.kind==='noise'){s.pg-=dt;if(s.pg<=0){s.pg=0.85;Snd.note(311,0.03+0.03*clamp(s.prox,0,1),1.6,'sawtooth',0.9,null,520);Snd.note(311,0.012,1.6,'sine',0.9,null,380)}}
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
