@@ -4460,9 +4460,23 @@ function propFree(g,i){const X=i*T+12,near=(x,r)=>Math.abs(x-X)<r;
 function drawProps(g){
  const L=g.L,id=g.def.id,TS=TERRAIN[id]||TERRAIN[1],x0=Math.max(1,Math.floor(g.camX/T)-1),x1=Math.min(L.w-2,Math.ceil((g.camX+W/sc)/T)+1),dark=mixHex(TS.fill,'#000000',0.35),lite=mixHex(TS.fill,'#d8d0c4',0.12);
  for(let i=x0;i<=x1;i++)for(let j=4;j<L.h;j++){
-  if(!L.at(i,j)||L.at(i,j-1)||L.at(i,j-2))continue;const h=hash(i*71+j*13);if(h>0.34||!propFree(g,i))continue;
+  if(!L.at(i,j)||L.at(i,j-1)||L.at(i,j-2))continue;const h=hash(i*71+j*13);if(h>(id===1?0.62:0.34)||!propFree(g,i))continue;
   const x=i*T+4+hash(i*3)*14,y=j*T,v=hash(i*17+j),c=ctx;c.fillStyle=dark;c.strokeStyle=dark;c.lineCap='round';
-  if(id===1){if(v<0.45){c.beginPath();c.moveTo(x-8,y);c.lineTo(x-5,y-4);c.lineTo(x-1,y-3);c.lineTo(x+2,y-7);c.lineTo(x+6,y-3);c.lineTo(x+9,y);c.fill()}
+  if(id===1){c.save();c.translate(x,y);const k=Math.floor(hash(i*7+j*3+1)*11),sc1=1.25+hash(i*11)*0.5;c.scale(sc1,sc1);c.lineWidth=1.4;
+   const lt='rgba(190,200,210,0.22)';
+   if(k===0){c.beginPath();c.moveTo(-8,0);c.lineTo(-5,-4);c.lineTo(-1,-3);c.lineTo(2,-7);c.lineTo(6,-3);c.lineTo(9,0);c.fill()}                 // macerie
+   else if(k===1){c.fillRect(-5,-12,10,12);c.fillStyle=lt;c.fillRect(-5,-12,10,1);c.fillRect(-5,-7,10,0.8);c.fillStyle=dark}                   // bidone
+   else if(k===2){c.beginPath();c.moveTo(-5,0);c.lineTo(-1.5,-13);c.lineTo(1.5,-13);c.lineTo(5,0);c.fill();c.fillRect(-7,-1.5,14,1.5);c.fillStyle=lt;c.fillRect(-2.6,-8,5.2,1.2);c.fillStyle=dark} // cono
+   else if(k===3){c.fillRect(-5,-11,10,11);c.fillRect(-6,-13,12,2.2);c.fillStyle=lt;c.fillRect(-3,-9,1,8);c.fillRect(0,-9,1,8);c.fillRect(3,-9,1,8);c.fillStyle=dark}  // cestino
+   else if(k===4){c.fillRect(-0.8,-30,1.6,30);c.fillRect(-7,-30,14,8);c.fillStyle=lt;c.fillRect(-5.5,-28.5,11,0.8);c.fillStyle=dark}             // cartello
+   else if(k===5){c.beginPath();c.arc(-8,-5,5,0,6.2832);c.stroke();c.beginPath();c.arc(8,-5,5,0,6.2832);c.stroke();c.beginPath();c.moveTo(-8,-5);c.lineTo(-2,-12);c.lineTo(5,-12);c.lineTo(8,-5);c.moveTo(-2,-12);c.lineTo(1,-5);c.lineTo(-8,-5);c.moveTo(5,-12);c.lineTo(6,-15);c.lineTo(9,-15);c.stroke()} // bici
+   else if(k===6){c.fillRect(-0.9,-26,1.8,26);c.beginPath();c.moveTo(-3,-26);c.lineTo(-3,-32);c.lineTo(6,-37);c.lineTo(6,-21);c.lineTo(-3,-26);c.fill();c.strokeStyle=lt;c.lineWidth=0.8;for(let r=0;r<3;r++){c.beginPath();c.arc(6,-29,4+r*3.5,-0.9,0.9);c.stroke()}c.strokeStyle=dark} // megafono sul palo
+   else if(k===7){c.fillRect(-8,-8,10,8);c.fillRect(1,-15,9,15);c.fillStyle=lt;c.fillRect(-8,-8,10,0.9);c.fillRect(1,-15,9,0.9);c.fillStyle=dark}  // casse impilate
+   else if(k===8){c.fillRect(-9,-8,18,1.8);c.fillRect(-8,-6,1.6,6);c.fillRect(6.4,-6,1.6,6);c.fillRect(-9,-14,1.6,6);c.fillRect(-9,-14,18,1.4)}   // panchina
+   else if(k===9){c.beginPath();c.ellipse(0,-14,4,3.4,0,Math.PI,0);c.fill();c.fillRect(-3.6,-14,7.2,13);c.fillRect(-5.5,-2,11,2);c.fillRect(-6.5,-10,3,2);c.fillRect(3.5,-10,3,2)}  // idrante
+   else{c.fillStyle='rgba(160,180,195,0.14)';c.beginPath();c.ellipse(0,0.5,11,1.8,0,0,6.2832);c.fill();c.fillStyle=dark;c.fillRect(-6,-6,2,6);c.fillRect(2,-9,2,9);c.fillRect(-7,-6,10,1.4)}  // pozzanghera e transenna
+   c.restore();continue}
+  if(false){if(v<0.45){c.beginPath();c.moveTo(x-8,y);c.lineTo(x-5,y-4);c.lineTo(x-1,y-3);c.lineTo(x+2,y-7);c.lineTo(x+6,y-3);c.lineTo(x+9,y);c.fill()}
    else if(v<0.75){c.lineWidth=3;c.beginPath();c.moveTo(x-6,y-1);c.lineTo(x+7,y-3);c.stroke();c.lineWidth=1;c.beginPath();c.arc(x+7,y-3,2,0,6.2832);c.stroke()}
    else{c.fillStyle='rgba(160,180,195,0.12)';c.beginPath();c.ellipse(x,y+0.5,9,1.4,0,0,6.2832);c.fill()}}
   else if(id===2){if(v<0.5){c.fillRect(x-4,y-9,8,9);c.fillStyle=lite;c.fillRect(x-4,y-9,8,1.2);c.fillStyle=dark;c.beginPath();c.moveTo(x-4,y-9);c.lineTo(x-1,y-12);c.lineTo(x+2,y-10);c.lineTo(x+4,y-11);c.lineTo(x+4,y-9);c.fill()}
@@ -4603,7 +4617,7 @@ function drawChasmLips(g){
    Ogni oggetto ha un piede, un'ombra di contatto e qualche sasso o filo d'erba intorno: sembra piantato nel terreno del capitolo.
    Le lampade cambiano forma a ogni capitolo (lampione, lampada a olio, lampada da terra, lampada industriale, lanterna su un cumulo di sassi,
    lanterna di ferro, lanterna da nave, lanterna di legno). */
-const LAMP_HEAD={1:[6,-44],2:[0,-34],3:[0,-34],4:[0,-37],5:[5,-30],6:[0,-34],7:[5,-29],8:[0,-40]};
+const LAMP_HEAD={1:[9,-70],2:[0,-34],3:[0,-34],4:[0,-37],5:[5,-30],6:[0,-34],7:[5,-29],8:[0,-40]};
 function contactShadow(c,x,y,rx,a){c.save();c.fillStyle=`rgba(0,0,0,${a})`;c.beginPath();c.ellipse(x,y+0.4,rx,1.7,0,0,6.2832);c.fill();c.restore()}
 // sassi, erba o una pozza intorno al piede: lega l'oggetto al terreno del capitolo
 function footBlend(c,id,x,y,seed){
@@ -4621,7 +4635,7 @@ function lampGlass(c,x,y,w,h,glow,rad){
 }
 // x,y = punto in cui la lampada tocca il terreno; glow 0 = spenta
 function drawLamp(c,id,x,y,glow,t,seed){
- c.save();c.translate(x,y);
+ c.save();c.translate(x,y);if(id===1)c.scale(1.55,1.55);
  contactShadow(c,0,0,9,0.38);footBlend(c,id,0,0,seed);
  const D='#050606';c.fillStyle=D;c.strokeStyle=D;c.lineCap='round';c.lineJoin='round';
  if(id===1){ // lampione: basamento, palo rastremato con anelli, braccio curvo, cappello e lente
@@ -4740,7 +4754,7 @@ function drawWorld(g){
  // luci
  ctx.save();ctx.globalCompositeOperation='lighter';
  for(const l of g.lamps){if(l.cp&&!g.cps[l.i].lit)continue;if(l.x<g.camX-150||l.x>g.camX+W/sc+150)continue;
-  const f=0.9+0.1*Math.sin(g.time*9+l.x),r=g.def.id===1?100:110,hd=LAMP_HEAD[g.def.id]||[0,-34],hx=l.x+hd[0],hy=l.y+hd[1];
+  const f=0.9+0.1*Math.sin(g.time*9+l.x),r=g.def.id===1?135:110,hd=LAMP_HEAD[g.def.id]||[0,-34],hx=l.x+hd[0],hy=l.y+hd[1];
   const lg=ctx.createRadialGradient(hx,hy,0,hx,hy,r);lg.addColorStop(0,`rgba(255,226,170,${0.6*f})`);lg.addColorStop(1,'rgba(255,226,170,0)');
   ctx.fillStyle=lg;ctx.fillRect(hx-r,hy-r,2*r,2*r)}
  ctx.restore();
