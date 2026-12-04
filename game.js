@@ -113,7 +113,7 @@ Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt a
 Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
 Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
 Object.assign(TR.en,{'spingi la cassa: ti fa da scudo.':'push the crate: it shields you.'});Object.assign(TR.fr,{'spingi la cassa: ti fa da scudo.':'pousse la caisse : elle te protège.'});Object.assign(TR.de,{'spingi la cassa: ti fa da scudo.':'schieb die Kiste: sie schützt dich.'});
-Object.assign(TR.en,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'on the ladder: hold jump to climb, down to descend.','un cunicolo basso: ci si striscia dentro.':'a low tunnel: you crawl through it.','scendi. sotto c\'è un passaggio basso, poi risali.':'go down. a low passage below, then climb back up.'});Object.assign(TR.fr,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'sur l\'échelle : maintiens saut pour monter, bas pour descendre.','un cunicolo basso: ci si striscia dentro.':'un tunnel bas : on y rampe.','scendi. sotto c\'è un passaggio basso, poi risali.':'descends. un passage bas en dessous, puis remonte.'});Object.assign(TR.de,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'an der Leiter: Sprung halten zum Klettern, unten zum Absteigen.','un cunicolo basso: ci si striscia dentro.':'ein niedriger Tunnel: man kriecht hindurch.','scendi. sotto c\'è un passaggio basso, poi risali.':'geh hinunter. unten ein niedriger Gang, dann wieder hinauf.'});
+Object.assign(TR.en,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'on the ladder: hold jump to climb, down to descend.','un cunicolo basso: ci si striscia dentro.':'a low tunnel: you crawl through it.','scendi nel buio. laggiù c\'è una luce.':'go down into the dark. there is a light down there.','quattro luci aprono l\'ultima porta.':'four lights open the last door.'});Object.assign(TR.fr,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'sur l\'échelle : maintiens saut pour monter, bas pour descendre.','un cunicolo basso: ci si striscia dentro.':'un tunnel bas : on y rampe.','scendi nel buio. laggiù c\'è una luce.':'descends dans le noir. il y a une lumière en bas.','quattro luci aprono l\'ultima porta.':'quatre lumières ouvrent la dernière porte.'});Object.assign(TR.de,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'an der Leiter: Sprung halten zum Klettern, unten zum Absteigen.','un cunicolo basso: ci si striscia dentro.':'ein niedriger Tunnel: man kriecht hindurch.','scendi nel buio. laggiù c\'è una luce.':'geh hinunter ins Dunkel. dort unten ist ein Licht.','quattro luci aprono l\'ultima porta.':'vier Lichter öffnen die letzte Tür.'});
 Object.assign(TR.en,{'e la voce che ti diceva "ancora un po" era la tua.':'and the voice that kept saying "just a little longer" was yours.','Tempo di gioco':'Play time','biglietti':'notes','Condividi':'Share','Link copiato':'Link copied'});Object.assign(TR.fr,{'e la voce che ti diceva "ancora un po" era la tua.':'et la voix qui te disait « encore un peu » était la tienne.','Tempo di gioco':'Temps de jeu','biglietti':'mots','Condividi':'Partager','Link copiato':'Lien copié'});Object.assign(TR.de,{'e la voce che ti diceva "ancora un po" era la tua.':'und die Stimme, die "noch ein bisschen" sagte, war deine.','Tempo di gioco':'Spielzeit','biglietti':'Zettel','Condividi':'Teilen','Link copiato':'Link kopiert'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
@@ -2720,16 +2720,17 @@ extendChapter(7,406,{floorTop:9},(o,L)=>{
 extendChapter(8,300,{noCeil:true},(o,L)=>{
  L=deepen(o,30);L.wells.push({x0:198,x1:210});{const W=L;
   W.clear(199,12,4,16);W.clear(206,12,4,16);W.clear(203,27,3,1);   // due pozzi e, in fondo, un cunicolo basso
-  o.mech.ladder=[{x:202,top:12,bot:28,dir:1},{x:209,top:12,bot:28,dir:1}];
-  o.hints.push({x:194,t:'scendi. sotto c\'è un passaggio basso, poi risali.'});}
+  o.mech.ladder=[];   // nessuna scala: in fondo c'è una lanterna, e la sua luce costruisce i gradini per risalire
+  o.mech.lantern.push({x:206,y:28,key:'L',tiles:[[208,26,2],[206,24,2],[208,22,2],[206,20,2],[208,18,2],[206,16,2],[208,14,2]]});
+  o.hints.push({x:194,t:'scendi nel buio. laggiù c\'è una luce.'});}
  o.cps.push({x:212,y:12},{x:244,y:12});
  L.clear(224,12,4,3);
  o.mech.lantern.push({x:218,y:12,key:'L',tiles:[[224,12,4]]});
  L.solid(234,7,3,5);L.solid(237,10,1,2);o.lifts.push({id:'LL2',x:232,y:12,ty:7,w:2,speed:40,loop:true});o.mech.lantern.push({x:235,y:7,key:'L'});o.mech.noise.push(nz(236,7,5,.3,0,.4));
  o.mech.fear=[{x:248,y:12}];o.mech.lantern.push({x:252,y:12,key:'L'});
- gateKeys(o,L,264,'L');
+ gateKeys(o,L,264,'L');o.doors[o.doors.length-1].keys.n=4;
  L.solid(280,6,14,6);o.mech.wind={x:271,w:9,top:6,bot:12};o.cps.push({x:268,y:12});o.exit={x:290,y:6};
- o.hints.push({x:213,t:"tre luci aprono l'ultima porta."},{x:267,t:'i palloncini salgono. lasciati portare, poi vai a destra.',late:1});
+ o.hints.push({x:213,t:"quattro luci aprono l'ultima porta."},{x:267,t:'i palloncini salgono. lasciati portare, poi vai a destra.',late:1});
 });
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
 function fxAdd(type,x,y,vx,vy,life,size){G.fx.push({type,x,y,vx,vy,life,max:life,size,r:Math.random()*6.28,vr:(Math.random()-.5)*8})}
