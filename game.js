@@ -1130,12 +1130,16 @@ registerMechanic('eyes',{
    if(near&&!e.off&&!e.covered){
     e.ang=e.dir+e.sw*Math.sin(g.time*e.sp+e.ph);
     e.rc=(e.rc||0)-dt;   // il cono si ricalcola a 30 Hz: la simulazione gira a 120 Hz e i raggi sono la parte più cara
-    if(e.rc<=0||!e.poly.length){e.rc=1/30;e.poly=[];const N=14;for(let i=0;i<=N;i++){const a=e.ang-e.fov+2*e.fov*i/N,d=castRay(e.px,e.py,a,e.range);e.poly.push([e.px+Math.cos(a)*d,e.py+Math.sin(a)*d])}}
+    if(e.rc<=0||!e.poly.length){e.rc=1/30;e.poly=[];const N=14,angs=[];for(let i=0;i<=N;i++)angs.push(e.ang-e.fov+2*e.fov*i/N);
+     // le casse proiettano un'ombra netta: raggi extra verso i loro angoli, così il fascio non le attraversa
+     for(const b of g.boxes){if(Math.abs(b.x+b.w/2-e.px)>e.range+30)continue;
+      for(const c of[[b.x,b.y],[b.x+b.w,b.y],[b.x,b.y+b.h],[b.x+b.w,b.y+b.h]]){let da=Math.atan2(c[1]-e.py,c[0]-e.px)-e.ang;da=Math.atan2(Math.sin(da),Math.cos(da));if(Math.abs(da)<e.fov){angs.push(e.ang+da-0.0035);angs.push(e.ang+da+0.0035)}}}
+     angs.sort((p,q)=>p-q);for(const a of angs){const d=castRay(e.px,e.py,a,e.range);e.poly.push([e.px+Math.cos(a)*d,e.py+Math.sin(a)*d])}}
     for(const p of pts){const dx=p[0]-e.px,dy=p[1]-e.py,d=Math.hypot(dx,dy);if(d>e.range)continue;
      let da=Math.atan2(dy,dx)-e.ang;da=Math.atan2(Math.sin(da),Math.cos(da));
      if(Math.abs(da)<=e.fov&&los(e.px,e.py,p[0],p[1])){seen=true;prox=Math.max(prox,1-d/e.range)}}
    }
-   e.alert=clamp(e.alert+(seen?4.5:-0.9)*dt,0,1);if(seen&&!e.hit){e.hit=true;if(e.alert<0.9)g.T+=3}if(!seen)e.hit=false;e.prox=lerp(0.6,1.4,prox);
+   e.alert=clamp(e.alert+(seen?(e.up||4.5):-0.9)*dt,0,1);if(seen&&!e.hit){e.hit=true;if(e.alert<0.9)g.T+=3}if(!seen)e.hit=false;e.prox=lerp(0.6,1.4,prox);
   }
  },
  contrib(g,list){
@@ -2700,7 +2704,7 @@ extendChapter(2,392,{},(o,L)=>{
  const lowEye=(x,ph)=>({x,y:6.3,dir:Math.PI/2,sw:0.8,sp:0.8,ph,fov:0.12,range:7});
  o.mech.eyes.push(lowEye(228,0),lowEye(236,2),lowEye(243,4));
  L.solid(252,8,3,4);o.levers.push({id:'lE',x:253,y:8});o.keys.push({x:261,y:12,g:'B'});L.solid(265,10,2,2);
- o.mech.eyes.push({x:264.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:18,stalk:false,lever:'lE'});
+ o.mech.eyes.push({x:264.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:18,stalk:false,lever:'lE',gain:0.42,up:2.2});
  L.clear(272,12,12,3);o.lifts.push({id:'LB3',x:272,y:12,tx:282,w:2,speed:45,loop:true});o.keys.push({x:277,y:11.6,g:'B'});
  o.mech.eyes.push(ce(278,0.6,0.7,1));
  gateKeys(o,L,298,'B');o.lamps.push({x:226,y:12},{x:270,y:12},{x:318,y:12},{x:384,y:12});
