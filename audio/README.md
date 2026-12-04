@@ -36,3 +36,8 @@ Niente vento ambientale. Brevi (sotto i 3 s tranne dove indicato), mono va bene,
 | glass | orologio schiacciato (cap. 4) | vetro che si rompe, 1 s |
 | beat | battito del cuore (panico) | battito basso "dum-dum", 0.4 s |
 | keys | mazzo di chiavi del Custode (cap. 6) | chiavi che tintinnano, 0.4 s, con varianti |
+
+## Origine dei file
+- Registrazioni vere (Kenney, CC0, nessun credito richiesto ma gradito: kenney.nl): `step_stone`, `step_wood`, `step_grass`, `step_metal`, `jump`, `land`, `cloth`, `thud`, `snap`, `debris`, `click`, `chime`, `crack`, `glass`, `creak`, `clink`, `keys` (da `tools/import_real_audio.py`).
+- Sintetizzati (`tools/gen_audio.py`): `step_wet`, `splash`, `wade`, `swim`, `plunge`, `boom`, `collapse`, `rumble`, `drip`, `clock`, `rewind`, `ping`, `beat`.
+- Se rigeneri con `gen_audio.py` sovrascrivi tutto: rilancia poi `import_real_audio.py`.
