@@ -519,9 +519,11 @@ const SAMPLES={
  rewind:{v:0.11,j:0},ping:{v:0.055,j:0},glass:{v:0.193,j:0.05},beat:{v:0.193,j:0},
  keys:{v:0.066,j:0.08}
 };
+/* Suoni: di default il sintetizzatore originale. I file in audio/ (registrazioni vere) si attivano mettendo USE_SAMPLES a true. */
+const USE_SAMPLES=false;
 {const buf={};let loading=false;
  const tryLoad=async(name)=>{try{const r=await fetch('audio/'+name+'.mp3');if(!r.ok)return false;const ab=await r.arrayBuffer();const d=await Snd.ctx.decodeAudioData(ab);(buf[name]=buf[name]||[]).push(d);return true}catch(e){return false}};
- Snd.loadSamples=async function(){if(loading||!this.ctx||location.protocol==='file:')return;loading=true;
+ Snd.loadSamples=async function(){if(!USE_SAMPLES||loading||!this.ctx||location.protocol==='file:')return;loading=true;
   const names=Object.keys(SAMPLES);let k=0;const worker=async()=>{while(k<names.length){const n=names[k++];if(!(await tryLoad(n)))continue;let ok=true;for(let i=1;i<=4&&ok;i++)ok=await tryLoad(n+'_'+i)}};
   await Promise.all([worker(),worker(),worker(),worker()])};
  Snd.sample=function(name,mul,rate){const b=buf[name];if(!b||!b.length||!this.ctx||!this.on)return false;const c=this.ctx,d=SAMPLES[name]||{v:0.6,j:0},s=c.createBufferSource();
