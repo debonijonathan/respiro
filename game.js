@@ -1854,11 +1854,11 @@ registerMechanic('stilltime',{
    Una versione gigante e curva di te, fatta della materia degli echi. Rifà i tuoi passi con molti secondi di ritardo
    (salti compresi) e se ti raggiunge ti schiaccia. Correre non serve: segue sempre. L'unica cosa che lo scioglie è fermarsi e respirare. */
 registerMechanic('twin',{
- init(g,d){return{x0:d.x0*T,x1:d.x1*T,D:d.delay||6.5,need:d.need||3.5,buf:[],dis:0,gone:false,dead:false,e:null,rise:0,near:0,fx:0,dying:0,fz:null}},
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,D:d.delay||6.5,nd:d.need||3.5,buf:[],dis:0,gone:false,dead:false,e:null,rise:0,near:0,fx:0,dying:0,fz:null,nd0:d.need||2.2,fk:0,own:false}},
  update(g,dt,s){
   const P=g.P,pc=P.x+6;
   if(g.state==='collapse'){s.dead=true;s.near=0;return}
-  if(s.dead&&g.state==='play'){s.dead=false;s.buf.length=0;s.dis=0;s.e=null;s.rise=0;s.gone=false;s.dying=0;s.fz=null;g.focus=null}
+  if(s.dead&&g.state==='play'){s.dead=false;s.buf.length=0;s.dis=0;s.e=null;s.rise=0;s.gone=false;s.dying=0;s.fz=null;s.fk=0;s.own=false;g.focus=null}
   s.near=0;
   if(g.state!=='play'||s.gone)return;
   if(pc<s.x0||pc>s.x1){if(pc<s.x0){s.buf.length=0;s.e=null;s.rise=0;s.dis=0}return}
@@ -1874,33 +1874,35 @@ registerMechanic('twin',{
    return}
   if(s.rise<=0){Snd.creak(48,30,0.12,1.6);g.jolt=Math.max(g.jolt||0,2)}
   s.rise=Math.min(1,s.rise+dt/1.4);
-  const sc=3.6*(1-0.25*s.dis/s.need),ex=s.e[1],ey=s.e[2],seen=Math.abs(ex-P.x)<16*T;
+  const tsc=3.6*(1-0.25*s.dis/s.nd),ex=s.e[1],ey=s.e[2],seenD=Math.min(16*T,0.8*W/sc),seen=Math.abs(ex-P.x)<seenD;
+  s.nd=clamp(0.65*seenD/SPEED,1.2,s.nd0);
   // si scioglie solo se lo hai davanti agli occhi: respira finché è vicino
-  if(g.guided&&seen)s.dis=Math.min(s.need,s.dis+dt);else s.dis=Math.max(0,s.dis-dt*0.5);
+  if(g.guided&&seen)s.dis=Math.min(s.nd,s.dis+dt);else s.dis=Math.max(0,s.dis-dt*0.5);
   s.near=clamp(1-Math.abs(ex-P.x)/(14*T),0,1);
-  if(s.dis>=s.need){s.dying=0.001;s.fz=s.e;Snd.chime();g.jolt=Math.max(g.jolt||0,3);return}
+  {const w=Math.abs(ex-P.x)<seenD*1.35;s.fk=clamp(s.fk+(w?dt*2:-dt*2),0,1);if(s.fk>0){g.focus={x:(P.x+6+ex+5)/2,k:s.fk};s.own=true}else if(s.own){g.focus=null;s.own=false}}
+  if(s.dis>=s.nd){s.dying=0.001;s.fz=s.e;Snd.chime();g.jolt=Math.max(g.jolt||0,3);return}
   // schiaccia chi tocca
-  const hb={x:ex+5-sc*5,y:ey+21-sc*21+14,w:sc*10,h:sc*21-14};
+  const hb={x:ex+5-tsc*5,y:ey+21-tsc*21+14,w:tsc*10,h:tsc*21-14};
   if(s.rise>0.8&&ov(P,hb)){g.domName='twin';collapse('crush')}
  },
  contrib(g,s){if(!s.e||s.gone||g.state!=='play')return{rate:0,expo:0};return{rate:9*s.near*s.near,expo:0.35*s.near}},
  drawFront(ctx,g,s){
   const P=g.P,t=g.time;
   if(s.e&&!s.gone){
-   const e=s.e,k=s.rise,dy=s.dying>0?sstep(0,2.1,s.dying):0,pr=s.dying>0?1:s.dis/s.need,sc=3.6*(1-0.25*pr)*(1-0.35*dy),x=e[1]+5,y=e[2]+21,cy=y-sc*11;
+   const e=s.e,k=s.rise,dy=s.dying>0?sstep(0,2.1,s.dying):0,pr=s.dying>0?1:s.dis/s.nd,tsc=3.6*(1-0.25*pr)*(1-0.35*dy),x=e[1]+5,y=e[2]+21,cy=y-tsc*11;
    if(x>g.camX-200&&x<g.camX+W/sc+200){
     const base=e[4]||STAND,pose=Object.assign({},base,{lean:(base.lean||0)+0.32,headT:0.75,hx0:2.6,hy0:-16.5,hx1:1,hy1:-15.5});
     // foschia viola attorno alla figura
-    const hz=ctx.createRadialGradient(x,cy,10,x,cy,sc*30);hz.addColorStop(0,`rgba(58,44,112,${0.38*k*(1-pr)})`);hz.addColorStop(1,'rgba(58,44,112,0)');ctx.fillStyle=hz;ctx.fillRect(x-sc*30,cy-sc*30,sc*60,sc*60);
+    const hz=ctx.createRadialGradient(x,cy,10,x,cy,tsc*30);hz.addColorStop(0,`rgba(58,44,112,${0.38*k*(1-pr)})`);hz.addColorStop(1,'rgba(58,44,112,0)');ctx.fillStyle=hz;ctx.fillRect(x-tsc*30,cy-tsc*30,tsc*60,tsc*60);
     // le sue stesse ombre appena prima
-    for(let i=2;i>=1;i--){const q=echoAt(s,t-s.D-0.2*i);if(!q)continue;ctx.save();ctx.globalAlpha=0.16*k*(1-pr)/i;ctx.translate(q[1]+5,q[2]+21);ctx.scale(q[3]*sc,sc);drawRig(pose,'#17132f','#100d24','rgba(190,180,255,0.4)',{sw:0,hd:0},{t:t,k:0.2,gaze:true});ctx.restore()}
-    ctx.save();ctx.globalAlpha=k*(1-0.55*Math.min(1,s.dis/s.need))*(1-dy)*(pr>0.05?0.85+0.15*Math.sin(t*40):1);ctx.translate(x+(pr>0.05?(Math.random()-.5)*2*pr:0),y+(1-k)*60);ctx.scale(e[3]*sc,sc);
+    for(let i=2;i>=1;i--){const q=echoAt(s,t-s.D-0.2*i);if(!q)continue;ctx.save();ctx.globalAlpha=0.16*k*(1-pr)/i;ctx.translate(q[1]+5,q[2]+21);ctx.scale(q[3]*tsc,tsc);drawRig(pose,'#17132f','#100d24','rgba(190,180,255,0.4)',{sw:0,hd:0},{t:t,k:0.2,gaze:true});ctx.restore()}
+    ctx.save();ctx.globalAlpha=k*(1-0.55*Math.min(1,s.dis/s.nd))*(1-dy)*(pr>0.05?0.85+0.15*Math.sin(t*40):1);ctx.translate(x+(pr>0.05?(Math.random()-.5)*2*pr:0),y+(1-k)*60);ctx.scale(e[3]*tsc,tsc);
     drawRig(pose,'#120e26','#0b091a','rgba(190,180,255,0.7)',{sw:0,hd:0},{t:t,k:0.2,gaze:true});ctx.restore();
     // onde sorde che partono da lui
-    ctx.save();ctx.lineWidth=1.2;const ph=(t*0.5)%1;for(let j=0;j<3;j++){const p=(ph+j/3)%1;ctx.strokeStyle=`rgba(112,92,208,${(1-p)*0.4*k*(1-pr)})`;ctx.beginPath();ctx.ellipse(x,cy,sc*(8+p*20),sc*(10+p*22),0,0,6.2832);ctx.stroke()}ctx.restore()}
+    ctx.save();ctx.lineWidth=1.2;const ph=(t*0.5)%1;for(let j=0;j<3;j++){const p=(ph+j/3)%1;ctx.strokeStyle=`rgba(112,92,208,${(1-p)*0.4*k*(1-pr)})`;ctx.beginPath();ctx.ellipse(x,cy,tsc*(8+p*20),tsc*(10+p*22),0,0,6.2832);ctx.stroke()}ctx.restore()}
   }
   // il respiro che lo scioglie: un anello intorno a te
-  if(s.dis>0.02&&!s.gone&&!s.dying){const pr=s.dis/s.need;ctx.save();ctx.strokeStyle=`rgba(205,195,255,${0.3+0.5*pr})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(P.x+6,P.y+12,19,-1.5708,-1.5708+6.2832*pr);ctx.stroke();ctx.restore()}
+  if(s.dis>0.02&&!s.gone&&!s.dying){const pr=s.dis/s.nd;ctx.save();ctx.strokeStyle=`rgba(205,195,255,${0.3+0.5*pr})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(P.x+6,P.y+12,19,-1.5708,-1.5708+6.2832*pr);ctx.stroke();ctx.restore()}
  }
 });
 /* ===== Ponte 5→6: le sbarre. Fuori dal rumore ti chiudi dentro, e sembra sicuro ===== */
