@@ -616,7 +616,7 @@ function castRay(x,y,a,max){const c=Math.cos(a),s=Math.sin(a);let d=0;while(d<ma
 /* ===== Costruzione di un capitolo ===== */
 function newGame(def,b){
  const g={def,L:b.L,ch:def.id,time:0,T:0,k:0,state:'play',stT:0,fade:1,iris:1,fadeW:0,pulse:0,hp:0,bph:0,bt:0,guided:false,
-  still:0,shelter:0,light:0,noiseLvl:0,breathAmp:0,expo:0,shake:0,camX:0,camY:0,cpIdx:0,nearLever:null,cpSnap:null,fx:[],death:null,domT:-99,domName:'',an:{run:0,sw:0,swv:0,hd:0,hdv:0,br:0,push:0,land:0,air:0},ba:0};
+  still:0,shelter:0,light:0,noiseLvl:0,breathAmp:0,expo:0,shake:0,camX:0,camY:0,cpIdx:0,nearLever:null,cpSnap:null,fx:[],death:null,domT:-99,domName:'',an:{run:0,sw:0,swv:0,hd:0,hdv:0,br:0,push:0,land:0,air:0,lad:0},ba:0};
  g.P={mode:'normal',noGrab:0,ht:0,ct:0,top:0,hx0:0,hy0:0,hx1:0,hy1:0,x:0,y:0,w:12,h:23,vx:0,vy:0,on:false,face:1,walk:0,lx:0,coy:0,buf:0,snT:2,stumble:0,stepN:0,pushing:false,hitX:false};
  g.cps=b.cps.map(c=>({x:c.x,y:c.y,lit:false}));
  g.boxes=(b.boxes||[]).map(o=>({isBox:true,fixed:!!o.fix,x:o.x*T+0.5,y:(o.y+1)*T-23,ox:o.x*T+0.5,oy:(o.y+1)*T-23,w:23,h:23,vx:0,vy:0,on:false}));
@@ -822,7 +822,8 @@ function playerStep(dt,nerv){
   if(g.guided)g.bt+=dt;else g.bt=0;
   P.snT-=dt;if(P.snT<0){P.snT=lerp(4,1.2,nerv)+Math.random()*2;if(nerv>0.25&&ax)P.stumble=0.16}
   P.stumble=Math.max(0,P.stumble-dt);
-  const crawl=P.on&&(solidAt(P.x+2,P.y-3)||solidAt(P.x+P.w-2,P.y-3));P.cr=(P.cr||0)+((crawl?1:0)-(P.cr||0))*Math.min(1,dt*9);
+  const crawl=P.on&&(solidAt(P.x+2,P.y-3)||solidAt(P.x+P.w-2,P.y-3)||(ax!==0&&solidAt(P.x+6+ax*13,P.y-3)));P.cr=(P.cr||0)+((crawl?1:0)-(P.cr||0))*Math.min(1,dt*9);
+  P.cdT=(P.cdT||0)-dt;if(P.cr>0.7&&P.on&&Math.abs(P.vx)>20&&P.cdT<=0){P.cdT=0.26;dust(P,1)}
   const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55*(0.2+0.8*sstep(0.2,2.0,g.pushDur||0)):1)*(1-0.22*P.cr);
   const acc=(ax?(P.on?1300:950):(P.on?1700:200))*(1-0.45*nerv);   // anche in aria si ripartisce senza ritardo
   P.vx+=clamp(tgt-P.vx,-acc*dt,acc*dt);
@@ -3476,7 +3477,7 @@ function animStep(g,dt){
  an.br+=((g.guided?1:0)-an.br)*Math.min(1,dt*(g.guided?3.5:4));
  an.push+=((P.pushing?1:0)-an.push)*Math.min(1,dt*8);
  an.air+=((P.on||P.mode!=='normal'?0:1)-an.air)*Math.min(1,dt*14);
- an.land=Math.max(0,an.land-dt*6);
+ an.land=Math.max(0,an.land-dt*6);an.lad+=((P.mode==='ladder'?1:0)-an.lad)*Math.min(1,dt*13);
  if(g.guided&&Math.random()<dt*18){
   const a=Math.random()*6.28,cx=P.x+6,cy=P.y+11;
   if(g.bph<0.4)fxAdd('mote',cx+Math.cos(a)*34,cy+Math.sin(a)*34,-Math.cos(a)*30,-Math.sin(a)*30,1.0,0.9);
@@ -3540,19 +3541,22 @@ function hangPose(g){
  o.headT=lerp(-0.3,0.05,c);o.chest=1;return o;
 }
 function ladderPose(g){
- const P=g.P,ph=P.lph||0,s=Math.sin(ph),o={};
- o.hipY=-12.2;o.lean=0.04;
- o.fx0=2.6;o.fy0=-2.2-3.4*Math.max(0,s);o.fx1=3.2;o.fy1=-2.2-3.4*Math.max(0,-s);
- const shy=o.hipY-8;
- o.hx0=5.2;o.hy0=shy-3-3.2*s;o.hx1=5.6;o.hy1=shy-3+3.2*s;
- o.headT=-0.3;o.chest=1;return o;
+ const P=g.P,ph=P.lph||0,s=Math.sin(ph),c=Math.cos(ph),o={},mv=Math.min(1,Math.abs(P.vy)/50),sl=P.vy>5?1:0,t=g.time;
+ const reach=1-sstep(0,0.3,P.lt||0);   // appena afferrata la scala: le braccia partono dall'alto
+ o.hipY=-12.2+0.45*Math.abs(c)*mv-0.4*sl+Math.sin(t*1.5)*0.12*(1-mv);
+ o.lean=0.04+0.05*s*mv*(1-sl);
+ // piedi: appoggiano sui pioli a turno; in discesa veloce penzolano
+ o.fx0=2.6-0.8*sl;o.fy0=-2.2-3.4*Math.max(0,s)*(1-0.65*sl)+sl*1.2;o.fx1=3.2+0.6*sl;o.fy1=-2.2-3.4*Math.max(0,-s)*(1-0.65*sl)+sl*0.6;
+ const shy=o.hipY-8,hs=3.2*(1-0.85*sl);
+ o.hx0=5.2;o.hy0=shy-3-hs*s-3.2*reach;o.hx1=5.6;o.hy1=shy-3+hs*s-3.2*reach*0.6;
+ o.headT=-0.3+0.1*s*mv+0.12*sl;o.chest=1+0.02*Math.sin(t*1.6);return o;
 }
 function crawlPose(g){
- const P=g.P,ph=P.walk,s=Math.sin(ph),c=Math.cos(ph),run=Math.min(1,Math.abs(P.vx)/50),o={};
- o.hipY=-5.4;o.lean=0.95;
+ const P=g.P,ph=P.walk,s=Math.sin(ph),c=Math.cos(ph),run=Math.min(1,Math.abs(P.vx)/50),o={},t=g.time;
+ o.hipY=-5.4+0.55*Math.abs(c)*run+Math.sin(t*1.7)*0.1*(1-run);o.lean=0.95+0.05*s*run;
  o.fx0=-4+s*2.4*run;o.fy0=-Math.max(0,c)*1.4*run;o.fx1=-1.2-s*2.4*run;o.fy1=-Math.max(0,-c)*1.4*run;
- o.hx0=8+s*1.8*run;o.hy0=-1.4;o.hx1=6.2-s*1.8*run;o.hy1=-1.8;
- o.headT=0.5;o.chest=1.05;return o;
+ o.hx0=8+s*1.8*run;o.hy0=-1.4-Math.max(0,-s)*1.5*run;o.hx1=6.2-s*1.8*run;o.hy1=-1.8-Math.max(0,s)*1.5*run;
+ o.headT=0.5-0.1*Math.abs(s)*run+Math.sin(t*0.8)*0.04*(1-run);o.chest=1.05+0.02*Math.sin(t*2.2);return o;
 }
 function panicPose(g,t){
  const o={},j=Math.sin(t*38)*0.5*(t<0.7?1:0.3);
@@ -3629,9 +3633,9 @@ function drawPlayer(g){
   else if(D.type==='crush'){o=stiffPose(g);if(D.pin!=null)ctx.translate(0,D.pin-(P.y+P.h));if(D.sqS==null&&(!D.wait||D.wait()))D.sqS=t;const q=D.sqS==null?-1:t-D.sqS,a=sstep(0,0.1,q);ctx.scale(1+0.6*a,1-0.88*a);alpha=1-clamp((q-1.0)/0.6,0,1)}
   else{o=stiffPose(g);const f=Math.round(5+175*clamp(t/0.95,0,1));col='rgb('+f+','+f+','+(f-4)+')'}
  }else if(g.state==='cine'){const c=CINE[g.cine].pose(g,g.cineT);o=c.o;if(c.face)ctx.scale(c.face,1);if(c.rot){ctx.translate(0,-6);ctx.rotate(c.rot);ctx.translate(0,6)}}
- else if(P.mode==='ladder')o=ladderPose(g);
+ else if(P.mode==='ladder')o=lerpPose(groundPose(g),ladderPose(g),an.lad);
  else if(P.mode!=='normal')o=hangPose(g);
- else{o=groundPose(g);if(an.air>0.02)o=lerpPose(o,airPose(g),an.air);if(an.br>0.02)o=lerpPose(o,breathPose(g),an.br);if(P.cr>0.02)o=lerpPose(o,crawlPose(g),Math.min(1,P.cr))}
+ else{o=groundPose(g);if(an.air>0.02)o=lerpPose(o,airPose(g),an.air);if(an.br>0.02)o=lerpPose(o,breathPose(g),an.br);if(P.cr>0.02)o=lerpPose(o,crawlPose(g),Math.min(1,P.cr));if(an.lad>0.02)o=lerpPose(o,ladderPose(g),an.lad)}
  if(g.state==='ending'){const e=g.endT,up=sstep(8.6,10,e)*(1-sstep(17,19,e)),hand=sstep(8.4,9.2,e)*(1-sstep(12.5,14,e));o=Object.assign({},o);o.headT=lerp(o.headT,-0.38,up);o.lean=lerp(o.lean,-0.02,up);o.hx1=lerp(o.hx1,1.5,hand);o.hy1=lerp(o.hy1,o.hipY-19,hand)}
  if(!D&&g.pullT>0&&g.pullL&&P.mode==='normal'&&g.state==='play'){const l=g.pullL,a=l.a==null?1:l.a,ang=a*0.65,e=0.95-g.pullT,tx=l.x+18*Math.sin(ang),ty=l.y-5.6-18*Math.cos(ang),mx=l.x+9*Math.sin(ang),my=l.y-5.6-9*Math.cos(ang),k=sstep(0,0.18,e)*(1-sstep(0,0.2,0.2-g.pullT)),rel=(l.on?1:-1)*P.face;
   o=Object.assign({},o);
