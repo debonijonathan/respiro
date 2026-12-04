@@ -3185,7 +3185,7 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
  }});
 
 /* III · Ritorno */
-registerChapter({id:3,name:'Rimando',sub:'procrastinazione',theme:{top:'#7a7064',bot:'#1f1b17',far:'rooms'},
+registerChapter({id:3,name:'Rimando',sub:'procrastinazione',theme:{top:'#7a7064',bot:'#1f1b17',far:'station'},
  build(){
   const L=new Level(200,15);L.ceil(0,200,3).floor(0,200);
   L.solid(14,11,1,1);L.solid(22,10,2,2);                       // bagagli nella sala d'attesa
@@ -3996,6 +3996,25 @@ function roomWall(lw){
  x.globalCompositeOperation='source-atop';const hz=x.createLinearGradient(0,60,0,300);hz.addColorStop(0,'rgba(140,128,112,0)');hz.addColorStop(1,'rgba(140,128,112,0.3)');x.fillStyle=hz;x.fillRect(0,0,wid,360);x.globalCompositeOperation='source-over';
  return{par,cv:L.cv,w:wid,h:360};
 }
+function stationFar(lw){
+ const par=0.5,wid=Math.ceil(lw*par+1900),L=layerCanvas(wid),x=L.x,r=rng(31),B=288,c='#26211c';
+ // travi del tetto e pilastri in ghisa, ogni tanto un lampione a sospensione e un segnale ferroviario
+ x.fillStyle=c;x.fillRect(0,56,wid,5);
+ for(let px=30;px<wid;px+=170+r()*40){
+  x.fillStyle=c;x.fillRect(px,56,9,B-56);x.fillRect(px-5,B-14,19,14);x.fillRect(px-4,52,17,8);
+  x.beginPath();x.moveTo(px+9,60);x.quadraticCurveTo(px+60,60,px+88,98);x.lineTo(px+84,100);x.quadraticCurveTo(px+56,66,px+9,66);x.fill();
+  x.beginPath();x.moveTo(px,60);x.quadraticCurveTo(px-50,60,px-78,98);x.lineTo(px-74,100);x.quadraticCurveTo(px-46,66,px,66);x.fill()}
+ for(let px=110;px<wid;px+=230+r()*120){
+  x.fillStyle=c;x.fillRect(px,61,1.4,34);x.beginPath();x.moveTo(px-9,104);x.lineTo(px+10,104);x.lineTo(px+6,95);x.lineTo(px-5,95);x.closePath();x.fill();
+  const lg=x.createRadialGradient(px,102,0,px,102,60);lg.addColorStop(0,'rgba(255,200,130,0.3)');lg.addColorStop(1,'rgba(255,200,130,0)');x.fillStyle=lg;x.fillRect(px-62,60,124,130)}
+ for(let px=60;px<wid;px+=300+r()*160){
+  x.fillStyle=c;x.fillRect(px,B-96,3,96);x.fillRect(px-6,B-100,15,22);
+  x.fillStyle='rgba(235,60,40,0.55)';x.beginPath();x.arc(px+1.5,B-93,3,0,6.3);x.fill();
+  x.fillStyle='rgba(120,200,140,0.35)';x.beginPath();x.arc(px+1.5,B-84,3,0,6.3);x.fill()}
+ // cartelli e orologi piccoli sui pilastri
+ for(let px=210;px<wid;px+=170+r()*60){x.fillStyle='#2e2822';x.fillRect(px-12,B-130,34,14);x.fillStyle='rgba(235,205,160,0.22)';x.fillRect(px-8,B-126,26,1.5);x.fillRect(px-8,B-122,18,1.5)}
+ return{par,cv:L.cv,w:wid,h:360};
+}
 function roomFurn(lw){
  const par=0.5,wid=Math.ceil(lw*par+1900),L=layerCanvas(wid),x=L.x,r=rng(77),B=288,c='#26211c';
  for(let px=20;px<wid;px+=90+r()*110){
@@ -4183,6 +4202,7 @@ function makePar(kind,lw){
  if(kind==='sea')return[seaFar(lw),seaDyn(),seaMid(lw)];
  if(kind==='dawn')return[dawnSky(),dawnHills(lw),dawnMid(lw)];
  if(kind==='rooms')return[roomWall(lw),roomFurn(lw)];
+ if(kind==='station')return[roomWall(lw),stationFar(lw)];
  if(kind==='clocks')return[clockTowers(lw),gearLayer(lw),clockFaces()];
  if(kind==='city')return cityLayers(lw);
  if(kind==='hall')return[hallLayer(lw),crowdLayer(lw,0.3,0.62,22,26,'far',5,0.2),crowdLayer(lw,0.55,0.95,50,70,'mid',9,0.12),crowdLayer(lw,0.82,1.35,150,190,'near',13,0.05)];
