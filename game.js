@@ -213,7 +213,7 @@ const Snd={
   if(!this.ctx)return;const c=this.ctx,t=c.currentTime,k=g.k;
   this.amb(g,t);this.cmTick(g,t);
   this.tg.gain.setTargetAtTime(0.0015+0.012*sstep(0.35,1,k),t,0.2);
-  this.hg.gain.setTargetAtTime(0.004+g.noiseLvl*0.5,t,0.05);
+  this.hg.gain.setTargetAtTime(0.004+g.noiseLvl*0.16,t,0.05);
   this.hum.frequency.setTargetAtTime(98+g.noiseLvl*30+k*8,t,0.1);
   this.dg.gain.setTargetAtTime(0.008+0.075*k*k,t,0.3);
   this.dlp.frequency.setTargetAtTime(100+170*k,t,0.3);
@@ -1392,7 +1392,7 @@ registerMechanic('noise',{
   for(const n of list){
    const ph=((g.time+n.phase)%n.period)/n.period,loud=ph<n.duty;
    n.warn=ph>0.86?(ph-0.86)/0.14:0;
-   if(loud&&!n.loud){const d=Math.hypot(P.x-n.x,(P.y-n.y)*0.3);Snd.boom(clamp(1.1-d/(n.r*3),0,1)*n.amp);n.rt=0}
+   if(loud&&!n.loud){const d=Math.hypot(P.x-n.x,(P.y-n.y)*0.3);n.rt=0}
    n.loud=loud;n.lvl+=((loud?1:0)-n.lvl)*Math.min(1,dt*14);
    if(loud){n.rt-=dt;if(n.rt<=0){n.rt=0.3;n.rings.push(g.time)}}
    while(n.rings.length&&g.time-n.rings[0]>1.6)n.rings.shift();
@@ -2233,10 +2233,9 @@ registerMechanic('chase',{
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
   if(pc<s.x0-30){s.on=false;s.done=false;s.fin=-1}
-  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise')Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
+  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise'){Snd.rumble();Snd.boom(0.7)}g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
   s.t+=dt;{let tf=1;if(s.kind==='lancetta'){const q=s.t/1.1,qi=Math.floor(q),ph=q-qi;tf=ph<0.4?0.1:1.6;if(qi!==s.tq){s.tq=qi;Snd.thud(0.8);Snd.clock(0.5);g.jolt=Math.max(g.jolt||0,2+2*clamp(s.prox,0,1));for(let i=0;i<4;i++)fxAdd('dust',s.x+4,12*T-2,(Math.random()-.5)*50,-Math.random()*22,0.7,2)}}s.x+=s.sp*Math.min(1,s.t/1.2)*dt*tf}if(s.kind==='keeper'){s.ph+=dt*(5+3*clamp(s.prox,0,1));s.kt=(s.kt||0)-dt;if(s.kt<=0){s.kt=0.5;Snd.keys()}}
-  if(s.kind==='noise'){s.pg-=dt;if(s.pg<=0){s.pg=0.85;Snd.note(311,0.03+0.03*clamp(s.prox,0,1),1.6,'sawtooth',0.9,null,520);Snd.note(311,0.012,1.6,'sine',0.9,null,380)}}
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
   if(gap<10){collapse(s.kind==='bars'||s.kind==='keeper'||s.kind==='lancetta'?'crush':s.kind==='dark'?'panic':'noise');return}

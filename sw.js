@@ -2,7 +2,7 @@
    - File del gioco: prima la rete (gli aggiornamenti arrivano subito), la cache solo se sei offline o la rete è lenta.
    - Font di Google: dalla cache, aggiornati in background (così il gioco ha i font anche offline).
    Se cambi la lista CORE o la logica qui sotto, incrementa VERSION. */
-const VERSION = 'respiro-v18';
+const VERSION = 'respiro-v19';
 const CORE = ['./', 'index.html', 'style.css', 'game.js', 'manifest.json', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const NET_TIMEOUT = 4000;
 
