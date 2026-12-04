@@ -90,3 +90,8 @@ body.splash #splash{display:flex}
 #hud button{transition:transform .12s ease,opacity .25s ease}#hud button:active{transform:scale(.9);opacity:.9}
 #langs button,.ch .redo{transition:transform .12s ease}#langs button:active,.ch .redo:active{transform:scale(.94)}
 @media (prefers-reduced-motion:reduce){#menu.open .ch{animation:none}#splash .st{animation:sIn 1.5s .2s ease forwards}.ch,#hud button{transition:none}}
+/* lettera finale: testo chiaro su un velo scuro, sempre dentro lo schermo */
+#card.end.letter{top:50%;transform:translateY(-50%);left:0;right:0;margin:0 auto;width:min(92vw,660px);padding:14px 20px;box-sizing:border-box;max-height:90vh;overflow:hidden;color:#f8f1e4;font-size:clamp(12px,min(2.5vw,3.7vh),20px);line-height:1.38;letter-spacing:.02em;border-radius:16px;background:radial-gradient(ellipse at center,rgba(14,10,7,.82) 0%,rgba(14,10,7,.74) 70%,rgba(14,10,7,.5) 100%);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);text-shadow:0 1px 3px rgba(0,0,0,.95)}
+#card.end.letter span{display:block;margin:0 0 5px;font-family:inherit;font-style:italic;font-size:inherit;letter-spacing:.02em;text-transform:none;color:inherit}
+#card.end.letter span.lh{margin-bottom:8px;font-size:1.15em}
+#card.end.letter span.lo{margin:9px 0 0;color:#ffe9c4}

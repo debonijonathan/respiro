@@ -799,13 +799,13 @@ function toggleLever(l){l.on=!l.on;if(l.timer)l.t=l.on?l.timer:0;G.T=Math.max(0,
 // frammenti raccolti di un gruppo (anche le lanterne che ne valgono uno)
 function gotKeys(g,grp){let n=g.keys.filter(k=>k.g===grp&&k.got).length;for(const m of g.mech)if(m.name==='lantern')n+=m.s.a.filter(l=>l.lit&&l.key===grp).length;return n}
 function doPress(){
- const P=G.P;if(G.state==='cine'){if(G.cineT>1.2)G.cineT=Math.max(G.cineT,CINE[G.cine].len-0.3);return}if(G.state==='exit'){if(G.stT>4&&G.stT<11){G.stT=11;G.iv=G.iv||{};G.iv.a=G.iv.b=G.iv.c=1;$('card').classList.remove('on')}return}if(G.state==='ending'){if(G.endT>2&&G.endT<22.5){G.endT=22.5;G.skipped=true}return}if(G.state!=='play')return;
+ const P=G.P;if(G.state==='cine'){if(G.cineT>1.2)G.cineT=Math.max(G.cineT,CINE[G.cine].len-0.3);return}if(G.state==='exit'){if(G.stT>4&&G.stT<11){G.stT=11;G.iv=G.iv||{};G.iv.a=G.iv.b=G.iv.c=1;$('card').classList.remove('on')}return}if(G.state==='ending'){if(G.endT>2&&G.endT<22.5+(G.letD||0)){G.endT=22.5+(G.letD||0);G.skipped=true}return}if(G.state!=='play')return;
  if(P.mode==='hang'){P.mode='climb';P.ct=0;P.hx0=P.x;P.hy0=P.y;Snd.jump();return}
  if(P.mode==='climb')return;
  if(G.nearLever&&P.on&&Math.abs(P.vx)<20&&Input.axis()===0){toggleLever(G.nearLever);return}
  P.buf=0.12;
 }
-const DUR={panic:2.0,noise:1.8,gaze:1.9,fall:1.2,crush:1.7};
+const DUR={panic:2.0,noise:1.8,gaze:1.9,fall:2.0,crush:1.7};
 function deathType(){const g=G;if(g.time-g.domT<1.5){if(g.domName==='noise')return'noise';if(g.domName==='eyes')return'gaze'}return'panic'}
 function collapse(type,opts){
  const g=G;if(g.state!=='play')return;type=type||deathType();
@@ -901,7 +901,7 @@ function playerStep(dt,nerv){
 }
 function collapseStep(dt){
  const g=G,P=g.P,D=g.death;D.t+=dt;g.stT+=dt;P.vx*=0.9;
- if(D.type==='fall'){P.vy+=GRAV*dt;P.y+=P.vy*dt;D.spin+=dt*6*P.face}
+ if(D.type==='fall'){P.vy=Math.min(P.vy+GRAV*dt,360);P.y+=P.vy*dt;D.spin+=dt*5*P.face}
  else{P.vy=Math.min(P.vy+GRAV*dt,640);moveY(P,P.vy*dt)}
  deathFx(g);
  const dur=DUR[D.type];g.fade=clamp((g.stT-(dur-1))/0.9,0,1);
@@ -989,14 +989,14 @@ function step(dt){
  if(g.hp>=1){g.hp-=1;g.pulse=1;Snd.beat(g.k)}g.pulse=Math.max(0,g.pulse-dt*4);
  if(g.guided){g.bph=(g.bt%10)/10;const a=g.bph<0.4?Math.sin(g.bph/0.4*Math.PI/2):Math.cos((g.bph-0.4)/0.6*Math.PI/2);g.ba=a;g.breathAmp=a*0.085}
  else{g.bph=(g.bph+(0.28+0.9*g.k)*dt)%1;g.ba=0.5-0.5*Math.cos(g.bph*Math.PI*2);g.breathAmp=g.ba*(0.02+0.07*g.k)}
- if(g.def.id===8){const tg=Math.max(g.cpIdx/Math.max(1,g.cps.length-1),0)*0.82;g.colP=(g.colP||0)+clamp(tg-(g.colP||0),-dt*0.25,dt*0.25)}
+ if(g.def.id===8){const lm=g.mech.find(m=>m.name==='lantern');const fr=lm?lm.s.a.filter(l=>l.lit).length/lm.s.a.length:0;const tg=fr*0.82;g.colP=(g.colP||0)+clamp(tg-(g.colP||0),-dt*0.3,dt*0.3)}
  g.jolt=Math.max(0,(g.jolt||0)-dt*12);g.shake=g.noiseLvl*2.5+Math.max(0,g.k-0.6)*3+g.jolt;
  animStep(g,dt);fxStep(dt);balloonsStep(g,dt);tutBreathStep(g,dt);
 }
 
 /* ===== Cinematica finale =====
    In cima, all'alba: si ferma, respira, apre la mano. I palloncini salgono e diventano luce. */
-function cine(html,stay,small){const c=$('card');c.style.fontSize=small?'clamp(17px,4.2vw,30px)':'';c.style.lineHeight=small?'1.5':'';c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
+function cine(html,stay,small){const c=$('card');c.classList.remove('letter');c.style.fontSize=small?'clamp(17px,4.2vw,30px)':'';c.style.lineHeight=small?'1.5':'';c.classList.add('end');c.innerHTML=html;c.classList.add('on');const ref=c.innerHTML;if(!stay)setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3400)}
 const MEL=[523.25,587.33,659.25,783.99,659.25,880,783.99,1046.5];
 function startEnding(){
  const g=G,id=g.ch;g.state='ending';g.endT=0;g.cards=0;Snd.chime();Snd.chapMusic(0);
@@ -1013,12 +1013,13 @@ function endingStep(g,dt){
  g.endGlow=sstep(1,15,t);
  g.chd=g.chd||0;const CH=[[13.2,[261.6,329.6,392]],[15.6,[220,261.6,329.6]],[18,[174.6,220,261.6,349.2]]];
  while(g.chd<CH.length&&t>=CH[g.chd][0]){if(!g.skipped)Snd.pad(CH[g.chd][1],0.012,4.5);g.chd++}
- if(t>=10.5&&!g.letter){g.letter=1;const ns=[];for(let i=1;i<=8;i++)if(Store.d.notes[i])ns.push(L(NOTES[i]));g.notesAll=ns.length===8;if(ns.length)cine('<span style="margin:0 0 14px">'+L('caro te,')+'</span>'+ns.join('<br>')+(ns.length===8?'<span style="margin:14px 0 0">'+L('e la voce che ti diceva "ancora un po" era la tua.')+'</span>':''),true,true);else g.letter=2}
- if(t>=(g.notesAll?22:21)&&g.letter===1){g.letter=2;$('card').classList.remove('on')}
- const C=[[23.8,'Respiro<span>'+L('creato da Jonathan De Boni')+'</span>']];
+ if(t>=10.5&&!g.letter){g.letter=1;const ns=[];for(let i=1;i<=8;i++)if(Store.d.notes[i])ns.push(L(NOTES[i]));g.notesAll=ns.length===8;g.letD=Math.max(0,ns.length-3)*1.1;if(ns.length){cine('<span class="lh">'+L('caro te,')+'</span>'+ns.map(n=>'<span class="ln">'+n+'</span>').join('')+(ns.length===8?'<span class="lo">'+L('e la voce che ti diceva "ancora un po" era la tua.')+'</span>':''),true,true);$('card').classList.add('letter');$('card').style.fontSize='';$('card').style.lineHeight=''}else g.letter=2}
+ const D=g.letD||0;
+ if(t>=21+D&&g.letter===1){g.letter=2;$('card').classList.remove('on')}
+ const C=[[23.8+D,'Respiro<span>'+L('creato da Jonathan De Boni')+'</span>']];
  while(g.cards<C.length&&t>=C[g.cards][0]){cine(C[g.cards][1],g.cards===C.length-1);Snd.chime();g.cards++}
- if(t>23)g.fadeW=clamp((t-23)/2.2,0,1);
- if(t>31.5&&!g.endDone){g.endDone=true;setTimeout(()=>{if(G&&G.endDone){G=null;const m=Math.round((Store.d.play||0)/60),n=Object.keys(Store.d.notes||{}).filter(k=>Store.d.notes[k]).length;openMenu(L('Tempo di gioco')+': '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min')+'  ·  '+L('biglietti')+': '+n+'/8')}},50)}
+ if(t>23+D)g.fadeW=clamp((t-23-D)/2.2,0,1);
+ if(t>31.5+D&&!g.endDone){g.endDone=true;setTimeout(()=>{if(G&&G.endDone){G=null;const m=Math.round((Store.d.play||0)/60),n=Object.keys(Store.d.notes||{}).filter(k=>Store.d.notes[k]).length;openMenu(L('Tempo di gioco')+': '+(m>=60?Math.floor(m/60)+' h '+(m%60)+' min':m+' min')+'  ·  '+L('biglietti')+': '+n+'/8')}},50)}
 }
 /* ===== Scene animate =====
    Una scena prende il controllo per qualche secondo: decide la posa del bambino, la paura (T) e i suoni.
@@ -2029,9 +2030,9 @@ const NOTES_TR={
  fr:['quand tout est trop fort, tu n\'as pas à couvrir le bruit. il suffit de ne pas rester seul.','personne ne te regarde autant que tu le crois. le plus souvent, c\'est toi.','commencer est la plus petite partie, même si elle semble la plus grande.','le temps qui reste n\'est pas un juge. c\'est juste du temps.','les pensées que tu répètes ne deviennent pas plus vraies.','tu as bâti les barreaux pour te protéger. tu peux aussi les ouvrir.','la vague monte, puis redescend. toujours.','respire. tu es encore là.'],
  de:['wenn alles zu laut ist, musst du den Lärm nicht übertönen. bleib nur nicht allein.','niemand beobachtet dich so sehr, wie du denkst. meistens bist du es selbst.','anfangen ist der kleinste Teil, auch wenn er der größte scheint.','die Zeit, die bleibt, ist kein Richter. sie ist nur Zeit.','Gedanken, die du wiederholst, werden nicht wahrer.','du hast die Gitter gebaut, um dich zu schützen. du kannst sie auch öffnen.','die Welle steigt, dann fällt sie. immer.','atme. du bist noch hier.']};
 for(const lg of['en','fr','de'])for(let i=0;i<8;i++)TR[lg][NOTES[i+1]]=NOTES_TR[lg][i];
-Object.assign(TR.en,{'qui puoi fermarti un momento.':'here you can stop for a moment.','un biglietto':'a note','caro te,':'dear you,'});
-Object.assign(TR.fr,{'qui puoi fermarti un momento.':'ici tu peux t\'arrêter un instant.','un biglietto':'un mot','caro te,':'cher toi,'});
-Object.assign(TR.de,{'qui puoi fermarti un momento.':'hier kannst du einen Moment anhalten.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
+Object.assign(TR.en,{'respira accanto all\'albero.':'breathe beside the tree.','un biglietto':'a note','caro te,':'dear you,'});
+Object.assign(TR.fr,{'respira accanto all\'albero.':'respire près de l\'arbre.','un biglietto':'un mot','caro te,':'cher toi,'});
+Object.assign(TR.de,{'respira accanto all\'albero.':'atme neben dem Baum.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
 Object.assign(TR.en,{"da fare": "to do", "aprire la finestra": "open the window", "mettere via la scatola": "put the box away", "accendere la luce di sopra": "turn on the light upstairs", "fermarsi un momento": "stop for a moment", "raddrizzare i quadri": "straighten the pictures", "fare i bagagli": "pack the bags", "finire le tre lettere": "finish the three letters", "la finestra è chiusa da giorni. la leva è accanto a te.": "the window has been shut for days. the lever is right beside you.", "la scatola va portata su, sulla piastra.": "the box has to go up, onto the plate.", "la leva è lassù. aggrappati al bordo.": "the lever is up there. grab the ledge.", "hai rimandato troppe cose. falle, una alla volta.": "you've put off too much. do it, one thing at a time.", "una notifica. non è urgente.": "a notification. it isn't urgent.", "solo un attimo. poi lo fai.": "just a moment. then you do it.", "guarda, qualcosa di più facile.": "look, something easier."});Object.assign(TR.fr,{"da fare": "à faire", "aprire la finestra": "ouvrir la fenêtre", "mettere via la scatola": "ranger la boîte", "accendere la luce di sopra": "allumer la lumière à l'étage", "fermarsi un momento": "s'arrêter un instant", "raddrizzare i quadri": "redresser les tableaux", "fare i bagagli": "faire les valises", "finire le tre lettere": "finir les trois lettres", "hai rimandato troppe cose. falle, una alla volta.": "tu as trop remis à plus tard. fais-les, une à la fois.", "una notifica. non è urgente.": "une notification. ce n'est pas urgent."});Object.assign(TR.de,{"da fare": "zu erledigen", "aprire la finestra": "das Fenster öffnen", "mettere via la scatola": "die Kiste wegräumen", "accendere la luce di sopra": "oben das Licht anmachen", "fermarsi un momento": "einen Moment innehalten", "raddrizzare i quadri": "die Bilder geraderücken", "fare i bagagli": "die Koffer packen", "finire le tre lettere": "die drei Briefe beenden", "hai rimandato troppe cose. falle, una alla volta.": "du hast zu viel aufgeschoben. eins nach dem anderen.", "una notifica. non è urgente.": "eine Nachricht. nicht dringend."});
 registerMechanic('story',{
  init(g,d){return{fl:-1,id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
@@ -2055,7 +2056,7 @@ registerMechanic('story',{
   if(s.fl>=0){s.fl+=dt;if(s.fl>2.1){s.fl=-1;const q=g.P;for(let i=0;i<12;i++)fxAdd('mote',q.x+6+q.face*16,q.y+2,(Math.random()-.5)*36,-8-Math.random()*26,1.5,1.2)}}
   const inz=pc>s.cz[0]&&pc<s.cz[1]&&P.on;
   s.calm+=((inz?1:0)-s.calm)*Math.min(1,dt*2);
-  if(inz){g.T=Math.max(0,g.T-dt*9);if(!s.cin){s.cin=true;if(!g.sayMsg||g.time-g.sayT>5)say('qui puoi fermarti un momento.')}}
+  if(inz){g.T=Math.max(0,g.T-dt*9)}
   else if(pc<s.cz[0]-40)s.cin=false;
  },
 
@@ -2515,7 +2516,7 @@ registerMechanic('tide',{
    Respira accanto a una lanterna spenta: si accende, diventa una luce sicura e costruisce un ponte. */
 registerMechanic('lantern',{
  init(g,d){const a=d.map(o=>({x:o.x*T+12,y:o.y*T,lit:false,prog:0,tiles:o.tiles||[],key:o.key||null}));
-  for(const l of a)for(const t of l.tiles)for(let i=t[0];i<t[0]+t[2];i++)g.L.g[t[1]*g.L.w+i]=0;return{a}},
+  g.lbCols=new Set();for(const l of a)for(const t of l.tiles)for(let i=t[0];i<t[0]+t[2];i++){g.L.g[t[1]*g.L.w+i]=0;if(t[1]===12)g.lbCols.add(i)}return{a}},
  light(g,l,quiet){l.lit=true;l.prog=1;l.litT=quiet?-99:g.time;for(const t of l.tiles)for(let i=t[0];i<t[0]+t[2];i++)g.L.g[t[1]*g.L.w+i]=1;g.lamps.push({x:l.x,y:l.y,cp:false,noDraw:true});
   for(const m of g.mech)if(m.name==='eyes')for(const e of m.s)if(Math.abs(e.px-l.x)<10*T)e.calm=true;
   if(!quiet){Snd.chime();setTimeout(()=>Snd.chime(),350);g.T=Math.max(0,g.T-20);for(let k=0;k<30;k++){const a=Math.random()*6.28;fxAdd('mote',l.x,l.y-30,Math.cos(a)*40,Math.sin(a)*40-10,1.4,1)}
@@ -3324,14 +3325,62 @@ registerChapter({id:8,name:'Respiro',sub:'accettazione',theme:{top:'#c9a688',bot
    doors:[{id:'d4',x:136,y:8,w:1,h:4,plates:['p4a','p4b'],all:true,latch:true}],
    lamps:[{x:6,y:12}],
    hints:[{x:4,t:'respira accanto alla lanterna.'},{x:32,t:'anche nel rumore si può respirare.'},{x:74,t:'la luce calma gli sguardi.'},
-    {x:110,t:'i pensieri tornano. lasciali aiutarti.'},{x:160,t:'quasi giorno.'}],
+    {x:110,t:'i pensieri tornano. lasciali aiutarti.'},{x:116,t:'respira accanto all\'albero.'},{x:160,t:'quasi giorno.'}],
    mech:{
     lantern:[{x:12,y:12,tiles:[[18,12,6]]},{x:44,y:12,tiles:[[50,10,2],[50,11,2],[53,8,2],[53,9,2],[56,6,2],[56,7,2]]},{x:86,y:12,tiles:[[96,12,8]]},
      {x:142,y:12,tiles:[[148,12,6]]},{x:164,y:12,tiles:[[168,10,4],[173,8,4],[178,7,6]]},{x:181,y:7,tiles:[[184,7,14]]}],
     noise:[nz(40,8,5,.3,0,.45),nz(52,8,6,.3,2,.4)],
     eyes:[ce(80,0.6,0.7,0),ce(92,0.6,0.8,2)],
-    echo:{zones:[{x0:110,x1:140,delays:[3]}]}}};
+    echo:{zones:[{x0:110,x1:140,delays:[3]}]},albero:[{x:121}]}};
  }});
+
+/* ===== Meccanica: l'albero che torna a vivere =====
+   Un albero secco e spaccato. Se respiri accanto a lui, le foglie tornano una dopo l'altra e fiorisce. */
+function treeBranches(ctx,x,y,ang,len,w,depth,seed,q,t,leaf,vivid){
+ const sw=Math.sin(t*0.9+seed)*0.015*(0.3+q.life),a2=ang+sw,x2=x+Math.cos(a2)*len,y2=y+Math.sin(a2)*len;
+ ctx.lineWidth=Math.max(0.8,w);ctx.beginPath();ctx.moveTo(x,y);ctx.quadraticCurveTo((x+x2)/2+Math.sin(seed*3)*len*0.12,(y+y2)/2,x2,y2);ctx.stroke();
+ if(depth<=0){
+  if(leaf){const th=hash(seed*7.7)*0.85;if(q.life>th){const k=sstep(th,th+0.18,q.life),r=(7+hash(seed)*5)*k;
+   for(let i=0;i<3;i++){const lx=x2+(hash(seed+i)-.5)*12,ly=y2+(hash(seed+i*3)-.5)*10-2;ctx.fillStyle=vivid[(seed+i)%vivid.length];ctx.beginPath();ctx.arc(lx,ly,r,0,6.2832);ctx.fill()}
+   if(q.life>0.85&&hash(seed*2.3)>0.55){const f=sstep(0.85,1,q.life);ctx.fillStyle='rgba(255,226,236,'+(0.9*f)+')';ctx.beginPath();ctx.arc(x2+3,y2-3,2.2*f,0,6.2832);ctx.fill()}}}
+  return}
+ const n=depth>2?2:2+(hash(seed)>0.5?1:0);
+ for(let i=0;i<n;i++){const da=(i-(n-1)/2)*(0.7+hash(seed+i)*0.3)+(hash(seed*1.7+i)-.5)*0.25;
+  treeBranches(ctx,x2,y2,a2+da,len*(0.68+hash(seed+i*5)*0.1),w*0.66,depth-1,seed*3+i+1,q,t,leaf,vivid)}
+}
+registerMechanic('albero',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return d.map(o=>({x:o.x*T,life:0,done:false}))},
+ update(g,dt,s){for(const q of s){if(q.done)continue;
+  const near=Math.abs(g.P.x+6-q.x)<9*T&&g.state==='play';
+  if(near&&g.guided)q.life=Math.min(1,q.life+dt/4.2);
+  if(q.life>=1){q.done=true;Snd.chime();setTimeout(()=>Snd.chime(),320);g.T=Math.max(0,g.T-15);for(let i=0;i<44;i++)fxAdd('mote',q.x+(Math.random()-.5)*110,12*T-50-Math.random()*90,(Math.random()-.5)*40,-6-Math.random()*22,1.6,1.2)}}},
+ // tronco e rami: secchi e spaccati, poi sempre più caldi
+ drawBack(ctx,g,s){
+  const fl=12*T,vw=W/sc;
+  for(const q of s){if(q.x<g.camX-170||q.x>g.camX+vw+170)continue;const a=q.life,t=g.time;
+   ctx.save();ctx.translate(q.x,fl);
+   const bark=mixHex('#17120f','#3a2a1c',a);
+   ctx.fillStyle=bark;ctx.beginPath();ctx.moveTo(-11,0);ctx.quadraticCurveTo(-7,-22,-5,-46);ctx.lineTo(-3,-70);ctx.lineTo(3,-70);ctx.quadraticCurveTo(6,-40,12,0);ctx.closePath();ctx.fill();
+   ctx.fillStyle='#050403';ctx.beginPath();ctx.ellipse(1,-26,2.8*(1-a*0.8),7*(1-a*0.8),0,0,6.2832);ctx.fill();   // il cavo vuoto del tronco
+   ctx.strokeStyle='rgba(205,190,170,'+(0.22*(1-a))+')';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-4,-4);ctx.lineTo(-3,-20);ctx.lineTo(-5,-36);ctx.moveTo(5,-6);ctx.lineTo(4,-30);ctx.lineTo(6,-50);ctx.stroke();
+   ctx.strokeStyle=bark;ctx.lineCap='round';
+   treeBranches(ctx,0,-68,-1.57,30,5.2,4,11,q,t,false,null);
+   ctx.restore()}
+ },
+ // le foglie e i fiori: disegnati dopo il filtro del colore, così il verde si vede subito
+ drawPost(ctx,g,s){
+  const fl=12*T,vw=W/sc;
+  for(const q of s){if(q.life<0.02||q.x<g.camX-170||q.x>g.camX+vw+170)continue;const a=q.life,t=g.time;
+   ctx.save();ctx.translate(q.x,fl);ctx.strokeStyle='rgba(0,0,0,0)';ctx.lineCap='round';
+   const vivid=['#5f8f3c','#6fa84a','#4d7d33','#86b95a'];
+   treeBranches(ctx,0,-68,-1.57,30,5.2,4,11,{life:a},t,true,vivid);
+   const gl=ctx.createRadialGradient(0,-120,0,0,-120,90);gl.addColorStop(0,'rgba(255,230,170,'+(0.22*a)+')');gl.addColorStop(1,'rgba(255,230,170,0)');ctx.globalCompositeOperation='lighter';ctx.fillStyle=gl;ctx.fillRect(-90,-210,180,180);
+   ctx.restore();
+   // foglie secche che cadono, finché è spento
+   if(a<1){ctx.save();ctx.fillStyle='rgba(120,100,80,'+(0.6*(1-a))+')';for(let i=0;i<4;i++){const ph=((t*0.18+i/4)%1),lx=q.x+Math.sin(ph*6+i*2)*22+(i-1.5)*14,ly=fl-110+ph*108;ctx.beginPath();ctx.ellipse(lx,ly,2.4,1.2,ph*5,0,6.2832);ctx.fill()}ctx.restore()}}
+ }
+});
 
 /* ===== Aree finali dei capitoli: tre frammenti di luce aprono il cancello =====
    Ogni capitolo si allunga con un'area in più. I pezzi esistenti restano identici. */
@@ -4460,7 +4509,7 @@ function drawTiles(g){
 function mixHex(h,c,a){const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255,m=parseInt(c.slice(1),16);
  return 'rgb('+Math.round(lerp(r,m>>16,a))+','+Math.round(lerp(g,(m>>8)&255,a))+','+Math.round(lerp(b,m&255,a))+')'}
 function chasmRuns(g){const L=g.L,x0=Math.max(0,Math.floor(g.camX/T)-2),x1=Math.min(L.w-1,Math.ceil((g.camX+W/sc)/T)+2),out=[];let a=-1;
- for(let i=x0;i<=x1+1;i++){const hole=i<=x1&&!L.at(i,12)&&!L.at(i,13)&&!L.at(i,14)&&!inWell(L,i*T+12);if(hole&&a<0)a=i;if(!hole&&a>=0){out.push([a,i]);a=-1}}return out}
+ for(let i=x0;i<=x1+1;i++){const hole=i<=x1&&(!L.at(i,12)||(g.lbCols&&g.lbCols.has(i)))&&!L.at(i,13)&&!L.at(i,14)&&!inWell(L,i*T+12);if(hole&&a<0)a=i;if(!hole&&a>=0){out.push([a,i]);a=-1}}return out}
 // Fosse: un taglio nel terreno con una parete di fondo chiara (si vede subito che lì manca il pavimento)
 // e, sul fondo, un pericolo che appartiene al mondo: acqua, punte, rovi, ingranaggi, occhi.
 function drawChasms(g){
@@ -4735,16 +4784,17 @@ function render(){
  // foschia chiara tra lo sfondo e il terreno
  {const fb=ctx.createLinearGradient(0,0,0,H);fb.addColorStop(0,'rgba(170,170,164,0)');fb.addColorStop(0.62,`rgba(170,170,164,${0.22*gloom})`);fb.addColorStop(1,'rgba(170,170,164,0)');ctx.fillStyle=fb;ctx.fillRect(0,0,W,H)}
  ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawWorld(g);
- const dsa=g.def.id===8?clamp(1-(g.colP||0)-(g.endGlow||0),0,1):Math.sqrt(clamp(gloom,0,1));desat(dsa);
+ const dsa=g.def.id===8?clamp(1-(g.colP||0)*1.22-(g.endGlow||0),0,1):Math.sqrt(clamp(gloom,0,1));desat(dsa);
  ctx.setTransform(sc,0,0,sc,-g.camX*sc+ox,-g.camY*sc+oy);drawAccents(g);for(const m of g.mech)if(m.impl.drawPost)m.impl.drawPost(ctx,g,m.s);if(g.glimpseS&&g.glimpseS.tr){ctx.save();ctx.setTransform(g.glimpseS.tr);drawMonEyes(ctx,g,g.glimpseS.m);ctx.restore()}
  ctx.setTransform(1,0,0,1,0,0);
  drawForeground(g);ctx.setTransform(1,0,0,1,0,0);
  limboRays(g,gloom);
  // ultimo capitolo: la luce dell'alba riscalda tutto, checkpoint dopo checkpoint
- if(g.def.id===8&&g.colP>0.01){ctx.save();ctx.globalCompositeOperation='soft-light';ctx.fillStyle=`rgba(255,170,90,${0.55*g.colP})`;ctx.fillRect(0,0,W,H);
+ if(g.def.id===8&&(g.colP>0.01||g.endGlow>0)){ctx.save();ctx.globalCompositeOperation='soft-light';ctx.fillStyle=`rgba(255,170,90,${0.55*g.colP*(1-0.6*(g.endGlow||0))})`;ctx.fillRect(0,0,W,H);
   // colori veri: cielo azzurro in alto, luce calda all'orizzonte, verde nell'erba
-  {const f=clamp((g.colP-0.25)/0.6,0,1)*0.55+(g.endGlow||0)*0.25;if(f>0.01&&!lowFx){ctx.globalCompositeOperation='color';const cg=ctx.createLinearGradient(0,0,0,H);
+  {const f=Math.min(1,clamp((g.colP||0)/0.82,0,1)*0.85+(g.endGlow||0)*0.5);if(f>0.01&&!lowFx){ctx.globalCompositeOperation='color';const cg=ctx.createLinearGradient(0,0,0,H);
    cg.addColorStop(0,`rgba(96,150,205,${f})`);cg.addColorStop(0.38,`rgba(240,170,120,${f})`);cg.addColorStop(0.62,`rgba(245,190,110,${f*0.8})`);cg.addColorStop(0.8,`rgba(95,150,80,${f})`);cg.addColorStop(1,`rgba(70,120,60,${f})`);ctx.fillStyle=cg;ctx.fillRect(0,0,W,H)}}
+  if((g.endGlow||0)>0.02){ctx.globalCompositeOperation='screen';const gg=ctx.createLinearGradient(0,H*0.6,0,H);gg.addColorStop(0,'rgba(70,130,60,0)');gg.addColorStop(1,`rgba(70,130,60,${0.3*g.endGlow})`);ctx.fillStyle=gg;ctx.fillRect(0,H*0.6,W,H*0.4);const sk=ctx.createLinearGradient(0,0,0,H*0.55);sk.addColorStop(0,`rgba(120,175,235,${0.28*g.endGlow})`);sk.addColorStop(1,'rgba(120,175,235,0)');ctx.fillStyle=sk;ctx.fillRect(0,0,W,H*0.55)}
   ctx.globalCompositeOperation='screen';const sg=ctx.createRadialGradient(W*0.7,H*0.25,0,W*0.7,H*0.25,Math.max(W,H)*0.8);sg.addColorStop(0,`rgba(255,214,160,${0.3*g.colP})`);sg.addColorStop(1,'rgba(255,214,160,0)');ctx.fillStyle=sg;ctx.fillRect(0,0,W,H);ctx.restore()}
  ctx.fillStyle=`rgba(4,5,8,${0.16*gloom})`;ctx.fillRect(0,0,W,H);
  // nebbia
@@ -4928,7 +4978,7 @@ function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-(g.focus?8:4)*dt));
- const bh=inWell(L,P.x+6,70)?L.h*T:Math.min(L.h,15)*T,ty=vh>=bh?(bh-vh)/2:clamp(P.y-vh*0.62,0,bh-vh);
+ const bh=inWell(L,P.x+6,70)?L.h*T:Math.min(L.h,15)*T,fd=g.death&&g.death.type==='fall'?sstep(0,0.6,g.death.t||0)*64:0,ty=(vh>=bh?(bh-vh)/2:clamp(P.y-vh*0.62,0,bh-vh))+fd;
  if(snap)g.camY=ty;else{const d=ty-g.camY,dz=vh*0.12,ex=Math.abs(d)>dz?d-Math.sign(d)*dz:0;g.camY+=ex*(1-Math.exp(-2.2*dt))}
 }
 
