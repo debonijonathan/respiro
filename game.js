@@ -3700,6 +3700,9 @@ function extendExit(id,add){const d=CHAPTERS[id-1],ob=d.build;
   const ex=o.exit.x+1;L.clear(ex,3,W2-ex,Math.max(0,fy-3));L.floor(ex,W2,fy);L.ceil(L0.w,W2,3);L.wells=L0.wells;
   o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.trenoend={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}if(id===5){o.mech=o.mech||{};o.mech.cagein={x0:o.exit.x,gy:fy}}if(id===6){o.mech=o.mech||{};o.mech.floodin={x0:o.exit.x,gy:fy}}return o}}
 for(let i=1;i<=7;i++)extendExit(i,30);
+// pochi checkpoint per capitolo (4): il primo, l'ultimo e due distribuiti lungo il percorso
+CHAPTERS.forEach(d=>{if(!d||!d.build)return;const ob=d.build;d.build=function(){const o=ob(),c=o.cps,n=c.length;
+ if(n>4){const pick=[0,1,2,3].map(i=>Math.round(i*(n-1)/3));o.cps=pick.map(i=>c[i])}return o}});
 
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
 function fxAdd(type,x,y,vx,vy,life,size){G.fx.push({type,x,y,vx,vy,life,max:life,size,r:Math.random()*6.28,vr:(Math.random()-.5)*8})}
