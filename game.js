@@ -480,12 +480,14 @@ function restore(str){
 function say(t){if(G){G.sayMsg=L(t);G.sayT=G.time}}
 // testo nel mondo: va a capo e resta dentro lo schermo
 function worldText(g,txt,x,y,al){
- ctx.font='italic 500 10.5px "Cormorant Garamond",Georgia,serif';ctx.textAlign='center';
+ ctx.font='italic 600 12px "Cormorant Garamond",Georgia,serif';ctx.textAlign='center';
  const maxW=Math.min(170,W/sc-24),words=txt.split(' '),lines=[];let cur='';
  for(const w of words){const t2=cur?cur+' '+w:w;if(ctx.measureText(t2).width>maxW&&cur){lines.push(cur);cur=w}else cur=t2}if(cur)lines.push(cur);
  let mw=0;for(const l of lines)mw=Math.max(mw,ctx.measureText(l).width);
- const cx=clamp(x,g.camX+mw/2+10,g.camX+W/sc-mw/2-10),y0=y-(lines.length-1)*12;
- ctx.fillStyle=`rgba(232,226,212,${0.92*al})`;lines.forEach((l,i)=>ctx.fillText(l,cx,y0+i*12));ctx.textAlign='left';
+ const cx=clamp(x,g.camX+mw/2+10,g.camX+W/sc-mw/2-10),y0=y-(lines.length-1)*14;
+ ctx.save();ctx.lineJoin='round';ctx.shadowColor=`rgba(0,0,0,${0.9*al})`;ctx.shadowBlur=7;
+ ctx.strokeStyle=`rgba(6,5,5,${0.88*al})`;ctx.lineWidth=3.4;lines.forEach((l,i)=>ctx.strokeText(l,cx,y0+i*14));
+ ctx.shadowBlur=0;ctx.fillStyle=`rgba(250,245,232,${al})`;lines.forEach((l,i)=>ctx.fillText(l,cx,y0+i*14));ctx.restore();ctx.textAlign='left';
 }
 function liftStep(g,l,dt){
  if(l.loop){if(l.wait>0)l.wait-=dt;else{l.p+=l.dir*l.sp*dt/l.len;if(l.p>=1){l.p=1;l.dir=-1;l.wait=0.9}else if(l.p<=0){l.p=0;l.dir=1;l.wait=0.9}}}
@@ -2327,11 +2329,11 @@ registerChapter({id:5,name:'Eco',sub:'ruminazione',theme:{top:'#6c6f86',bot:'#1a
   return{L,
    cps:[{x:3,y:12},{x:26,y:12},{x:62,y:12},{x:96,y:12},{x:131,y:12},{x:174,y:12}],exit:{x:224,y:12},
    boxes:[{x:145,y:11}],
-   plates:[{id:'p1',x:12,y:12,w:1},{id:'p2a',x:34,y:12,w:1},{id:'p2b',x:44,y:12,w:1},{id:'p3',x:70,y:12,w:1},
+   plates:[{id:'p1',x:12,y:12,w:1},{id:'p2a',x:34,y:12,w:1},{id:'p2b',x:44,y:12,w:1},{id:'p3',x:70,y:12,w:1},{id:'p3b',x:82,y:12,w:1},
     {id:'p4a',x:104,y:12,w:1},{id:'p4b',x:112,y:12,w:1},{id:'p4c',x:120,y:12,w:1},{id:'p7a',x:183,y:9,w:1},{id:'p7b',x:192,y:12,w:1}],
    levers:[{id:'l6',x:158,y:12}],
    doors:[{id:'d1',x:20,y:8,w:1,h:4,plates:['p1']},{id:'d2',x:52,y:8,w:1,h:4,plates:['p2a','p2b'],all:true,latch:true},
-    {id:'d3a',x:78,y:8,w:1,h:4,plates:['p3']},{id:'d3b',x:86,y:8,w:1,h:4,plates:['p3']},
+    {id:'d3a',x:78,y:8,w:1,h:4,plates:['p3','p3b']},{id:'d3b',x:86,y:8,w:1,h:4,plates:['p3','p3b']},
     {id:'d4',x:128,y:8,w:1,h:4,plates:['p4a','p4b','p4c'],all:true,latch:true},{id:'d6',x:150,y:8,w:1,h:4,levers:['l6']},
     {id:'d7',x:200,y:8,w:1,h:4,plates:['p7a','p7b'],all:true,latch:true}],
    lamps:[{x:8,y:12},{x:58,y:12},{x:92,y:12},{x:156,y:12},{x:178,y:12},{x:220,y:12}],

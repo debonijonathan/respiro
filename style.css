@@ -6,7 +6,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}
 #hud button{pointer-events:auto;width:40px;height:40px;border-radius:50%;border:1px solid rgba(201,204,203,.18);background:rgba(8,9,10,.35);color:var(--mist);opacity:.55;display:grid;place-items:center;padding:0;cursor:pointer}
 #hud button:hover,#hud button:focus-visible{opacity:1;outline:2px solid var(--ember);outline-offset:2px}
 #hud svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round}
-#card{position:fixed;left:0;right:0;top:34%;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:clamp(28px,6vw,54px);letter-spacing:.04em;color:var(--mist);opacity:0;pointer-events:none;transition:opacity 1.4s;text-shadow:0 0 24px rgba(0,0,0,.8)}
+#card{position:fixed;left:0;right:0;top:34%;text-align:center;font-family:'Cormorant Garamond',Georgia,serif;font-style:italic;font-size:clamp(28px,6vw,54px);letter-spacing:.04em;color:var(--mist);opacity:0;pointer-events:none;transition:opacity 1.4s;text-shadow:0 1px 3px rgba(0,0,0,.95),0 0 10px rgba(0,0,0,.9),0 0 26px rgba(0,0,0,.8)}
 #card small{display:block;font-family:Inter,sans-serif;font-style:normal;font-size:12px;letter-spacing:.3em;text-transform:uppercase;color:var(--ash);margin-bottom:10px}
 #card.on{opacity:.92}
 #card.end{top:38%;color:#1e1813;font-size:clamp(46px,11vw,104px);letter-spacing:.08em;text-shadow:0 0 30px rgba(255,248,236,1),0 0 10px rgba(255,248,236,1);transition:opacity 2.4s}
