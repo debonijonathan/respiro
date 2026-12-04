@@ -615,7 +615,7 @@ function castRay(x,y,a,max){const c=Math.cos(a),s=Math.sin(a);let d=0;while(d<ma
 
 /* ===== Costruzione di un capitolo ===== */
 function newGame(def,b){
- const g={def,L:b.L,ch:def.id,time:0,T:0,k:0,state:'play',stT:0,fade:1,fadeW:0,pulse:0,hp:0,bph:0,bt:0,guided:false,
+ const g={def,L:b.L,ch:def.id,time:0,T:0,k:0,state:'play',stT:0,fade:1,iris:1,fadeW:0,pulse:0,hp:0,bph:0,bt:0,guided:false,
   still:0,shelter:0,light:0,noiseLvl:0,breathAmp:0,expo:0,shake:0,camX:0,camY:0,cpIdx:0,nearLever:null,cpSnap:null,fx:[],death:null,domT:-99,domName:'',an:{run:0,sw:0,swv:0,hd:0,hdv:0,br:0,push:0,land:0,air:0},ba:0};
  g.P={mode:'normal',noGrab:0,ht:0,ct:0,top:0,hx0:0,hy0:0,hx1:0,hy1:0,x:0,y:0,w:12,h:23,vx:0,vy:0,on:false,face:1,walk:0,lx:0,coy:0,buf:0,snT:2,stumble:0,stepN:0,pushing:false,hitX:false};
  g.cps=b.cps.map(c=>({x:c.x,y:c.y,lit:false}));
@@ -793,7 +793,7 @@ function respawn(t){
  // aiuto: dopo 2 cadute nello stesso tratto, i suggerimenti fino al prossimo checkpoint si ripetono
  G.deaths=(G.deaths||0)+1;G.segT=0;
  if(G.deaths>=2){const nx=G.cps[G.cpIdx+1]?G.cps[G.cpIdx+1].x*T:Infinity;for(const h of G.hints)if(h.x*T>P.x&&h.x*T<nx)h.done=false}
- G.T=t;G.state='play';G.still=0;G.fade=1;G.death=null;G.fx.length=0;G.an.land=0;G.an.air=0;camera(0,true);
+ G.T=t;G.state='play';G.still=0;G.fade=1;G.iris=1;G.death=null;G.fx.length=0;G.an.land=0;G.an.air=0;camera(0,true);
 }
 function tryGrab(ax,txo){
  const P=G.P,L=G.L;if(P.on||P.noGrab>0||P.vy<-170)return;
@@ -914,7 +914,7 @@ function step(dt){
  else P.vx*=0.9;
  for(const b of g.boxes){b.vy=Math.min(b.vy+GRAV*dt,600);moveY(b,b.vy*dt);if(b.y>g.L.h*T+80){b.x=b.ox;b.y=b.oy;b.vy=0;Snd.land()}}
  const ents=[P,...g.boxes,...g.xe];
- for(const h of g.hints)if(!h.done&&pc>h.x*T&&g.state==='play'){h.done=true;say(h.t)}
+ {const cardOn=$('card').classList.contains('on');for(const h of g.hints)if(!h.done&&pc>h.x*T&&g.state==='play'&&!cardOn){h.done=true;say(h.t)}}
  // fermo troppo a lungo nello stesso tratto: ripete l'ultimo suggerimento incontrato
  if(g.state==='play'){g.segT=(g.segT||0)+dt;if(g.segT>75){g.segT=0;let lh=null;for(const h of g.hints)if(h.x*T<=pc&&(!lh||h.x>lh.x))lh=h;if(lh)say(lh.t)}}
  // la barca: il mare aperto non si attraversa a nuoto. Sali sulla barca e parte la traversata.
@@ -4457,6 +4457,17 @@ function drawWorld(g){
 }
 // quanto è cupo il mondo: molto, tranne all'alba quando le lanterne si accendono
 function gloomOf(g){let v=1;if(g.def.id===8){const lm=g.mech.find(m=>m.name==='lantern');if(lm)v=1-0.25*lm.s.a.filter(l=>l.lit).length/lm.s.a.length;v*=1-0.65*(g.colP||0)}return v*(1-(g.endGlow||0))}
+/* Uccelli in cielo: stormo al mattino (cap. 8), due gabbiani sul mare (cap. 7). Solo sagome, in coordinate schermo. */
+function drawBirds(g){
+ const id=g.def.id;if(id!==7&&id!==8)return;
+ const n=id===8?5:2,vis=id===8?sstep(0.05,0.35,(g.colP||0)+(g.endGlow||0)):0.7;if(vis<0.02)return;
+ const t=g.time,c=ctx;c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.lineWidth=1.6*dpr;c.lineCap='round';c.strokeStyle=id===8?'rgba(26,24,22,1)':'rgba(40,46,50,1)';
+ for(let i=0;i<n;i++){
+  const sp=(id===8?26:16)+hash(i+3)*10,span=W+160*dpr,x=((i*span*0.31+t*sp*dpr-g.camX*0.06*sc)%span+span)%span-80*dpr,
+   y=H*(0.1+0.16*hash(i+7))+Math.sin(t*0.6+i*2)*6*dpr,fl=Math.sin(t*(id===8?7:3.2)+i*1.7),wd=(id===8?7:9)*dpr,wy=fl*wd*0.55;
+  c.globalAlpha=vis*(id===8?0.55:0.4);c.beginPath();c.moveTo(x-wd,y-wy);c.quadraticCurveTo(x-wd*0.4,y-wd*0.35-wy*0.4,x,y);c.quadraticCurveTo(x+wd*0.4,y-wd*0.35-wy*0.4,x+wd,y-wy);c.stroke()}
+ c.restore();
+}
 function render(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#050606';ctx.fillRect(0,0,W,H);
  const g=G;if(!g||Splash.on){renderSplash();desat(Store.d.done&&Store.d.done[8]?0.55:1);return}
@@ -4468,7 +4479,7 @@ function render(){
  ctx.fillStyle=`rgba(0,0,0,${0.08+0.32*k})`;ctx.fillRect(0,0,W,H);
  const gloom=gloomOf(g);
  const ox=(Math.random()-.5)*g.shake*sc,oy=(Math.random()-.5)*g.shake*sc;
- drawPar(g,ox,oy);
+ drawPar(g,ox,oy);drawBirds(g);
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=`rgba(8,8,8,${0.2*gloom})`;ctx.fillRect(0,0,W,H);
  // foschia chiara tra lo sfondo e il terreno
  {const fb=ctx.createLinearGradient(0,0,0,H);fb.addColorStop(0,'rgba(170,170,164,0)');fb.addColorStop(0.62,`rgba(170,170,164,${0.22*gloom})`);fb.addColorStop(1,'rgba(170,170,164,0)');ctx.fillStyle=fb;ctx.fillRect(0,0,W,H)}
@@ -4515,7 +4526,16 @@ function render(){
    ctx.fillStyle='#000';ctx.fillRect(0,0,W,ht);ctx.fillStyle=tg;ctx.fillRect(0,ht-1,W,e+1);
    ctx.fillStyle='#000';ctx.fillRect(0,H-hb,W,hb);const bg2=ctx.createLinearGradient(0,H-hb+1,0,H-hb-e);bg2.addColorStop(0,'rgba(0,0,0,0.96)');bg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg2;ctx.fillRect(0,H-hb-e,W,e+1)}}
  if(g.state==='exit'&&g.ch===1)drawWatcher(g);
- if(g.fade>0){ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}
+ if(g.fade>0){
+  if((g.iris&&g.state==='play')||g.state==='exit'){
+   // apertura a iris: la luce si riapre attorno a te come un respiro
+   const e=1-g.fade,ee=e*e*(3-2*e),Rm=Math.hypot(W,H),r0=Rm*0.9*ee,px2=(focusX(g)-g.camX)*sc+ox,py2=(g.P.y+12-g.camY)*sc+oy;
+   const ig=ctx.createRadialGradient(px2,py2,Math.max(0,r0*0.35),px2,py2,r0+Rm*0.12);
+   ig.addColorStop(0,'rgba(0,0,0,0)');ig.addColorStop(1,'rgba(0,0,0,1)');
+   ctx.fillStyle=ig;ctx.fillRect(0,0,W,H);
+   ctx.fillStyle=`rgba(0,0,0,${Math.max(0,1-e*2.2)*0.5+(g.state==='exit'?sstep(0.8,1,g.fade)*0.5:0)})`;ctx.fillRect(0,0,W,H);if(g.state==='exit'&&g.fade>0.8){ctx.fillStyle=`rgba(0,0,0,${sstep(0.8,1,g.fade)})`;ctx.fillRect(0,0,W,H)}}
+  else{ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}}
+ else if(g.iris)g.iris=0;
  if(g.def&&g.def.id===3&&g.state!=='cine')drawTaskList(g);
  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
 }

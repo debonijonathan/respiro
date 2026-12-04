@@ -78,3 +78,15 @@ body.splash #splash{display:flex}
 #tut .touch,#tut .keys{display:none}#tut.isTouch .touch{display:inline}#tut:not(.isTouch) .keys{display:inline}
 @keyframes breathe{0%,100%{opacity:.25}50%{opacity:.9}}
 @keyframes flick{0%,62%,66%,70%,100%{opacity:1}63%,69%{opacity:.25}64%{opacity:.7}67%{opacity:.08}}
+
+/* Menu: i capitoli entrano uno dopo l'altro; feedback alla pressione */
+#menu.open .ch{animation:chIn .7s ease both}
+#menu.open .ch:nth-child(1){animation-delay:.05s}#menu.open .ch:nth-child(2){animation-delay:.12s}#menu.open .ch:nth-child(3){animation-delay:.19s}#menu.open .ch:nth-child(4){animation-delay:.26s}
+#menu.open .ch:nth-child(5){animation-delay:.33s}#menu.open .ch:nth-child(6){animation-delay:.4s}#menu.open .ch:nth-child(7){animation-delay:.47s}#menu.open .ch:nth-child(8){animation-delay:.54s}
+@keyframes chIn{from{opacity:0;transform:translateY(12px)}}
+.ch{transition:transform .15s ease,border-color .25s ease,background .25s ease}
+.ch:not(.lock):hover{border-color:rgba(232,201,143,.35);background:rgba(201,204,203,.06)}
+.ch:not(.lock):active{transform:scale(.985)}
+#hud button{transition:transform .12s ease,opacity .25s ease}#hud button:active{transform:scale(.9);opacity:.9}
+#langs button,.ch .redo{transition:transform .12s ease}#langs button:active,.ch .redo:active{transform:scale(.94)}
+@media (prefers-reduced-motion:reduce){#menu.open .ch,#splash .st{animation:none}.ch,#hud button{transition:none}}
