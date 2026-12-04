@@ -161,18 +161,30 @@ const Snd={
   if(this.ctx){if(this.ctx.state==='suspended')this.ctx.resume();return;}
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
   const c=this.ctx=new AC();
-  this.master=c.createGain();this.master.gain.value=this.on?0.9:0;this.master.connect(c.destination);
+  this.master=c.createGain();this.master.gain.value=this.on?0.9:0;
+  // catena finale: compressore morbido (colla i suoni e frena i picchi), taglio degli alti sintetici, un po' di calore
+  {const cp=c.createDynamicsCompressor();cp.threshold.value=-18;cp.knee.value=16;cp.ratio.value=3.2;cp.attack.value=0.004;cp.release.value=0.22;
+   const hs=c.createBiquadFilter();hs.type='highshelf';hs.frequency.value=6500;hs.gain.value=-4;
+   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=12500;lp.Q.value=0.5;
+   const ls=c.createBiquadFilter();ls.type='lowshelf';ls.frequency.value=180;ls.gain.value=1.5;
+   const mk=c.createGain();mk.gain.value=1.25;
+   this.master.connect(ls);ls.connect(hs);hs.connect(lp);lp.connect(cp);cp.connect(mk);mk.connect(c.destination);this.comp=cp;this.mk=mk}
   const mk=(brown)=>{const n=c.sampleRate*2,b=c.createBuffer(1,n,c.sampleRate),d=b.getChannelData(0);let l=0;
    for(let i=0;i<n;i++){const w=Math.random()*2-1;if(brown){l=(l+0.02*w)/1.02;d[i]=l*3.5}else d[i]=w}return b};
   this.wb=mk(false);this.bb=mk(true);
   const loop=(buf)=>{const s=c.createBufferSource();s.buffer=buf;s.loop=true;s.start();return s};
   // spazio: riverbero a convoluzione. La risposta è rumore che decade e si scurisce, come una stanza grande e vuota.
-  {const sr=c.sampleRate,n=Math.floor(sr*(this.lite?1.6:2.6)),ir=c.createBuffer(this.lite?1:2,n,sr),pre=Math.floor(sr*0.018);
-   for(let ch=0;ch<ir.numberOfChannels;ch++){const d=ir.getChannelData(ch);let p=0;
-    for(let i=pre;i<n;i++){const t=(i-pre)/(n-pre);p+=((Math.random()*2-1)-p)*Math.max(0.06,0.85-0.9*t);d[i]=p*Math.pow(1-t,2.6)}}
+  {const sr=c.sampleRate,n=Math.floor(sr*(this.lite?1.6:3.0)),ir=c.createBuffer(this.lite?1:2,n,sr),pre=Math.floor(sr*0.014);
+   for(let ch=0;ch<ir.numberOfChannels;ch++){const d=ir.getChannelData(ch);let p=0,p2=0;
+    for(let i=pre;i<n;i++){const t=(i-pre)/(n-pre),w=Math.random()*2-1;
+     // coda: rumore che si scurisce col tempo (le alte frequenze muoiono prima), decadimento morbido
+     const a=Math.max(0.035,0.7-1.1*t);p+=(w-p)*a;p2+=(p-p2)*0.5;d[i]=p2*Math.pow(1-t,2.2)*(t<0.012?t/0.012:1)}
+    // prime riflessioni: pochi colpi distinti, diversi per ogni canale, danno la sensazione di una stanza vera
+    [0.011,0.019,0.027,0.036,0.047,0.061,0.079].forEach((tm,j)=>{const k=pre+Math.floor(sr*(tm+ch*0.0037+Math.random()*0.002));if(k<n)d[k]+=(j%2?-1:1)*(0.55-0.06*j)})}
    const cv=c.createConvolver();cv.buffer=ir;this.conv=cv;
+   const rl=c.createBiquadFilter();rl.type='lowpass';rl.frequency.value=5200;rl.Q.value=0.4;this.revLP=rl;
    this.revIn=c.createGain();this.revIn.channelCount=1;this.revIn.channelCountMode='explicit';this.revOut=c.createGain();this.revOut.gain.value=this.lite?0:0.5;
-   if(!this.lite)this.revIn.connect(cv);cv.connect(this.revOut);this.revOut.connect(this.master);this.echo=this.revIn}
+   this.revIn.connect(rl);rl.connect(cv);cv.connect(this.revOut);this.revOut.connect(this.master);this.echo=this.revIn;if(this.lite)this.revIn.disconnect()}
   // tono di fondo: rumore bruno molto grave, senza intonazione. Con la tensione si schiarisce e sale.
   const lp=c.createBiquadFilter();lp.type='lowpass';lp.frequency.value=110;lp.Q.value=0.5;
   const dg=c.createGain();dg.gain.value=0.1;lp.connect(dg);dg.connect(this.master);
@@ -195,7 +207,7 @@ const Snd={
  },
  setOn(v){this.on=v;Store.d.mute=!v;Store.save();if(this.ctx)this.master.gain.setTargetAtTime(v?0.9:0,this.ctx.currentTime,0.05)},
  // audio leggero per i telefoni lenti: niente riverbero e meno nodi per ogni passo
- setLite(v){this.lite=!!v;if(this.ctx&&this.revIn){try{if(this.lite)this.revIn.disconnect();else this.revIn.connect(this.conv)}catch(e){}
+ setLite(v){this.lite=!!v;if(this.ctx&&this.revIn){try{if(this.lite)this.revIn.disconnect();else this.revIn.connect(this.revLP)}catch(e){}
   if(this.revOut)this.revOut.gain.setTargetAtTime(this.lite?0:(REV[this.ambCh]||0.5),this.ctx.currentTime,0.3)}},
  tick(g){
   if(!this.ctx)return;const c=this.ctx,t=c.currentTime,k=g.k;
@@ -209,19 +221,21 @@ const Snd={
   this.bg.gain.setTargetAtTime(g.breathAmp*(g.guided?1:0.3),t,0.05);
  },
  // mandata al riverbero (di default un poco, per dare spazio a ogni suono)
+ // uscita con una posizione casuale a destra o sinistra: ogni suono ha il suo punto nello spazio
+ out(node,p){if(this.lite||!this.ctx.createStereoPanner){node.connect(this.master);return}const sp=this.ctx.createStereoPanner();sp.pan.value=p==null?(Math.random()-0.5)*0.5:p;node.connect(sp);sp.connect(this.master)},
  sendTo(node,amt){if(this.lite)return;if(amt==null)amt=0.14;if(amt>0&&this.revIn){const e=this.ctx.createGain();e.gain.value=amt;node.connect(e);e.connect(this.revIn)}},
  env(src,filt,type,fr,vol,dur,q,send,f1){
   if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime;
   const s=c.createBufferSource();s.buffer=src;s.loop=true;
   const f=c.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(fr,t);if(f1)f.frequency.exponentialRampToValueAtTime(f1,t+dur);if(q)f.Q.value=q;
   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.01);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  s.connect(f);f.connect(g);g.connect(this.master);this.sendTo(g,send);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05);
+  s.connect(f);f.connect(g);this.out(g);this.sendTo(g,send);s.start(t,Math.random()*1.5);s.stop(t+dur+0.05);
  },
  tone(f0,f1,vol,dur,type,send){
   if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime;
   const o=c.createOscillator();o.type=type||'sine';o.frequency.setValueAtTime(f0,t);o.frequency.exponentialRampToValueAtTime(f1,t+dur*0.6);
   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
-  o.connect(g);g.connect(this.master);this.sendTo(g,send);o.start(t);o.stop(t+dur+0.05);
+  o.connect(g);this.out(g);this.sendTo(g,send);o.start(t);o.stop(t+dur+0.05);
  },
  // sforzo di un bambino: un 'hnn' trattenuto, voce bassa e un po' di fiato
  effort(k){
@@ -251,27 +265,40 @@ const Snd={
   s.connect(f);f.connect(g);g.connect(this.master);this.sendTo(g,send==null?0.3:send);s.start(t,Math.random()*1.5);s.stop(t+dur+0.1);
  },
  // goccia: un piccolo suono che sale di tono, con una lunga coda di eco
- drip(){const f=1100+Math.random()*900;this.tone(f,f*1.8,0.03,0.09,'sine',0.9);this.env(this.wb,0,'bandpass',f*1.6,0.012,0.03,3,0.7)},
+ drip(){const f=900+Math.random()*900;this.tone(f,f*1.9,0.035,0.08,'sine',0.9);this.modal(f*1.6,0.008,0.35,0.9,[[1,1,1],[2.4,0.3,0.4]]);this.tk(f*2,0.012,0.02,3,0.7)},
  // tintinnio di metallo: uno scatto di rumore e qualche parziale non armonico
- clink(){const f=2300+Math.random()*700;this.env(this.wb,0,'bandpass',f,0.02,0.05,6,0.55);[1,2.4,4.1].forEach((r,i)=>this.tone(f*r,f*r*0.998,0.006/(1+i),0.35/(1+i*0.6),'sine',0.55))},
+ clink(){const f=1900+Math.random()*900;this.tk(f*1.4,0.02,0.02,3,0.4);this.modal(f,0.016,0.5,0.55,[[1,1,1],[2.32,0.7,0.8],[4.25,0.45,0.55],[6.63,0.25,0.35]])},
  // campana lontana: parziali inarmonici, ovattata
  bell(f,vol,dur,lp){[[1,1],[2.01,0.5],[2.76,0.35],[4.07,0.18],[5.4,0.1]].forEach((p,i)=>this.note(f*p[0],vol*p[1],dur/(1+i*0.45),'sine',0.45,null,lp))},
+
+ // risonatore a modi: qualche seno che decade, con rapporti non armonici. È quello che fa suonare "vero" un oggetto battuto (legno, metallo, vetro, pietra)
+ modal(f,vol,dec,send,parts,pan){
+  if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime,P=parts||[[1,1,1],[2.76,0.5,0.6],[5.4,0.25,0.35]];
+  const mix=c.createGain();
+  P.forEach(([r,a,d])=>{if(this.lite&&a<0.3)return;const o=c.createOscillator();o.type='sine';o.frequency.value=f*r*(1+(Math.random()-0.5)*0.006);
+   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol*a,t+0.0015);g.gain.exponentialRampToValueAtTime(0.0001,t+dec*d);
+   o.connect(g);g.connect(mix);o.start(t);o.stop(t+dec*d+0.05)});
+  this.out(mix,pan);this.sendTo(mix,send);
+ },
+ // scatto breve di rumore (l'attacco di un colpo)
+ tk(f,vol,dur,q,send){this.env(this.wb,0,'bandpass',f,vol,dur,q||1.5,send==null?0.12:send)},
  surf(){return SURF[this.ambCh]||'stone'},
  vib(p){try{if(navigator.vibrate&&this.on!==undefined)navigator.vibrate(p)}catch(e){}},
- beat(k){this.vib(10+16*k);const v=0.35+0.4*k;this.tone(64,34,v,0.22);setTimeout(()=>this.tone(54,30,v*0.7,0.2),150-60*k)},
- boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;this.env(this.bb,0,'lowpass',200,0.7*v,0.8,0,0.35);this.tone(52,28,0.5*v,0.7,'sine',0.3)},
+ beat(k){this.vib(10+16*k);const v=0.35+0.4*k,beat=(w,vv)=>{this.tone(68,32,vv,0.24);this.env(this.bb,0,'lowpass',150,vv*0.35,0.12,0,0.12);this.tk(260,vv*0.08,0.02,1,0.05)};
+  beat(0,v);setTimeout(()=>beat(1,v*0.7),150-60*k)},
+ boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;v=v||1;this.env(this.bb,0,'lowpass',200,0.7*v,0.9,0,0.4);this.tone(52,26,0.5*v,0.8,'sine',0.35);this.env(this.wb,0,'bandpass',420,0.12*v,0.35,0.7,0.35,120);this.tk(1800,0.06*v,0.03,1,0.3)},
  // passi: cambiano con la superficie e variano un poco a ogni passo
  step(){if(this.inW>0.05){this.wade();return}const s=this.surf(),r=0.85+Math.random()*0.3,v=0.8+Math.random()*0.4,tn=(...a)=>{if(!this.lite)this.tone(...a)};
-  if(s==='wood'){tn(150*r,85*r,0.045*v,0.09,'sine',0.18);this.env(this.wb,0,'bandpass',520*r,0.03*v,0.06,1.2,0.18)}
-  else if(s==='metal'){this.env(this.wb,0,'bandpass',1700*r,0.03*v,0.09,4,0.3);tn(620*r,600*r,0.008*v,0.25,'sine',0.4)}
+  if(s==='wood'){this.modal(190*r,0.05*v,0.16,0.18,[[1,1,1],[2.4,0.55,0.55],[4.1,0.28,0.3]]);this.env(this.bb,0,'lowpass',420,0.05*v,0.07,0,0.15);this.tk(1400*r,0.02*v,0.015,1)}
+  else if(s==='metal'){this.modal(780*r,0.016*v,0.5,0.4,[[1,1,1],[2.32,0.6,0.7],[4.25,0.4,0.45],[6.63,0.2,0.3]]);this.env(this.bb,0,'lowpass',380,0.045*v,0.06,0,0.15);this.tk(3200*r,0.03*v,0.012,2,0.3)}
   else if(s==='wet'){this.splash(0.55*v,r)}
-  else if(s==='grass'){this.env(this.wb,0,'bandpass',2800*r,0.02*v,0.11,0.5,0.1);tn(90*r,60*r,0.02*v,0.07,'sine',0.1)}
-  else{this.env(this.wb,0,'bandpass',900*r,0.035*v,0.055,1.2,0.22);tn(110*r,70*r,0.03*v,0.06,'sine',0.2)}},
- jump(){this.env(this.wb,0,'bandpass',380+Math.random()*120,0.04,0.1,1)},
+  else if(s==='grass'){this.env(this.wb,0,'bandpass',2600*r,0.026*v,0.13,0.5,0.1,1500*r);this.env(this.bb,0,'lowpass',200,0.035*v,0.07,0,0.1);setTimeout(()=>this.env(this.wb,0,'bandpass',3400*r,0.012*v,0.08,0.6,0.08),30+Math.random()*25)}
+  else{this.env(this.bb,0,'lowpass',280*r,0.075*v,0.09,0,0.2);tn(100*r,52*r,0.035*v,0.09,'sine',0.15);this.tk(2400*r,0.016*v,0.014,1.2,0.12);setTimeout(()=>this.env(this.wb,0,'bandpass',1700*r,0.01*v,0.06,0.8,0.1),22+Math.random()*20)}},
+ jump(){const r=0.9+Math.random()*0.2;this.env(this.wb,0,'bandpass',420*r,0.05,0.2,0.9,0.15,1500*r);this.env(this.bb,0,'lowpass',260,0.03,0.09,0,0.1);this.tk(2600,0.008,0.05,0.6,0.1)},
  // stoffa che si muove (cappotto, coperta): rumore ovattato a fruscio
- cloth(v){v=v||1;this.env(this.wb,0,'bandpass',1200+Math.random()*500,0.022*v,0.35,0.5,0.15,600);this.env(this.wb,0,'highpass',3500,0.008*v,0.2,0,0.1)},
+ cloth(v){v=v||1;this.env(this.wb,0,'bandpass',1100+Math.random()*500,0.026*v,0.4,0.5,0.15,500);this.env(this.wb,0,'highpass',3500,0.007*v,0.22,0,0.1);this.env(this.bb,0,'lowpass',500,0.02*v,0.3,0,0.1)},
  // corpo che si appoggia a terra
- thud(v){v=v||1;this.env(this.bb,0,'lowpass',200,0.14*v,0.18,0,0.2);if(!this.lite)this.tone(80,48,0.06*v,0.14,'sine',0.15)},
+ thud(v){v=v||1;this.env(this.bb,0,'lowpass',220,0.18*v,0.22,0,0.25);if(!this.lite)this.tone(78,42,0.08*v,0.18,'sine',0.2);this.tk(900,0.025*v,0.03,1,0.15)},
  // acqua: sciacquio (rumore che sale di tono) + gocce che sciolgono. v = intensità, r = variazione
  splash(v,r){r=r||1;this.env(this.wb,0,'bandpass',500*r,0.05*v,0.16,0.9,0.3,1300*r);this.env(this.wb,0,'highpass',3000,0.014*v,0.07,0,0.25);
   if(!this.lite){const n=1+(Math.random()*2|0);for(let i=0;i<n;i++)setTimeout(()=>{const f=700+Math.random()*900;this.tone(f,f*1.7,0.016*v,0.07,'sine',0.5)},30+Math.random()*110)}},
@@ -285,25 +312,26 @@ const Snd={
  plunge(v){v=v||1;this.env(this.wb,0,'bandpass',700,0.14*v,0.4,0.6,0.4,250);this.env(this.bb,0,'lowpass',240,0.2*v,0.35,0,0.35);this.env(this.wb,0,'highpass',2500,0.03*v,0.2,0,0.3)},
  // blocco che cede: schiocco secco del legno/pietra che si spezza, poi frammenti che cadono
  snap(){const r=0.9+Math.random()*0.2;
-  this.env(this.wb,0,'bandpass',2600*r,0.16,0.035,2.5,0.25);this.tone(1100*r,300,0.06,0.04,'square',0.15);
-  setTimeout(()=>{this.env(this.wb,0,'bandpass',1900*r,0.13,0.03,3,0.25);this.tone(780*r,240,0.04,0.035,'square',0.15)},70+Math.random()*50);
+  this.env(this.wb,0,'bandpass',2600*r,0.17,0.035,2.5,0.25);this.modal(900*r,0.05,0.12,0.2,[[1,1,1],[2.3,0.6,0.5],[4.1,0.3,0.3]]);
+  setTimeout(()=>{this.env(this.wb,0,'bandpass',1900*r,0.13,0.03,3,0.25);this.modal(620*r,0.035,0.1,0.2,[[1,1,1],[2.3,0.6,0.5]])},70+Math.random()*50);
   setTimeout(()=>{this.env(this.wb,0,'bandpass',3200*r,0.08,0.02,3,0.2)},170+Math.random()*60)},
  // pezzi che cadono e rotolano dopo il crollo del blocco
  debris(){for(let i=0;i<5;i++)setTimeout(()=>{this.env(this.wb,0,'bandpass',900+Math.random()*1800,0.03+Math.random()*0.03,0.035,3,0.2)},i*(35+Math.random()*45));
   this.env(this.bb,0,'lowpass',280,0.12,0.25,0,0.3)},
- land(){if(this.inW>0.05){this.plunge(0.7);return}const s=this.surf(),r=0.9+Math.random()*0.2;if(!this.lite)this.tone(75*r,42,0.16,0.18,'sine',0.25);
-  if(s==='metal')this.env(this.wb,0,'bandpass',1500,0.06,0.18,3,0.4);
+ land(){if(this.inW>0.05){this.plunge(0.7);return}const s=this.surf(),r=0.9+Math.random()*0.2;if(!this.lite)this.tone(78*r,40,0.17,0.2,'sine',0.25);
+  if(s==='metal'){this.modal(620*r,0.02,0.7,0.45,[[1,1,1],[2.32,0.6,0.7],[4.25,0.4,0.45],[6.63,0.2,0.3]]);this.env(this.bb,0,'lowpass',340,0.1,0.14,0,0.3)}
+  else if(s==='wood'){this.modal(160*r,0.07,0.28,0.3,[[1,1,1],[2.3,0.5,0.5],[3.9,0.3,0.3]]);this.env(this.bb,0,'lowpass',320,0.1,0.14,0,0.25)}
   else if(s==='wet')this.splash(1.4,0.9);
-  else if(s==='grass')this.env(this.wb,0,'bandpass',2200,0.04,0.14,0.5,0.1);
-  else this.env(this.bb,0,'lowpass',320,0.12,0.14,0,0.2)},
- click(){this.env(this.wb,0,'bandpass',1400,0.05,0.05,2.5,0.3);this.tone(220,130,0.08,0.09,'sine',0.25)},
- chime(){this.vib(14);this.tone(523,520,0.05,1.4,'sine',0.45);setTimeout(()=>this.tone(784,780,0.04,1.8,'sine',0.45),180)},
+  else if(s==='grass'){this.env(this.wb,0,'bandpass',2200,0.045,0.18,0.5,0.1,1200);this.env(this.bb,0,'lowpass',240,0.1,0.14,0,0.15)}
+  else{this.env(this.bb,0,'lowpass',340,0.15,0.16,0,0.22);this.tk(2000*r,0.025,0.02,1,0.15);setTimeout(()=>this.env(this.wb,0,'bandpass',1500,0.014,0.1,0.7,0.1),25)}},
+ click(){const r=0.95+Math.random()*0.1;this.modal(1650*r,0.035,0.09,0.25,[[1,1,1],[2.1,0.5,0.5]]);this.tone(240*r,120,0.1,0.09,'sine',0.25);this.tk(3800,0.04,0.012,2,0.2)},
+ chime(){this.vib(14);const B=[[1,1,1],[2.0,0.42,0.7],[3.01,0.2,0.45],[4.2,0.1,0.3]];this.modal(523,0.045,2.2,0.65,B);setTimeout(()=>this.modal(784,0.036,2.6,0.65,B),190);this.tone(262,258,0.014,1.8,'sine',0.5)},
  rumble(){this.env(this.bb,0,'lowpass',130,0.4,1.2,0,0.3)},
- crack(){this.env(this.wb,0,'highpass',1500,0.2,0.25,0,0.35);this.env(this.wb,0,'bandpass',700,0.12,0.18,1,0.35);this.tone(200,50,0.2,0.3,'sine',0.3)},
+ crack(){this.env(this.wb,0,'highpass',1500,0.22,0.28,0,0.35);this.env(this.wb,0,'bandpass',700,0.14,0.2,1,0.35);this.tone(200,50,0.22,0.34,'sine',0.3);this.tk(4200,0.14,0.012,2,0.3);this.env(this.bb,0,'lowpass',240,0.12,0.4,0,0.3)},
  collapse(){this.vib([70,50,140]);this.env(this.bb,0,'lowpass',260,0.5,1.6,0,0.35);this.tone(90,24,0.4,1.5,'sine',0.35)},
- clock(v){this.env(this.wb,0,'bandpass',3000,0.05*v,0.03,3,0.1);this.tone(1700,1500,0.015*v,0.03,'sine',0.1)},
+ clock(v){this.tk(3000,0.05*v,0.03,3,0.1);this.modal(1700,0.016*v,0.07,0.12,[[1,1,1],[2.7,0.4,0.5]])},
  rewind(){this.tone(1100,90,0.09,0.6,'sawtooth',0.2);this.env(this.wb,0,'bandpass',900,0.12,0.5,0.8,0.2)},
- ping(){this.tone(1320,1318,0.025,0.25,'sine',0.4);setTimeout(()=>this.tone(1760,1758,0.02,0.35,'sine',0.4),110)},
+ ping(){const B=[[1,1,1],[2.0,0.3,0.5],[3.9,0.12,0.3]];this.modal(1320,0.03,0.7,0.5,B);setTimeout(()=>this.modal(1760,0.024,0.9,0.5,B),110)},
  /* Musica della schermata iniziale: un carillon in la minore, lento, con un basso morbido.
     È lo stesso motivo della melodia finale, ma in minore: alla fine del gioco torna in maggiore. */
  music(on){
@@ -355,6 +383,7 @@ const Snd={
    const e=c.createGain();e.gain.value=0.6;this.mb.connect(e);e.connect(this.echo);
    this.padLP=c.createBiquadFilter();this.padLP.type='lowpass';this.padLP.frequency.value=900;this.padLP.Q.value=0.3;
    this.padG=c.createGain();this.padG.gain.value=1;this.padLP.connect(this.padG);this.padG.connect(this.mb);
+   {const l=c.createOscillator(),lg=c.createGain();l.frequency.value=0.07;lg.gain.value=160;l.connect(lg);lg.connect(this.padLP.detune);l.start()}   // il pad respira piano: il filtro sale e scende da solo
    // basso: seno puro, sotto il pad
    this.subO=c.createOscillator();this.subO.type='sine';this.subO.frequency.value=55;this.subG=c.createGain();this.subG.gain.value=0.02;this.subO.connect(this.subG);this.subG.connect(this.mb);this.subO.start();
    // grappolo dissonante (due note a distanza di semitono), compare solo con la tensione
@@ -378,12 +407,16 @@ const Snd={
   o2.connect(g2);g2.connect(this.padLP);o2.start(at);o2.stop(at+dur+3.4);
  },
  cmPluck(f,at,vol,fm,dur){
+  // nota di carillon/kalimba: attacco FM che si spegne subito, corpo sinusoidale, un overtono metallico che muore prima, posizione stereo casuale
   const c=this.ctx,o=c.createOscillator(),m=c.createOscillator(),mg=c.createGain(),g=c.createGain();
   o.type='sine';o.frequency.value=f;m.type='sine';m.frequency.value=f*fm;
-  mg.gain.setValueAtTime(f*0.9,at);mg.gain.exponentialRampToValueAtTime(f*0.04,at+0.5);
+  mg.gain.setValueAtTime(f*0.9,at);mg.gain.exponentialRampToValueAtTime(f*0.03,at+0.4);
   m.connect(mg);mg.connect(o.frequency);
-  g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(vol,at+0.006);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
-  o.connect(g);g.connect(this.mb);o.start(at);m.start(at);o.stop(at+dur+0.05);m.stop(at+dur+0.05);
+  g.gain.setValueAtTime(0.0001,at);g.gain.linearRampToValueAtTime(vol,at+0.004);g.gain.exponentialRampToValueAtTime(vol*0.35,at+0.25);g.gain.exponentialRampToValueAtTime(0.0001,at+dur);
+  let out=g;if(c.createStereoPanner&&!this.lite){const sp=c.createStereoPanner();sp.pan.value=(Math.random()-0.5)*0.7;g.connect(sp);out=sp}
+  o.connect(g);out.connect(this.mb);o.start(at);m.start(at);o.stop(at+dur+0.05);m.stop(at+dur+0.05);
+  if(!this.lite){const o2=c.createOscillator(),g2=c.createGain();o2.type='sine';o2.frequency.value=f*4.01;g2.gain.setValueAtTime(0.0001,at);g2.gain.linearRampToValueAtTime(vol*0.18,at+0.003);g2.gain.exponentialRampToValueAtTime(0.0001,at+0.35);
+   o2.connect(g2);g2.connect(out===g?this.mb:out);o2.start(at);o2.stop(at+0.4)}
  },
  limboSched(c,cm,cfg,k){
   const now=c.currentTime;
