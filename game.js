@@ -113,6 +113,7 @@ Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt a
 Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
 Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
 Object.assign(TR.en,{'spingi la cassa: ti fa da scudo.':'push the crate: it shields you.'});Object.assign(TR.fr,{'spingi la cassa: ti fa da scudo.':'pousse la caisse : elle te protège.'});Object.assign(TR.de,{'spingi la cassa: ti fa da scudo.':'schieb die Kiste: sie schützt dich.'});
+Object.assign(TR.en,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'on the ladder: hold jump to climb, down to descend.','un cunicolo basso: ci si striscia dentro.':'a low tunnel: you crawl through it.','scendi. sotto c\'è un passaggio basso, poi risali.':'go down. a low passage below, then climb back up.'});Object.assign(TR.fr,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'sur l\'échelle : maintiens saut pour monter, bas pour descendre.','un cunicolo basso: ci si striscia dentro.':'un tunnel bas : on y rampe.','scendi. sotto c\'è un passaggio basso, poi risali.':'descends. un passage bas en dessous, puis remonte.'});Object.assign(TR.de,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'an der Leiter: Sprung halten zum Klettern, unten zum Absteigen.','un cunicolo basso: ci si striscia dentro.':'ein niedriger Tunnel: man kriecht hindurch.','scendi. sotto c\'è un passaggio basso, poi risali.':'geh hinunter. unten ein niedriger Gang, dann wieder hinauf.'});
 Object.assign(TR.en,{'e la voce che ti diceva "ancora un po" era la tua.':'and the voice that kept saying "just a little longer" was yours.','Tempo di gioco':'Play time','biglietti':'notes','Condividi':'Share','Link copiato':'Link copied'});Object.assign(TR.fr,{'e la voce che ti diceva "ancora un po" era la tua.':'et la voix qui te disait « encore un peu » était la tienne.','Tempo di gioco':'Temps de jeu','biglietti':'mots','Condividi':'Partager','Link copiato':'Lien copié'});Object.assign(TR.de,{'e la voce che ti diceva "ancora un po" era la tua.':'und die Stimme, die "noch ein bisschen" sagte, war deine.','Tempo di gioco':'Spielzeit','biglietti':'Zettel','Condividi':'Teilen','Link copiato':'Link kopiert'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
 Object.assign(TR.fr,{'non farti vedere.':'ne te laisse pas voir.'});
@@ -485,6 +486,9 @@ class Level{
  at(i,j){if(i<0||i>=this.w||j<0)return 1;if(j>=this.h)return 0;return this.g[j*this.w+i]}
 }
 
+// livello piu' profondo: sotto il pavimento c'e' roccia piena, poi si scava con clear(); L.wells = zone dove si puo' scendere
+function deepen(o,H){const L0=o.L,L=new Level(L0.w,H);L.g.set(L0.g);for(let j=L0.h;j<H;j++)for(let i=0;i<L.w;i++)L.g[j*L.w+i]=L0.g[(L0.h-1)*L0.w+i];L.wells=[];o.L=L;return L}
+const inWell=(L,x,m)=>!!(L.wells&&L.wells.some(w=>x>=w.x0*T-(m||0)&&x<=w.x1*T+(m||0)));
 /* ===== Input: touch (pointer events), mouse, tastiera ===== */
 const Input={
  keys:{},ptrs:new Map(),press:false,act:false,
@@ -492,6 +496,8 @@ const Input={
   for(const p of this.ptrs.values())if(p.role==='move')a=p.ax;return a},
  breath(){if(this.keys.ArrowDown||this.keys.KeyS||this.keys.ShiftLeft||this.keys.KeyB)return true;
   const n=performance.now();for(const p of this.ptrs.values())if(p.role==='move'&&p.ax===0&&n-p.lm>350)return true;return false},
+ up(){const k=this.keys;if(k.ArrowUp||k.KeyW||k.Space)return true;for(const p of this.ptrs.values())if(p.role==='act')return true;return false},
+ down(){const k=this.keys;if(k.ArrowDown||k.KeyS)return true;for(const p of this.ptrs.values())if(p.role==='move'&&p.ax===0)return true;return false},
  clear(){this.ptrs.clear();this.keys={};this.press=false;this.act=false}
 };
 
@@ -725,12 +731,18 @@ function playerStep(dt,nerv){
  const g=G,P=g.P;P.noGrab=Math.max(0,P.noGrab-dt);
  if(g.lock){P.buf=0;Input.press=false;Input.act=false}
  const ax=g.lock?0:Input.axis();
+ if(P.mode==='normal'&&!g.lock&&P.noGrab<=0&&g.ladders){
+  const cxp=P.x+6,fy=P.y+P.h,up=Input.up(),dn=Input.down();
+  for(const l of g.ladders){const atTop=P.on&&Math.abs(fy-l.top*T)<3;if(Math.abs(cxp-l.cx)>(dn&&atTop?19:10))continue;
+   if((up&&!atTop&&fy>l.top*T+3&&P.y<l.bot*T)||(dn&&atTop)||(dn&&!P.on&&P.vy>=0&&fy>l.top*T+3&&fy<l.bot*T-6)){P.mode='ladder';P.ld=l;P.lt=0;P.lph=0;P.on=false;P.vx=P.vy=0;P.buf=0;P.face=l.dir;break}}
+ }
  if(P.mode==='normal'){
   g.guided=!g.lock&&Input.breath()&&P.on&&ax===0;
   if(g.guided)g.bt+=dt;else g.bt=0;
   P.snT-=dt;if(P.snT<0){P.snT=lerp(4,1.2,nerv)+Math.random()*2;if(nerv>0.25&&ax)P.stumble=0.16}
   P.stumble=Math.max(0,P.stumble-dt);
-  const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55:1);
+  const crawl=P.on&&(solidAt(P.x+2,P.y-3)||solidAt(P.x+P.w-2,P.y-3));P.cr=(P.cr||0)+((crawl?1:0)-(P.cr||0))*Math.min(1,dt*9);
+  const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55:1)*(1-0.22*P.cr);
   const acc=(ax?(P.on?1300:950):(P.on?1700:200))*(1-0.45*nerv);   // anche in aria si ripartisce senza ritardo
   P.vx+=clamp(tgt-P.vx,-acc*dt,acc*dt);
   if(ax)P.face=ax>0?1:-1;
@@ -738,6 +750,7 @@ function playerStep(dt,nerv){
   const sn=Math.floor(P.walk/Math.PI);
   if(P.on&&sn!==P.stepN&&Math.abs(P.vx)>20){Snd.step();if(Math.abs(P.vx)>70)dust(P,1)}P.stepN=sn;
   if(P.on)P.coy=0.1;else P.coy-=dt;P.buf-=dt;
+  if(P.cr>0.5)P.buf=0;
   if(P.buf>0&&P.coy>0){P.vy=-JUMP*(1-0.05*nerv*Math.random());P.buf=0;P.coy=0;P.on=false;Snd.jump()}
   P.vy=Math.min(P.vy+GRAV*dt,640);
   P.pushing=false;moveX(P,P.vx*dt,true);
@@ -748,6 +761,17 @@ function playerStep(dt,nerv){
   else if(!P.on&&P.mode==='normal'&&P.vy>-170){ // presa d'aiuto: girato verso un muro, anche senza tenere la direzione
    for(const d of[1.5,5,9]){const wx=P.face>0?Math.floor((P.x+P.w+d)/T):Math.floor((P.x-d)/T),wj=Math.floor((P.y+12)/T);
     if(G.L.at(wx,wj)||G.L.at(wx,wj-1)){tryGrab(P.face,wx);break}}}
+ }else if(P.mode==='ladder'){
+  g.guided=false;const ld=P.ld;P.vx=0;P.lt+=dt;
+  P.x+=(ld.cx-6-P.x)*Math.min(1,dt*18);
+  const up=Input.up(),dn=Input.down();
+  if(ax!==0&&P.lt>0.2){P.mode='normal';P.noGrab=0.35;P.vx=ax*SPEED*0.7;P.face=ax>0?1:-1;P.vy=-60;P.on=false}
+  else{
+   P.vy=up?-58:dn?70:0;P.on=false;
+   if(P.vy!==0){moveY(P,P.vy*dt);P.lph+=Math.abs(P.vy)*dt*0.13;if(Math.floor(P.lph/1.7)!==P.lst){P.lst=Math.floor(P.lph/1.7);Snd.step()}}
+   if(P.vy<0&&P.y+P.h<=ld.top*T+1.5){P.y=ld.top*T-P.h;P.x=ld.dir>0?(ld.x+1)*T-4:ld.x*T-8;P.mode='normal';P.on=true;P.vy=0;P.vx=ld.dir*40;P.face=ld.dir;P.coy=0.1;P.noGrab=0.3;dust(P,2)}
+   else if(P.vy>0&&P.on){P.mode='normal';P.noGrab=0.3;P.vy=0}
+  }
  }else if(P.mode==='hang'){
   g.guided=false;P.vx=P.vy=0;P.ht+=dt;
   if((ax!==0&&Math.sign(ax)!==P.face)||Input.keys.ArrowDown||Input.keys.KeyS){P.mode='normal';P.noGrab=0.35;P.on=false;P.vx=-P.face*20}
@@ -758,7 +782,7 @@ function playerStep(dt,nerv){
   if(c>=1){P.mode='normal';P.on=true;P.vx=P.vy=0;P.coy=0.1;P.noGrab=0.2;dust(P,3)}
  }
  const pc=P.x+6;
- if(P.y>12*T+34){collapse('fall');return}
+ if(P.y>(inWell(g.L,pc)?g.L.h*T+60:12*T+34)){collapse('fall');return}
  for(let i=g.cpIdx+1;i<g.cps.length;i++)if(pc>=g.cps[i].x*T&&P.on){
   g.cpIdx=i;g.cps[i].lit=true;g.deaths=0;g.segT=0;g.cpSnap=snapshot();g.T=Math.max(0,g.T-20);Snd.chime();
   Store.d.cp[g.ch]=i;Store.d.snap[g.ch]=g.cpSnap;Store.save();}
@@ -1592,6 +1616,20 @@ registerMechanic('swarm',{
 
 /* ===== Meccanica: corrente d'aria =====
    Colonne di vento visibili con palloncini: sollevano il bambino finché non esce dalla cima. Il controllo orizzontale resta. */
+registerMechanic('ladder',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){const list=(Array.isArray(d)?d:[d]).map(o=>({x:o.x,cx:o.x*T+T/2,top:o.top,bot:o.bot,dir:o.dir||1}));g.ladders=list;return{list}},
+ update(){},
+ drawBack(ctx,g,s){
+  if(g.L.wells)for(const w of g.L.wells){const x=w.x0*T,y=12*T,h=g.L.h*T-y,gr=ctx.createLinearGradient(0,y,0,y+h*0.55);gr.addColorStop(0,'rgba(3,4,5,0)');gr.addColorStop(1,'rgba(3,4,5,0.9)');ctx.fillStyle=gr;ctx.fillRect(x,y,(w.x1-w.x0)*T,h)}
+  for(const l of s.list){if(l.cx<g.camX-30||l.cx>g.camX+W/sc+30)continue;
+   const y0=l.top*T-9,y1=l.bot*T;ctx.save();
+   ctx.fillStyle='#2a353a';ctx.fillRect(l.cx-5,y0,2.2,y1-y0);ctx.fillRect(l.cx+3,y0,2.2,y1-y0);
+   for(let y=y0+7;y<y1-2;y+=8)ctx.fillRect(l.cx-5,y,10.2,1.8);
+   ctx.fillStyle='rgba(205,220,226,0.30)';ctx.fillRect(l.cx-5,y0,0.8,y1-y0);ctx.fillRect(l.cx+3,y0,0.8,y1-y0);
+   ctx.restore()}
+ }
+});
 registerMechanic('wind',{
  contrib(){return{rate:0,expo:0}},
  init(g,d){return{z:(Array.isArray(d)?d:[d]).map(o=>({x:o.x*T,w:(o.w||5)*T,top:o.top*T,bot:(o.bot||12)*T,ph:hash(o.x)*6,on:0}))}},
@@ -2613,6 +2651,8 @@ extendChapter(3,380,{},(o,L)=>{
 // IV · Scadenza — la sala degli ingranaggi (il muro si è fermato)
 extendChapter(4,376,{},(o,L)=>{
  o.cps.push({x:228,y:12},{x:262,y:12});
+ L.solid(218,5,8,7);o.mech.ladder=[{x:217,top:5,bot:12,dir:1},{x:226,top:5,bot:12,dir:-1}];   // muro alto: si sale con la scala
+ o.hints.push({x:212,t:'sulla scala: tieni premuto salto per salire, giù per scendere.'});
  L.solid(242,6,2,6);o.keys.push({x:243,y:6,g:'D'});
  o.levers.push({id:'lD',x:252,y:12,timer:6});o.lifts.push({id:'LD',x:254,y:12,ty:6,w:2,speed:40,levers:['lD']});L.solid(256,6,4,1);o.keys.push({x:258,y:6,g:'D'});
  L.clear(266,12,10,3);o.keys.push({x:271,y:10.6,g:'D'});
@@ -2640,6 +2680,7 @@ extendChapter(5,344,{},(o,L)=>{
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,420,{},(o,L)=>{
+ L.solid(274,3,8,8);o.hints.push({x:270,t:'un cunicolo basso: ci si striscia dentro.'});   // cunicolo: una sola riga libera, si striscia da soli
  o.cps.push({x:212,y:12},{x:232,y:12},{x:252,y:12});
  o.plates.push({id:'pG2',x:236,y:12,w:1});L.solid(242,3,5,5);o.doors.push({id:'dG2',x:244,y:8,w:1,h:4,plates:['pG2'],inv:true});o.keys.push({x:248,y:12,g:'G'});
  o.keys.push({x:251,y:12,g:'G'});o.doors.push({id:'cage',x:251,y:11,w:1,h:1,levers:['lG3']});o.boxes.push({x:264,y:11});o.levers.push({id:'lG3',x:270,y:12});
@@ -2677,6 +2718,10 @@ extendChapter(7,406,{floorTop:9},(o,L)=>{
 });
 // VIII · Respiro — le tre luci
 extendChapter(8,300,{noCeil:true},(o,L)=>{
+ L=deepen(o,30);L.wells.push({x0:198,x1:210});{const W=L;
+  W.clear(199,12,4,16);W.clear(206,12,4,16);W.clear(203,27,3,1);   // due pozzi e, in fondo, un cunicolo basso
+  o.mech.ladder=[{x:202,top:12,bot:28,dir:1},{x:209,top:12,bot:28,dir:1}];
+  o.hints.push({x:194,t:'scendi. sotto c\'è un passaggio basso, poi risali.'});}
  o.cps.push({x:212,y:12},{x:244,y:12});
  L.clear(224,12,4,3);
  o.mech.lantern.push({x:218,y:12,key:'L',tiles:[[224,12,4]]});
@@ -2793,6 +2838,21 @@ function hangPose(g){
  o.armK=lerp(clamp(d/7.3,1,1.5),1,rel);o.grip=1-rel;
  o.headT=lerp(-0.3,0.05,c);o.chest=1;return o;
 }
+function ladderPose(g){
+ const P=g.P,ph=P.lph||0,s=Math.sin(ph),o={};
+ o.hipY=-12.2;o.lean=0.04;
+ o.fx0=2.6;o.fy0=-2.2-3.4*Math.max(0,s);o.fx1=3.2;o.fy1=-2.2-3.4*Math.max(0,-s);
+ const shy=o.hipY-8;
+ o.hx0=5.2;o.hy0=shy-3-3.2*s;o.hx1=5.6;o.hy1=shy-3+3.2*s;
+ o.headT=-0.3;o.chest=1;return o;
+}
+function crawlPose(g){
+ const P=g.P,ph=P.walk,s=Math.sin(ph),c=Math.cos(ph),run=Math.min(1,Math.abs(P.vx)/50),o={};
+ o.hipY=-5.4;o.lean=0.95;
+ o.fx0=-4+s*2.4*run;o.fy0=-Math.max(0,c)*1.4*run;o.fx1=-1.2-s*2.4*run;o.fy1=-Math.max(0,-c)*1.4*run;
+ o.hx0=8+s*1.8*run;o.hy0=-1.4;o.hx1=6.2-s*1.8*run;o.hy1=-1.8;
+ o.headT=0.5;o.chest=1.05;return o;
+}
 function panicPose(g,t){
  const o={},j=Math.sin(t*38)*0.5*(t<0.7?1:0.3);
  o.hipY=-4.6+j*0.3;o.lean=0.38;o.fx0=-1.8;o.fy0=0;o.fx1=2.6;o.fy1=0;
@@ -2868,8 +2928,9 @@ function drawPlayer(g){
   else if(D.type==='crush'){o=stiffPose(g);const a=sstep(0,0.14,t);ctx.scale(1+0.85*a,1-0.8*a);alpha=1-clamp((t-1.3)/0.8,0,1)}
   else{o=stiffPose(g);const f=Math.round(5+175*clamp(t/0.95,0,1));col='rgb('+f+','+f+','+(f-4)+')'}
  }else if(g.state==='cine'){const c=CINE[g.cine].pose(g,g.cineT);o=c.o;if(c.face)ctx.scale(c.face,1);if(c.rot){ctx.translate(0,-6);ctx.rotate(c.rot);ctx.translate(0,6)}}
+ else if(P.mode==='ladder')o=ladderPose(g);
  else if(P.mode!=='normal')o=hangPose(g);
- else{o=groundPose(g);if(an.air>0.02)o=lerpPose(o,airPose(g),an.air);if(an.br>0.02)o=lerpPose(o,breathPose(g),an.br)}
+ else{o=groundPose(g);if(an.air>0.02)o=lerpPose(o,airPose(g),an.air);if(an.br>0.02)o=lerpPose(o,breathPose(g),an.br);if(P.cr>0.02)o=lerpPose(o,crawlPose(g),Math.min(1,P.cr))}
  if(g.state==='ending'){const e=g.endT,up=sstep(8.6,10,e)*(1-sstep(17,19,e)),hand=sstep(8.4,9.2,e)*(1-sstep(12.5,14,e));o=Object.assign({},o);o.headT=lerp(o.headT,-0.38,up);o.lean=lerp(o.lean,-0.02,up);o.hx1=lerp(o.hx1,1.5,hand);o.hy1=lerp(o.hy1,o.hipY-19,hand)}
  if(!D)g.lastPose=o;
  if(!D||D.type==='panic'){ctx.scale(1+0.12*an.land,1-0.16*an.land)}
@@ -3446,7 +3507,7 @@ function drawTiles(g){
 function mixHex(h,c,a){const n=parseInt(h.slice(1),16),r=n>>16,g=(n>>8)&255,b=n&255,m=parseInt(c.slice(1),16);
  return 'rgb('+Math.round(lerp(r,m>>16,a))+','+Math.round(lerp(g,(m>>8)&255,a))+','+Math.round(lerp(b,m&255,a))+')'}
 function chasmRuns(g){const L=g.L,x0=Math.max(0,Math.floor(g.camX/T)-2),x1=Math.min(L.w-1,Math.ceil((g.camX+W/sc)/T)+2),out=[];let a=-1;
- for(let i=x0;i<=x1+1;i++){const hole=i<=x1&&!L.at(i,12)&&!L.at(i,13)&&!L.at(i,14);if(hole&&a<0)a=i;if(!hole&&a>=0){out.push([a,i]);a=-1}}return out}
+ for(let i=x0;i<=x1+1;i++){const hole=i<=x1&&!L.at(i,12)&&!L.at(i,13)&&!L.at(i,14)&&!inWell(L,i*T+12);if(hole&&a<0)a=i;if(!hole&&a>=0){out.push([a,i]);a=-1}}return out}
 // Fosse: un taglio nel terreno con una parete di fondo chiara (si vede subito che lì manca il pavimento)
 // e, sul fondo, un pericolo che appartiene al mondo: acqua, punte, rovi, ingranaggi, occhi.
 function drawChasms(g){
@@ -3838,7 +3899,7 @@ function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
  g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
- const ty=vh>=L.h*T?(L.h*T-vh)/2:clamp(P.y-vh*0.62,0,L.h*T-vh);
+ const bh=inWell(L,P.x+6,70)?L.h*T:Math.min(L.h,15)*T,ty=vh>=bh?(bh-vh)/2:clamp(P.y-vh*0.62,0,bh-vh);
  if(snap)g.camY=ty;else{const d=ty-g.camY,dz=vh*0.12,ex=Math.abs(d)>dz?d-Math.sign(d)*dz:0;g.camY+=ex*(1-Math.exp(-2.2*dt))}
 }
 
