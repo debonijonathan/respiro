@@ -602,7 +602,8 @@ function liftStep(g,l,dt){
  for(const e of riders){e.y=l.y-e.h;if(dx){moveX(e,dx,false);e.hitX=false}}
  for(const e of all)if(!riders.includes(e)&&ov(e,l)){if(dy<0&&e.y+e.h<l.y+l.h+4){e.y=l.y-e.h;e.vy=Math.min(e.vy,0)}else if(dx)moveX(e,dx,false)}
 }
-function placeAt(i){const c=G.cps[i],P=G.P;P.x=c.x*T+6;P.y=c.y*T-P.h-0.01;P.vx=P.vy=0;P.on=false;resetBalloons(G)}
+function placeAt(i){const c=G.cps[i],P=G.P;for(const m of G.mech)if(m.name==='drop')for(const d of m.s.list){d.st='armed';d.tm=0}
+ P.x=c.x*T+6;P.y=c.y*T-P.h-0.01;P.vx=P.vy=0;P.on=false;resetBalloons(G)}
 /* ===== Palloncini neri =====
    Il bagaglio emotivo: paure, sensi di colpa, pensieri che lo seguono ovunque.
    Legati alla sua mano, si gonfiano e tremano quando l'ansia sale. Nel finale li lascia andare. */
