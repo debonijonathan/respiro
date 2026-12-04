@@ -37,7 +37,7 @@ const TR={
   "la porta resta aperta solo finché la piastra è premuta.":"the door stays open only while the plate is pressed.","quel muro è troppo alto senza una cassa.":"that wall is too high without a crate.",
   "le leve dello stesso colore aprono la stessa porta.":"levers of the same colour open the same door.","due piastre, una cassa sola.":"two plates, only one crate.",
   "una cassa ferma gli sguardi.":"a crate stops the gazes.","aprire quella porta ti esporrà.":"opening that door will expose you.","aspetta che gli occhi guardino altrove.":"wait for the eyes to look away.",
-  "due leve. una è in alto.":"two levers. one is up high.","una leva, prima del muro. tirala.":"a lever, before the wall. pull it.",
+  "due leve. una è in alto.":"two levers. one is up high.","qualcosa ti segue, qualche secondo dopo.":"something follows you, a few seconds behind.","fermati. respira. lascia che arrivi.":"stop. breathe. let it come.","una leva, prima del muro. tirala.":"a lever, before the wall. pull it.",
   "i pensieri rifanno i tuoi passi, qualche secondo dopo.":"your thoughts retrace your steps, a few seconds later.","aspetta davanti alla porta. il pensiero arriverà alla piastra.":"wait by the door. the thought will reach the plate.",
   "due piastre insieme: tu e il tuo pensiero.":"two plates at once: you and your thought.","più resti fermo, più a lungo il pensiero ritorna.":"the longer you stand still, the longer the thought comes back.",
   "ora i pensieri sono due.":"now there are two thoughts.","se ti raggiungono, respira: si dissolvono.":"if they catch you, breathe: they fade away.",
@@ -594,7 +594,7 @@ function newGame(def,b){
  g.keys=(b.keys||[]).map(o=>({x:o.x*T+12,y:o.y*T-16,g:o.g||'A',got:false,ph:hash(o.x)*6}));
  g.gbal=CHAPTERS[def.id]?{x:(b.exit.x-4)*T+12,y:b.exit.y*T,got:false}:null;
  g.plates=(b.plates||[]).map(o=>({id:o.id,x:o.x*T,y:o.y*T-4,w:o.w*T,h:4,on:false}));
- g.doors=(b.doors||[]).map(o=>({id:o.id,x:o.x,y:o.y,w:o.w,h:o.h,levers:o.levers||[],plates:o.plates||[],latch:!!o.latch,all:!!o.all,inv:!!o.inv,keys:o.keys||null,mon:!!o.mon,open:o.inv?1:0,latched:false,rew:false,want:false}));
+ g.doors=(b.doors||[]).map(o=>({id:o.id,x:o.x,y:o.y,w:o.w,h:o.h,levers:o.levers||[],plates:o.plates||[],latch:!!o.latch,all:!!o.all,inv:!!o.inv,keys:o.keys||null,mon:!!o.mon,twin:!!o.twin,open:o.inv?1:0,latched:false,rew:false,want:false}));
  g.lifts=(b.lifts||[]).map(o=>{const l={id:o.id,isLift:true,ax:o.x*T,ay:o.y*T,bx:(o.tx!=null?o.tx:o.x)*T,by:(o.ty!=null?o.ty:o.y)*T,w:(o.w||2)*T,h:8,p:0,dir:1,wait:0,sp:o.speed||40,
   levers:o.levers||[],plates:o.plates||[],loop:!!o.loop,inv:!!o.inv,boat:!!o.boat};l.x=l.ax;l.y=l.ay;l.len=Math.max(1,Math.hypot(l.bx-l.ax,l.by-l.ay));return l});
  g.xs=[];g.xe=[];g.sayT=-99;g.sayMsg='';g.bal=makeBalloons(def.id);g.endT=0;g.endGlow=0;
@@ -899,7 +899,7 @@ function step(dt){
  for(const l of g.levers)if(l.t>0){const was=Math.ceil(l.t);l.t-=dt;if(l.t<=0){l.t=0;l.on=false;Snd.click()}else if(Math.ceil(l.t)<was)Snd.clock(0.8)}
  for(const p of g.plates)p.on=ents.some(e=>ov(e,{x:p.x,y:p.y-2,w:p.w,h:p.h+4}));
  for(const d of g.doors){
-  const st=[...d.levers.map(id=>!!g.levers.find(l=>l.id===id&&l.on)),...d.plates.map(id=>!!g.plates.find(p=>p.id===id&&p.on))];if(d.keys)st.push(gotKeys(g,d.keys.g)>=d.keys.n);if(d.mon){const m=g.mech.find(q=>q.name==='monster');st.push(!!(m&&m.s.dead))}
+  const st=[...d.levers.map(id=>!!g.levers.find(l=>l.id===id&&l.on)),...d.plates.map(id=>!!g.plates.find(p=>p.id===id&&p.on))];if(d.keys)st.push(gotKeys(g,d.keys.g)>=d.keys.n);if(d.mon){const m=g.mech.find(q=>q.name==='monster');st.push(!!(m&&m.s.dead))}if(d.twin){const m=g.mech.find(q=>q.name==='twin');st.push(!!(m&&m.s.gone))}
   let base=st.length?(d.all?st.every(Boolean):st.some(Boolean)):false;if(d.inv)base=!base;
   if(d.latch&&base)d.latched=true;
   const want=d.latched||base;
@@ -1847,6 +1847,68 @@ registerMechanic('stilltime',{
    const hz=ctx.createRadialGradient(cx,cy,0,cx,cy,28);hz.addColorStop(0,`rgba(58,44,112,${0.34*vis})`);hz.addColorStop(1,'rgba(58,44,112,0)');ctx.fillStyle=hz;ctx.fillRect(cx-28,cy-28,56,56);
    ctx.save();ctx.lineWidth=1;for(let k=0;k<2;k++){const p=(ph+k*0.5)%1;ctx.strokeStyle=`rgba(112,92,208,${(1-p)*0.45*vis})`;ctx.beginPath();ctx.ellipse(cx,cy,8+p*28,6+p*20,0,0,6.2832);ctx.stroke()}ctx.restore();
    ctx.save();ctx.globalAlpha=al;ctx.translate(e[1]+5,e[2]+21);ctx.scale(e[3],1);drawRig(e[4]||STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore()}
+ }
+});
+
+/* ===== Il Gemello (capitolo V) =====
+   Una versione gigante e curva di te, fatta della materia degli echi. Rifà i tuoi passi con molti secondi di ritardo
+   (salti compresi) e se ti raggiunge ti schiaccia. Correre non serve: segue sempre. L'unica cosa che lo scioglie è fermarsi e respirare. */
+registerMechanic('twin',{
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,D:d.delay||6.5,need:d.need||3.5,buf:[],dis:0,gone:false,dead:false,e:null,rise:0,near:0,fx:0}},
+ update(g,dt,s){
+  const P=g.P,pc=P.x+6;
+  if(g.state==='collapse'){s.dead=true;s.near=0;return}
+  if(s.dead&&g.state==='play'){s.dead=false;s.buf.length=0;s.dis=0;s.e=null;s.rise=0;s.gone=false}
+  s.near=0;
+  if(g.state!=='play'||s.gone)return;
+  if(pc<s.x0||pc>s.x1){if(pc<s.x0){s.buf.length=0;s.e=null;s.rise=0;s.dis=0}return}
+  s.buf.push([g.time,P.x,P.y,P.face,g.lastPose||null]);
+  while(s.buf.length>2&&g.time-s.buf[1][0]>s.D+1)s.buf.shift();
+  const tt=g.time-s.D;s.e=s.buf.length&&s.buf[0][0]<=tt?echoAt(s,tt):null;
+  if(!s.e){s.rise=0;return}
+  if(s.rise<=0){Snd.creak(48,30,0.12,1.6);g.jolt=Math.max(g.jolt||0,2)}
+  s.rise=Math.min(1,s.rise+dt/1.4);
+  if(g.guided)s.dis=Math.min(s.need,s.dis+dt);else s.dis=Math.max(0,s.dis-dt*0.5);
+  const sc=3.6*(1-0.25*s.dis/s.need),ex=s.e[1],ey=s.e[2];
+  s.near=clamp(1-Math.abs(ex-P.x)/(14*T),0,1);
+  if(s.dis>=s.need){s.gone=true;Snd.chime();g.jolt=Math.max(g.jolt||0,3);for(let i=0;i<70;i++)fxAdd('mote',ex+5+(Math.random()-.5)*34,ey+21-Math.random()*70,(Math.random()-.5)*50,-20-Math.random()*60,1.6,1.4);return}
+  // schiaccia chi tocca
+  const hb={x:ex+5-sc*5,y:ey+21-sc*21+14,w:sc*10,h:sc*21-14};
+  if(s.rise>0.8&&ov(P,hb)){g.domName='twin';collapse('crush')}
+ },
+ contrib(g,s){if(!s.e||s.gone||g.state!=='play')return{rate:0,expo:0};return{rate:9*s.near*s.near,expo:0.35*s.near}},
+ drawFront(ctx,g,s){
+  const P=g.P,t=g.time;
+  if(s.e&&!s.gone){
+   const e=s.e,k=s.rise,pr=s.dis/s.need,sc=3.6*(1-0.25*pr),x=e[1]+5,y=e[2]+21,cy=y-sc*11;
+   if(x>g.camX-200&&x<g.camX+W/sc+200){
+    const base=e[4]||STAND,pose=Object.assign({},base,{lean:(base.lean||0)+0.32,headT:0.75,hx0:2.6,hy0:-16.5,hx1:1,hy1:-15.5});
+    // foschia viola attorno alla figura
+    const hz=ctx.createRadialGradient(x,cy,10,x,cy,sc*30);hz.addColorStop(0,`rgba(58,44,112,${0.38*k*(1-pr)})`);hz.addColorStop(1,'rgba(58,44,112,0)');ctx.fillStyle=hz;ctx.fillRect(x-sc*30,cy-sc*30,sc*60,sc*60);
+    // le sue stesse ombre appena prima
+    for(let i=2;i>=1;i--){const q=echoAt(s,t-s.D-0.2*i);if(!q)continue;ctx.save();ctx.globalAlpha=0.16*k*(1-pr)/i;ctx.translate(q[1]+5,q[2]+21);ctx.scale(q[3]*sc,sc);drawRig(pose,'#17132f','#100d24','rgba(190,180,255,0.4)',{sw:0,hd:0},{t:t,k:0.2,gaze:true});ctx.restore()}
+    ctx.save();ctx.globalAlpha=k*(1-0.55*pr)*(pr>0.05?0.85+0.15*Math.sin(t*40):1);ctx.translate(x+(pr>0.05?(Math.random()-.5)*2*pr:0),y+(1-k)*60);ctx.scale(e[3]*sc,sc);
+    drawRig(pose,'#120e26','#0b091a','rgba(190,180,255,0.7)',{sw:0,hd:0},{t:t,k:0.2,gaze:true});ctx.restore();
+    // onde sorde che partono da lui
+    ctx.save();ctx.lineWidth=1.2;const ph=(t*0.5)%1;for(let j=0;j<3;j++){const p=(ph+j/3)%1;ctx.strokeStyle=`rgba(112,92,208,${(1-p)*0.4*k*(1-pr)})`;ctx.beginPath();ctx.ellipse(x,cy,sc*(8+p*20),sc*(10+p*22),0,0,6.2832);ctx.stroke()}ctx.restore()}
+  }
+  // il respiro che lo scioglie: un anello intorno a te
+  if(s.dis>0.02&&!s.gone){const pr=s.dis/s.need;ctx.save();ctx.strokeStyle=`rgba(205,195,255,${0.3+0.5*pr})`;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(P.x+6,P.y+12,19,-1.5708,-1.5708+6.2832*pr);ctx.stroke();ctx.restore()}
+ }
+});
+/* ===== Ponte 5→6: le sbarre. Fuori dal rumore ti chiudi dentro, e sembra sicuro ===== */
+registerMechanic('cagein',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{x0:d.x0*T,gy:d.gy*T,n:20,pl:[]}},
+ update(g,dt,s){if(g.state!=='exit'){s.pl.length=0;return}const a=g.stT;for(let i=0;i<s.n;i++)if(!s.pl[i]&&a>=1.9+i*0.38){s.pl[i]=1;Snd.click()}},
+ drawFront(ctx,g,s){
+  if(g.state!=='exit')return;const a=g.stT,vw=W/sc,top=3*T;
+  const w=sstep(1,6,a)*0.16;if(w>0.005){ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(g.camX+vw*0.6,g.camY+H/sc*0.55,10,g.camX+vw*0.6,g.camY+H/sc*0.55,vw*0.6);gr.addColorStop(0,`rgba(230,170,95,${w})`);gr.addColorStop(1,'rgba(230,170,95,0)');ctx.fillStyle=gr;ctx.fillRect(g.camX,g.camY,vw,H/sc);ctx.restore()}
+  let last=0;
+  for(let i=0;i<s.n;i++){const bx=s.x0+(3+i*1.35)*T,p=sstep(1.2+i*0.38,1.9+i*0.38,a);if(p<=0.001)continue;last=Math.max(last,bx);if(bx<g.camX-10||bx>g.camX+vw+10)continue;
+   const y1=top+(s.gy-top)*p;ctx.fillStyle='#0a0d0c';ctx.fillRect(bx-1.7,top-2,3.4,y1-top+2);ctx.fillStyle='rgba(190,205,195,0.3)';ctx.fillRect(bx-1.7,top-2,0.9,y1-top+2);
+   if(p>0.99){ctx.fillStyle='#0a0d0c';ctx.beginPath();ctx.moveTo(bx-2.6,y1);ctx.lineTo(bx+2.6,y1);ctx.lineTo(bx,y1+4);ctx.fill()}}
+  if(last>0){const x0=s.x0+3*T,x1=last+2;ctx.fillStyle='#0a0d0c';ctx.fillRect(x0,top+10,x1-x0,3);ctx.fillRect(x0,s.gy-5,x1-x0,3);ctx.fillStyle='rgba(190,205,195,0.25)';ctx.fillRect(x0,top+10,x1-x0,0.8)}
  }
 });
 
@@ -3176,16 +3238,19 @@ extendChapter(4,376,{},(o,L)=>{
 
 });
 // V · Eco — le porte che si rispondono
-extendChapter(5,344,{},(o,L)=>{
+extendChapter(5,420,{},(o,L)=>{
  o.mech.drop=[{t:257,x:261}];
  o.cps.push({x:206,y:12},{x:234,y:12},{x:270,y:12});
- o.mech.echo.zones[o.mech.echo.zones.length-1].x1=9999;
+ o.mech.echo.zones[o.mech.echo.zones.length-1].x1=338;
  o.plates.push({id:'pE1',x:212,y:12,w:1});L.solid(214,3,5,5);L.solid(220,3,5,5);
  o.doors.push({id:'dEa',x:216,y:8,w:1,h:4,plates:['pE1'],inv:true},{id:'dEb',x:222,y:8,w:1,h:4,plates:['pE1']});o.keys.push({x:228,y:12,g:'E'});
  L.solid(238,10,2,2);L.solid(240,8,2,4);L.solid(242,7,25,1);o.keys.push({x:244,y:12,g:'E'});o.lamps.push({x:252,y:12});
  gateKeys(o,L,284,'E');o.doors[o.doors.length-1].keys.n=2;o.lamps.push({x:294,y:12});o.cps.push({x:298,y:12});
- L.solid(302,3,30,7);o.mech.swarm={x0:304,x1:330,n:4};o.lamps.push({x:334,y:12});o.exit={x:336,y:12};
- o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1});
+ L.solid(302,3,30,7);o.mech.swarm={x0:304,x1:330,n:4};o.lamps.push({x:334,y:12});
+ // il Gemello: una sala lunga con qualche salto (lui li rifà), un cancello che si apre solo se lo sciogli respirando
+ o.cps.push({x:342,y:12},{x:381,y:12});L.solid(356,11,2,1);L.clear(366,12,2,3);L.solid(376,10,2,2);L.clear(388,12,2,3);
+ L.solid(400,3,5,5);o.doors.push({id:'dT',x:402,y:8,w:1,h:4,twin:true});o.lamps.push({x:397,y:12},{x:414,y:12});o.mech.twin={x0:346,x1:405,delay:5.5,need:3.5};o.exit={x:412,y:12};
+ o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1},{x:350,t:'qualcosa ti segue, qualche secondo dopo.'},{x:392,t:'fermati. respira. lascia che arrivi.'});
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,420,{},(o,L)=>{
@@ -3248,7 +3313,7 @@ function extendExit(id,add){const d=CHAPTERS[id-1],ob=d.build;
  d.build=function(){const o=ob(),L0=o.L,fy=o.exit.y,W2=L0.w+add,L=new Level(W2,L0.h);
   L.g.set(L0.g.subarray(0,0));for(let j=0;j<L0.h;j++)for(let i=0;i<L0.w;i++)L.g[j*W2+i]=L0.g[j*L0.w+i];
   const ex=o.exit.x+1;L.clear(ex,3,W2-ex,Math.max(0,fy-3));L.floor(ex,W2,fy);L.ceil(L0.w,W2,3);L.wells=L0.wells;
-  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.ticktide={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}return o}}
+  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.ticktide={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}if(id===5){o.mech=o.mech||{};o.mech.cagein={x0:o.exit.x,gy:fy}}return o}}
 for(let i=1;i<=7;i++)extendExit(i,30);
 
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
