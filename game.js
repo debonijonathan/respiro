@@ -2962,7 +2962,7 @@ function drawRig(o,col,back,rim,an,fx){
  const hip=o.hipY,ak=o.armK||1,grip=o.grip||0,t=fx.t,k=fx.k;ctx.lineCap='round';ctx.lineJoin='round';
  const sk0=fx.gaze?col:SKIN,sk1=fx.gaze?back:SKINB;
  const sh=shoulderOf(o),sx=sh[0],sy=sh[1];
- const leg=i=>{const kn=ik(0,hip,o['fx'+i],o['fy'+i],4.5,4.4,-1);limb(0,hip,kn[0],kn[1],kn[2],kn[3],2.5);ctx.beginPath();ctx.ellipse(kn[2]+0.9,kn[3]-0.3,2.1,1.1,0,0,6.2832);ctx.fill();ctx.save();ctx.strokeStyle='rgba(190,205,212,0.28)';ctx.lineWidth=0.35;ctx.beginPath();ctx.ellipse(kn[2]+0.9,kn[3]-0.3,2.1,1.1,0,-2.8,-0.5);ctx.stroke();ctx.restore()};
+ const leg=i=>{const kn=ik(0,hip,o['fx'+i],o['fy'+i],4.5,4.4,-1);limb(0,hip,kn[0],kn[1],kn[2],kn[3],2.5);ctx.beginPath();ctx.ellipse(kn[2]+0.9,kn[3]-0.3,2.1,1.1,0,0,6.2832);ctx.fill()};
  const hand=(x,y,sk,front)=>{ctx.fillStyle=sk;
   if(grip>0.5){
    // mano aggrappata: palmo sopra il bordo, pollice sulla parete
@@ -2975,16 +2975,9 @@ function drawRig(o,col,back,rim,an,fx){
  ctx.strokeStyle=back;ctx.fillStyle=back;leg(1);arm(1,sk1,false);
  ctx.strokeStyle=col;ctx.fillStyle=col;
  ctx.save();ctx.translate(0,hip);ctx.rotate(o.lean);const sw=an.sw,ch=o.chest;
- // cappotto: stoffa con luce dall'alto, pieghe, orlo sfrangiato e bottoni
- if(col==='#050606'){const cg=ctx.createLinearGradient(-5,-8.4,4.5,4);cg.addColorStop(0,'#222a2f');cg.addColorStop(0.4,'#0d1113');cg.addColorStop(1,'#030404');ctx.fillStyle=cg}
+ // cappotto
  ctx.beginPath();ctx.moveTo(-3.2*ch,-8.4);ctx.quadraticCurveTo(-5.6+sw*3,-2,-5.8+sw*7,3);ctx.quadraticCurveTo(0,4.2,5.4+sw*2,2.6);ctx.quadraticCurveTo(5.4*ch,-3,3.8*ch,-8.4);ctx.closePath();ctx.fill();
  ctx.strokeStyle=rim;ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(3.8*ch,-8.4);ctx.quadraticCurveTo(5.4*ch,-3,5.4+sw*2,2.6);ctx.stroke();
- if(col==='#050606'){
-  ctx.strokeStyle='rgba(170,190,200,0.13)';ctx.lineWidth=0.45;ctx.beginPath();
-  ctx.moveTo(-1.4,-7);ctx.quadraticCurveTo(-2.4,-2,-3.4+sw*5,3.2);ctx.moveTo(1.2,-7.4);ctx.quadraticCurveTo(0.6,-2,0.4+sw*2,3.6);ctx.moveTo(3.4,-6.4);ctx.quadraticCurveTo(3.6,-2,3.2+sw*2,3);ctx.stroke();
-  ctx.fillStyle='#030404';ctx.beginPath();ctx.moveTo(-5.8+sw*7,3);for(let i=0;i<5;i++){const x0=-5.8+sw*7+i*2.5,x1=x0+2.5;ctx.lineTo(x0+1.25,3+1.4+((i*7)%3)*0.45);ctx.lineTo(Math.min(x1,5.4+sw*2),i<4?3.1:2.6)}ctx.closePath();ctx.fill();
-  ctx.fillStyle='rgba(225,215,190,0.4)';ctx.beginPath();ctx.arc(2.5,-4.6,0.38,0,6.2832);ctx.arc(2.7,-1.8,0.38,0,6.2832);ctx.fill();
-  ctx.strokeStyle='rgba(120,130,135,0.2)';ctx.lineWidth=0.4;ctx.beginPath();ctx.moveTo(-3.8,-1.2);ctx.quadraticCurveTo(0.6,-0.2,4.9,-1.5);ctx.stroke()}
  // collo
  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-1.1,-7.6);ctx.lineTo(-0.5,-11.2);ctx.lineTo(2.1,-11.2);ctx.lineTo(2.7,-7.6);ctx.closePath();ctx.fill();
  // testa
@@ -3011,7 +3004,6 @@ function drawRig(o,col,back,rim,an,fx){
 }
 function drawPlayer(g){
  const P=g.P,an=g.an,D=g.death;if(D&&D.hide)return;
- if(!D&&P.mode==='normal'&&P.on){ctx.save();ctx.translate(P.x+6,P.y+P.h);ctx.scale(1,0.22);const sg=ctx.createRadialGradient(0,0,0,0,0,11);sg.addColorStop(0,'rgba(0,0,0,0.5)');sg.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sg;ctx.beginPath();ctx.arc(0,0,11,0,6.2832);ctx.fill();ctx.restore()}
  ctx.save();
  const tr=g.k>0.5?(g.k-0.5)*0.9:0;
  ctx.translate(P.x+6+(Math.random()-.5)*tr,P.y+P.h+(Math.random()-.5)*tr*0.5);ctx.scale(P.face,1);
@@ -3031,7 +3023,7 @@ function drawPlayer(g){
  if(!D)g.lastPose=o;
  if(!D||D.type==='panic'){ctx.scale(1+0.12*an.land,1-0.16*an.land)}
  ctx.globalAlpha=alpha;
- const back=D&&D.type==='gaze'?col:'#030404',rim=D&&D.type==='gaze'?'rgba(255,255,255,0.1)':'rgba(210,222,228,0.34)';
+ const back=D&&D.type==='gaze'?col:'#030404',rim=D&&D.type==='gaze'?'rgba(255,255,255,0.1)':'rgba(210,222,228,0.22)';
  const fx={t:g.time,k:g.k,gaze:!!(D&&D.type==='gaze')};
  for(let i=0;i<ghosts;i++){
   if(ghosts>1&&i<ghosts-1){ctx.save();const a=1+3*D.t;ctx.translate((Math.random()-.5)*a,(Math.random()-.5)*a*0.5);ctx.globalAlpha=0.45;drawRig(o,col,back,rim,an,fx);ctx.restore()}
