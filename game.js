@@ -510,14 +510,14 @@ const Snd={
    Metti i file in audio/ (mp3 o ogg). Per ogni suono: nome.mp3, e facoltativamente nome_1.mp3 ... nome_4.mp3 come varianti (ne parte una a caso).
    Se un file manca, resta il suono sintetizzato di prima. Cambi qui il volume (v) o l'intonazione casuale (j). */
 const SAMPLES={
- step_stone:{v:0.14,j:0.08},step_wood:{v:0.14,j:0.08},step_metal:{v:0.12,j:0.08},step_wet:{v:0.14,j:0.1},step_grass:{v:0.12,j:0.08},
- jump:{v:0.1,j:0.06},land:{v:0.16,j:0.06},cloth:{v:0.09,j:0.1},thud:{v:0.22,j:0.06},
- splash:{v:0.16,j:0.1},wade:{v:0.11,j:0.1},swim:{v:0.11,j:0.08},plunge:{v:0.3,j:0.05},
- snap:{v:0.25,j:0.05},debris:{v:0.25,j:0.06},click:{v:0.15,j:0.03},chime:{v:0.12,j:0},
- boom:{v:0.5,j:0.04},crack:{v:0.3,j:0.05},collapse:{v:0.5,j:0.03},rumble:{v:0.35,j:0.03},
- creak:{v:0.2,j:0.1},drip:{v:0.12,j:0.12},clink:{v:0.1,j:0.1},clock:{v:0.08,j:0.02},
- rewind:{v:0.2,j:0},ping:{v:0.1,j:0},glass:{v:0.35,j:0.05},beat:{v:0.35,j:0},
- keys:{v:0.12,j:0.08}
+ step_stone:{v:0.07,j:0.08},step_wood:{v:0.07,j:0.08},step_metal:{v:0.06,j:0.08},step_wet:{v:0.07,j:0.1},step_grass:{v:0.06,j:0.08},
+ jump:{v:0.055,j:0.06},land:{v:0.088,j:0.06},cloth:{v:0.05,j:0.1},thud:{v:0.121,j:0.06},
+ splash:{v:0.088,j:0.1},wade:{v:0.061,j:0.1},swim:{v:0.061,j:0.08},plunge:{v:0.165,j:0.05},
+ snap:{v:0.138,j:0.05},debris:{v:0.138,j:0.06},click:{v:0.083,j:0.03},chime:{v:0.066,j:0},
+ boom:{v:0.275,j:0.04},crack:{v:0.165,j:0.05},collapse:{v:0.275,j:0.03},rumble:{v:0.193,j:0.03},
+ creak:{v:0.11,j:0.1},drip:{v:0.066,j:0.12},clink:{v:0.055,j:0.1},clock:{v:0.044,j:0.02},
+ rewind:{v:0.11,j:0},ping:{v:0.055,j:0},glass:{v:0.193,j:0.05},beat:{v:0.193,j:0},
+ keys:{v:0.066,j:0.08}
 };
 {const buf={};let loading=false;
  const tryLoad=async(name)=>{for(const ext of['mp3','ogg']){try{const r=await fetch('audio/'+name+'.'+ext);if(!r.ok)continue;const ab=await r.arrayBuffer();buf[name]=buf[name]||[];buf[name].push(await Snd.ctx.decodeAudioData(ab));return true}catch(e){}}return false};

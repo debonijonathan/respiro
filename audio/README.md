@@ -40,4 +40,4 @@ Niente vento ambientale. Brevi (sotto i 3 s tranne dove indicato), mono va bene,
 ## Origine dei file
 - Registrazioni vere (Kenney, CC0, nessun credito richiesto ma gradito: kenney.nl): `step_stone`, `step_wood`, `step_grass`, `step_metal`, `jump`, `land`, `cloth`, `thud`, `snap`, `debris`, `click`, `chime`, `crack`, `glass`, `creak`, `clink`, `keys` (da `tools/import_real_audio.py`).
 - Sintetizzati (`tools/gen_audio.py`): `step_wet`, `splash`, `wade`, `swim`, `plunge`, `boom`, `collapse`, `rumble`, `drip`, `clock`, `rewind`, `ping`, `beat`.
-- Se rigeneri con `gen_audio.py` sovrascrivi tutto: rilancia poi `import_real_audio.py`.
+- Ordine se rigeneri tutto: `gen_audio.py`, poi `import_real_audio.py`, poi `darken.py` (una volta sola: rende i suoni asciutti e ovattati, stile Limbo).
