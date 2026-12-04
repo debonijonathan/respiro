@@ -1921,6 +1921,24 @@ registerMechanic('cagein',{
  }
 });
 
+registerMechanic('floodin',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{x0:d.x0*T,gy:d.gy*T,n:20,pl:[],wv:0}},
+ update(g,dt,s){if(g.state!=='exit'){s.pl.length=0;return}const a=g.stT;for(let i=0;i<s.n;i++)if(!s.pl[i]&&a>=0.6+i*0.16){s.pl[i]=1;if(i%3===0)Snd.click()}if(!s.wv&&a>2.4){s.wv=1;Snd.boom(0.3)}},
+ drawFront(ctx,g,s){
+  if(g.state!=='exit')return;const a=g.stT,vw=W/sc,vh=H/sc,t=g.time,gy=s.gy,top=3*T;
+  // le sbarre si sollevano e spariscono
+  for(let i=0;i<s.n;i++){const bx=s.x0+(3+i*1.35)*T,p=sstep(0.6+i*0.16,1.5+i*0.16,a);if(p>=0.999||bx<g.camX-10||bx>g.camX+vw+10)continue;
+   const y0=top-(gy-top)*p,y1=gy-(gy-top)*p;ctx.globalAlpha=1-p*0.6;ctx.fillStyle='#0a0d0c';ctx.fillRect(bx-1.7,y0-2,3.4,y1-y0+2);ctx.fillStyle='rgba(190,205,195,0.3)';ctx.fillRect(bx-1.7,y0-2,0.9,y1-y0+2);ctx.globalAlpha=1}
+  // orizzonte: una linea di mare lontana che si accende
+  const hz=sstep(2.5,7,a);if(hz>0.005){const hy=gy-62;ctx.save();const gr=ctx.createLinearGradient(0,hy-30,0,hy+40);gr.addColorStop(0,'rgba(120,150,170,0)');gr.addColorStop(0.45,`rgba(150,180,195,${0.26*hz})`);gr.addColorStop(0.5,`rgba(210,225,230,${0.5*hz})`);gr.addColorStop(0.56,`rgba(40,70,85,${0.4*hz})`);gr.addColorStop(1,'rgba(10,25,35,0)');ctx.fillStyle=gr;ctx.fillRect(g.camX,hy-30,vw,70);ctx.restore()}
+  // l'acqua sale sul pavimento
+  const lv=sstep(1.8,9,a)*20;if(lv>0.3){const wy=gy-lv;ctx.save();ctx.beginPath();ctx.moveTo(g.camX-4,gy+90);for(let x=g.camX-4;x<=g.camX+vw+4;x+=6)ctx.lineTo(x,wy+Math.sin(x*0.05+t*1.6)*1.6+Math.sin(x*0.13-t*2.3)*0.8);ctx.lineTo(g.camX+vw+4,gy+90);ctx.closePath();
+   const gr=ctx.createLinearGradient(0,wy,0,gy+40);gr.addColorStop(0,'rgba(60,95,110,0.62)');gr.addColorStop(1,'rgba(6,16,22,0.9)');ctx.fillStyle=gr;ctx.fill();
+   ctx.strokeStyle='rgba(205,225,230,0.5)';ctx.lineWidth=0.9;ctx.beginPath();for(let x=g.camX-4;x<=g.camX+vw+4;x+=6){const y=wy+Math.sin(x*0.05+t*1.6)*1.6+Math.sin(x*0.13-t*2.3)*0.8;x<=g.camX?ctx.moveTo(x,y):ctx.lineTo(x,y)}ctx.stroke();ctx.restore()}
+ }
+});
+
 /* ===== Filo narrativo: biglietti e zone di calma =====
    Un biglietto per capitolo (da raccogliere, resta salvato) e una zona di quiete vicino all'ultimo checkpoint.
    A fine gioco i biglietti raccolti si compongono in una lettera. */
@@ -2003,23 +2021,71 @@ registerMechanic('story',{
 
 /* ===== Meccanica: inseguimento =====
    Una minaccia avanza da sinistra: corri, salta gli ostacoli bassi, non fermarti. Se ti prende, riparti dal checkpoint appena prima. */
+/* ===== Il Custode (capitolo VI) =====
+   Una figura alta e storta con una gabbia per uccelli al posto del busto. Ti insegue con la porticina che sbatte e le chiavi che tintinnano.
+   Dentro non c'è niente: quando il tuo cammino finisce, la gabbia si spalanca e lui crolla in un mucchio di sbarre. Le avevi costruite tu. */
+function kIK(ax,ay,tx,ty,l1,l2,dir){let dx=tx-ax,dy=ty-ay,d=Math.hypot(dx,dy);const mx=l1+l2-0.5;if(d>mx){dx*=mx/d;dy*=mx/d;d=mx}tx=ax+dx;ty=ay+dy;const a=Math.atan2(dy,dx),c=Math.acos(clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1));return{ex:ax+Math.cos(a+dir*c)*l1,ey:ay+Math.sin(a+dir*c)*l1,tx,ty}}
+function drawKeeper(ctx,g,s){
+ const t=g.time,fl=12*T,fd=s.fin>=0,fin=Math.max(0,s.fin),x=fd?s.fxp:s.x;
+ if(x<g.camX-280||x>g.camX+W/sc+80)return;
+ const c=fd?sstep(0.9,2.6,fin):0,ph=s.ph,BODY='#0a0807',RIM='rgba(205,215,205,0.34)',w=52,h=84;
+ ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+ // ombra calda davanti a lui
+ if(!fd){const rg=ctx.createLinearGradient(x-4,0,x+70,0);rg.addColorStop(0,`rgba(120,70,40,${0.12+0.15*s.prox})`);rg.addColorStop(1,'rgba(120,70,40,0)');ctx.fillStyle=rg;ctx.fillRect(x-4,g.camY-20,74,H/sc+40)}
+ const cx=x-70+c*(-14),cy=fl-104+Math.sin(ph*2)*(fd?0:2)+c*68,hx=cx-8,hy=fl-76+c*40;
+ const limb=(p,ax,ay,w0,w1)=>{ctx.strokeStyle=BODY;ctx.lineWidth=w0;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(p.ex,p.ey);ctx.stroke();ctx.lineWidth=w1;ctx.beginPath();ctx.moveTo(p.ex,p.ey);ctx.lineTo(p.tx,p.ty);ctx.stroke();ctx.strokeStyle=RIM;ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(ax+1,ay-w0*0.4);ctx.lineTo(p.ex+1,p.ey-w0*0.4);ctx.lineTo(p.tx,p.ty-w1*0.4);ctx.stroke()};
+ // gambe lunghe in corsa, che cedono quando crolla
+ for(let k=0;k<2;k++){const q=ph+k*Math.PI,fx=hx+10+Math.sin(q)*34*(1-c)-c*(k?30:-4),fy=fl-Math.max(0,Math.cos(q))*20*(1-c);const p=kIK(hx+(k?-3:3),hy,fx,fy,44,46,1);limb(p,hx+(k?-3:3),hy,9,6);ctx.strokeStyle=BODY;ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(p.tx,p.ty);ctx.lineTo(p.tx+12,p.ty+1);ctx.stroke()}
+ // cappotto stracciato dalla gabbia ai fianchi
+ ctx.fillStyle=BODY;ctx.beginPath();ctx.moveTo(cx-18,cy+h*0.4);ctx.lineTo(hx-12,hy+4);ctx.lineTo(hx+14,hy+4);ctx.lineTo(cx+18,cy+h*0.4);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=BODY;ctx.lineWidth=2;ctx.beginPath();for(let i=-2;i<=2;i++){ctx.moveTo(hx+i*6,hy+3);ctx.lineTo(hx+i*7+Math.sin(t*5+i)*2,hy+14+(i%2?5:0))}ctx.stroke();
+ // braccia: lunghe, le mani si allungano verso di te; a terra quando crolla
+ for(let k=0;k<2;k++){const q=ph*0.5+k*Math.PI,ax=cx+w*0.36,ay=cy+h*0.08+k*3;let tx=x-12-k*6,ty=fl-60+Math.sin(q)*36+(k?10:0);tx+=(cx-14-k*34-tx)*c;ty+=(fl-5-ty)*c;
+  const p=kIK(ax,ay,tx,ty,58,60,1);limb(p,ax,ay,8,5);const aa=Math.atan2(p.ty-p.ey,p.tx-p.ex);
+  for(let j=-1;j<=1;j++){const fa=aa+j*0.32,l=15-Math.abs(j)*2;ctx.strokeStyle=BODY;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(p.tx,p.ty);ctx.quadraticCurveTo(p.tx+Math.cos(fa)*l*0.6,p.ty+Math.sin(fa)*l*0.6-2,p.tx+Math.cos(fa+0.5)*l,p.ty+Math.sin(fa+0.5)*l);ctx.stroke()}}
+ // la gabbia
+ ctx.save();ctx.translate(cx,cy);ctx.rotate(c*0.42+Math.sin(ph*2)*0.02*(1-c));
+ ctx.fillStyle='rgba(2,1,1,0.88)';ctx.beginPath();ctx.moveTo(-w/2,h*0.5);ctx.lineTo(-w/2,-h*0.1);ctx.quadraticCurveTo(-w/2,-h*0.5,0,-h*0.62);ctx.quadraticCurveTo(w/2,-h*0.5,w/2,-h*0.1);ctx.lineTo(w/2,h*0.5);ctx.closePath();ctx.fill();
+ // gli occhi nel buio: due punti rossi. Quando si apre, si spengono e non c'è niente
+ const ea=fd?Math.max(0,1-fin/0.7):1;if(ea>0.02){ctx.save();ctx.globalCompositeOperation='lighter';for(const ex of[w*0.04,w*0.2]){const gl=ctx.createRadialGradient(ex,-h*0.08,0,ex,-h*0.08,9);gl.addColorStop(0,`rgba(255,70,45,${0.7*ea*(0.7+0.3*Math.sin(t*11))})`);gl.addColorStop(1,'rgba(255,70,45,0)');ctx.fillStyle=gl;ctx.fillRect(ex-9,-h*0.08-9,18,18)}ctx.restore()}
+ ctx.strokeStyle=BODY;ctx.lineWidth=2.2;for(let i=-3;i<=3;i++){const bx=i*w/7;ctx.beginPath();ctx.moveTo(bx,h*0.5);ctx.quadraticCurveTo(bx*1.06,-h*0.12,bx*0.18,-h*0.66);ctx.stroke()}
+ ctx.beginPath();ctx.ellipse(0,h*0.5,w/2,4.5,0,0,6.2832);ctx.stroke();ctx.beginPath();ctx.ellipse(0,-h*0.08,w/2,h*0.1,0,0,6.2832);ctx.stroke();
+ ctx.beginPath();ctx.arc(0,-h*0.7,5.5,0,6.2832);ctx.stroke();ctx.beginPath();ctx.moveTo(0,-h*0.76);ctx.quadraticCurveTo(7,-h*0.9,0,-h*0.96);ctx.stroke();
+ ctx.strokeStyle=RIM;ctx.lineWidth=0.8;for(let i=-3;i<=3;i+=2){const bx=i*w/7+1;ctx.beginPath();ctx.moveTo(bx,h*0.5);ctx.quadraticCurveTo(bx*1.06,-h*0.12,bx*0.18,-h*0.66);ctx.stroke()}
+ // porticina: sbatte finché corre, poi si spalanca
+ const open=fd?0.35+1.25*sstep(0,0.9,fin):0.22+0.2*Math.sin(t*9+ph);
+ ctx.save();ctx.translate(w/2,0);ctx.rotate(-open);ctx.strokeStyle=BODY;ctx.lineWidth=2;ctx.strokeRect(0,-h*0.05,15,h*0.42);ctx.lineWidth=1.2;ctx.beginPath();for(let i=1;i<4;i++){ctx.moveTo(i*3.75,-h*0.05);ctx.lineTo(i*3.75,h*0.37)}ctx.stroke();ctx.strokeStyle=RIM;ctx.lineWidth=0.8;ctx.strokeRect(0,-h*0.05,15,h*0.42);ctx.restore();
+ // il mazzo di chiavi appeso
+ ctx.strokeStyle=BODY;ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(-w*0.3,h*0.5+4,3.2,0,6.2832);ctx.stroke();
+ for(let i=0;i<3;i++){const a=1.2+i*0.5+Math.sin(ph*1.5+i)*0.22*(1-c),kx=-w*0.3+Math.cos(a)*11,ky=h*0.5+4+Math.sin(a)*11;ctx.beginPath();ctx.moveTo(-w*0.3,h*0.5+7);ctx.lineTo(kx,ky);ctx.stroke();ctx.fillStyle=BODY;ctx.beginPath();ctx.arc(kx,ky,2,0,6.2832);ctx.fill()}
+ ctx.restore();
+ // quando crolla: sbarre sparse sul pavimento e polvere
+ if(c>0.6){const k=sstep(0.6,1,c);ctx.strokeStyle=BODY;ctx.lineWidth=2;ctx.beginPath();for(let i=0;i<7;i++){const bx=cx-70+i*26+((i*37)%11),by=fl-2-(i%3);ctx.moveTo(bx,by);ctx.lineTo(bx+22*k,by-2+((i*7)%5))}ctx.stroke();
+  ctx.strokeStyle=RIM;ctx.lineWidth=0.7;ctx.beginPath();for(let i=0;i<7;i++){const bx=cx-70+i*26+((i*37)%11),by=fl-3-(i%3);ctx.moveTo(bx,by);ctx.lineTo(bx+22*k,by-2+((i*7)%5))}ctx.stroke()}
+ ctx.restore()}
+
 registerMechanic('chase',{
- init(g,d){return{x0:d.x0*T,x1:d.x1*T,sp:d.speed||98,lead:(d.lead||7)*T,kind:d.kind||'noise',on:false,done:false,x:0,t:0,prox:0,out:0}},
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,sp:d.speed||98,lead:(d.lead||7)*T,kind:d.kind||'noise',on:false,done:false,x:0,t:0,prox:0,out:0,ph:0,fin:-1,fxp:0}},
  contrib(g,s){return s.on?{rate:5*s.prox,expo:0.5*s.prox}:{rate:0,expo:0}},
  update(g,dt,s){
-  if(g.state==='collapse'){s.on=false;s.done=false;s.out=0}
+  if(g.state==='collapse'){s.on=false;s.done=false;s.out=0;s.fin=-1;g.focus=null}
   if(s.out>0)s.out=Math.max(0,s.out-dt*0.8);
+  if(s.fin>=0&&(g.state==='play'||g.state==='exit')){ // il Custode crolla: la camera lo inquadra un attimo
+   const was=s.fin;s.fin+=dt;
+   if(was<0.05&&s.fin>=0.05)Snd.creak(90,45,0.1,1.3);
+   if(was<0.9&&s.fin>=0.9){Snd.boom(0.7);Snd.crack();g.jolt=Math.max(g.jolt||0,5);for(let i=0;i<22;i++)fxAdd('dust',s.fxp-70+(Math.random()-.5)*70,12*T-6,(Math.random()-.5)*90,-Math.random()*40,1.2,3)}
+   g.focus={x:s.fxp-40,k:sstep(0.1,0.6,s.fin)*(1-sstep(2.4,3.2,s.fin))};if(s.fin>3.4)g.focus=null}
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
-  if(pc<s.x0-30){s.on=false;s.done=false}
+  if(pc<s.x0-30){s.on=false;s.done=false;s.fin=-1}
   if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise')Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
-  s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;
+  s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;if(s.kind==='keeper')s.ph+=dt*(5+3*clamp(s.prox,0,1));
   if(s.kind==='noise'){s.pg-=dt;if(s.pg<=0){s.pg=0.85;Snd.note(311,0.03+0.03*clamp(s.prox,0,1),1.6,'sawtooth',0.9,null,520);Snd.note(311,0.012,1.6,'sine',0.9,null,380)}}
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
-  if(gap<10){collapse(s.kind==='bars'?'crush':s.kind==='dark'?'panic':'noise');return}
-  if(pc>=s.x1){s.on=false;s.done=true;s.out=1;Snd.chime()}
+  if(gap<10){collapse(s.kind==='bars'||s.kind==='keeper'?'crush':s.kind==='dark'?'panic':'noise');return}
+  if(pc>=s.x1){s.on=false;s.done=true;s.out=s.kind==='keeper'?0:1;if(s.kind==='keeper'){s.fin=0;s.fxp=s.x}Snd.chime()}
  },
  // la causa del rumore che arriva: una tromba da cantiere sul palo. Prima si accende, poi urla e il muro nasce da lì
  drawBack(ctx,g,s){
@@ -2041,6 +2107,7 @@ registerMechanic('chase',{
   ctx.restore();
  },
  drawFront(ctx,g,s){
+  if(s.kind==='keeper'){if(s.on||s.fin>=0)drawKeeper(ctx,g,s);return}
   if(!s.on&&s.out<=0)return;
   const t=g.time,al=s.on?1:s.out,x=s.x,top=-60,bot=g.L.h*T+60,w=s.kind==='bars'?70:150;
   if(x+10<g.camX-20)return;
@@ -3262,7 +3329,7 @@ extendChapter(5,420,{},(o,L)=>{
  o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1},{x:350,t:'qualcosa ti segue, qualche secondo dopo.'},{x:392,t:'fermati. respira. lascia che arrivi.'});
 });
 // VI · Gabbia — ciò che ricresce
-extendChapter(6,420,{},(o,L)=>{
+extendChapter(6,444,{},(o,L)=>{
  o.mech.drop=[{t:355,x:359}];
  o.mech.press=[{x:224,per:3.2,ph:0},{x:227,per:3.2,ph:1.6}];   // pistoni schiaccia
  L.solid(274,3,8,8);o.hints.push({x:270,t:'un cunicolo basso: ci si striscia dentro.'});   // cunicolo: una sola riga libera, si striscia da soli
@@ -3277,7 +3344,7 @@ extendChapter(6,420,{},(o,L)=>{
  o.mech.tree=[{x:298,w:7},{x:318,w:7},{x:329,w:7}];
  o.hints.push({x:292,t:"quell'albero pende sul vuoto. spingilo.",late:1},{x:320,t:'un albero per ogni baratro.',late:1});
  o.cps.push({x:366,y:12});o.lamps.push({x:364,y:12},{x:414,y:12});
- L.solid(380,11,1,1);L.solid(386,10,1,2);L.solid(391,11,1,1);L.solid(397,10,1,2);L.solid(402,11,1,1);L.solid(407,10,1,2);o.mech.chase={x0:372,x1:410,speed:116,lead:5,kind:'bars'};o.exit={x:416,y:12};
+ L.solid(220,11,1,1);L.solid(230,10,1,2);L.solid(352,11,1,1);L.solid(355,10,1,2);L.solid(380,11,1,1);L.solid(386,10,1,2);L.solid(391,11,1,1);L.solid(397,10,1,2);L.solid(402,11,1,1);L.solid(407,10,1,2);o.mech.chase={x0:372,x1:410,speed:116,lead:5,kind:'keeper'};o.exit={x:436,y:12};
 
 });
 // VII · Marea — l'acqua pesante
@@ -3322,7 +3389,7 @@ function extendExit(id,add){const d=CHAPTERS[id-1],ob=d.build;
  d.build=function(){const o=ob(),L0=o.L,fy=o.exit.y,W2=L0.w+add,L=new Level(W2,L0.h);
   L.g.set(L0.g.subarray(0,0));for(let j=0;j<L0.h;j++)for(let i=0;i<L0.w;i++)L.g[j*W2+i]=L0.g[j*L0.w+i];
   const ex=o.exit.x+1;L.clear(ex,3,W2-ex,Math.max(0,fy-3));L.floor(ex,W2,fy);L.ceil(L0.w,W2,3);L.wells=L0.wells;
-  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.ticktide={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}if(id===5){o.mech=o.mech||{};o.mech.cagein={x0:o.exit.x,gy:fy}}return o}}
+  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.ticktide={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}if(id===5){o.mech=o.mech||{};o.mech.cagein={x0:o.exit.x,gy:fy}}if(id===6){o.mech=o.mech||{};o.mech.floodin={x0:o.exit.x,gy:fy}}return o}}
 for(let i=1;i<=7;i++)extendExit(i,30);
 
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
