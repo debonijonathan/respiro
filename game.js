@@ -1620,9 +1620,10 @@ registerMechanic('chase',{
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
   if(pc<s.x0-30){s.on=false;s.done=false}
-  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
+  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise')Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
   s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;
+  if(s.kind==='noise'){s.pg-=dt;if(s.pg<=0){s.pg=0.85;Snd.note(311,0.03+0.03*clamp(s.prox,0,1),1.6,'sawtooth',0.9,null,520);Snd.note(311,0.012,1.6,'sine',0.9,null,380)}}
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
   if(gap<10){collapse(s.kind==='bars'?'crush':s.kind==='dark'?'panic':'noise');return}
@@ -1654,20 +1655,18 @@ registerMechanic('chase',{
   ctx.save();ctx.globalAlpha=al;
   const gr=ctx.createLinearGradient(x-w,0,x+6,0);
   if(s.kind==='bars'){gr.addColorStop(0,'rgba(6,6,8,0)');gr.addColorStop(1,'rgba(6,6,8,0.78)')}
-  else if(s.kind==='noise'){gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.75,'rgba(4,4,6,0.34)');gr.addColorStop(1,'rgba(2,2,3,0.5)')}
+  else if(s.kind==='noise'){gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(1,'rgba(4,4,6,0)')}
   else{gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.7,'rgba(4,4,6,0.9)');gr.addColorStop(1,'rgba(2,2,3,1)')}
   ctx.fillStyle=gr;ctx.fillRect(x-w,top,w+6,bot-top);
   if(s.kind==='noise'){
    // un'eco: l'onda della tromba che torna indietro, ripetuta sempre più debole e sempre più vicina
    const cy=g.camY+H/sc*0.5,ry=H/sc*0.62;
    for(let i=0;i<9;i++){
-    const fx=x+4-i*i*1.6-i*9,fall=1-i/9,th=(i===0?3.2:2.2-i*0.12),wob=Math.sin(t*5+i*1.7)*1.4;
+    const fx=x+4-i*i*1.6-i*9,pul=0.55+0.45*Math.sin(t*7-i*1.1),fall=(1-i/9)*pul,th=(i===0?3.4:2.4-i*0.12),wob=Math.sin(t*5+i*1.7)*1.4;
     for(let d=0;d<3;d++){   // ogni onda è triplicata, come un suono che rimbalza
-     ctx.strokeStyle=`rgba(${d===1?232:150},${d===1?232:150},${d===1?226:146},${(d===1?0.5:0.22)*fall})`;ctx.lineWidth=Math.max(0.6,th-d*0.5);
+     ctx.strokeStyle=`rgba(${d===1?232:150},${d===1?232:150},${d===1?226:146},${(d===1?0.72:0.3)*fall})`;ctx.lineWidth=Math.max(0.6,th-d*0.5);
      {const rx=70+i*9;ctx.beginPath();ctx.ellipse(fx-d*3.5+wob-rx,cy,rx,ry,0,-0.95,0.95);ctx.stroke()}}
    }
-   // il fronte, piatto e nero: l'ultima nota prima del silenzio
-   ctx.fillStyle='rgba(2,2,3,0.55)';ctx.beginPath();ctx.ellipse(x-2-70,cy,70,ry,0,-0.95,0.95);ctx.fill();
   }else if(s.kind==='dark'){
    for(let k=0;k<7;k++){const ey=(0.18+0.12*k)*g.L.h*T%(g.L.h*T),ex=x-18-k*14-Math.sin(t*0.8+k)*6,bl=((t*0.7+k*1.3)%3)<0.12?0.1:1;
     ctx.fillStyle=`rgba(225,225,205,${0.5*bl})`;for(const dx of[-3.5,3.5]){ctx.beginPath();ctx.ellipse(ex+dx,ey,1.7,2.4*bl,0,0,6.2832);ctx.fill()}}
