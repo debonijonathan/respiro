@@ -1098,7 +1098,7 @@ const BRIDGE={1:'il silenzio dura un attimo. poi senti che qualcuno ti guarda.',
  5:'per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.',6:'le sbarre si aprono. fuori non c\'è più terra: solo acqua.',
  7:'riemergi. l\'aria è diversa. all\'orizzonte, una luce.'};
 const INTER_A={1:'il rumore si è spento. ma il cuore no.',2:'nessuno ti guarda più. ne sei sicuro?',3:'hai smesso di girare in tondo. almeno questa volta.',4:'il tempo si è fermato. e tu con lui.',5:'la voce nella testa si è calmata. per ora.',6:'hai attraversato le sbarre. nessuno le aveva chiuse.',7:'l\'acqua si ritira. tu respiri ancora.'};
-function interCard(txt,ms,sm){const c=$('card');c.classList.remove('end');c.classList.add('story');c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.3em':'.4em')+';line-height:1.4;letter-spacing:.05em;padding:0 10vw;'+(sm?'opacity:.7':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
+function interCard(txt,ms,sm){const c=$('card');c.classList.remove('end');c.classList.add('story');c.classList.toggle('low',!!(G&&G.ch===1));c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.3em':'.4em')+';line-height:1.4;letter-spacing:.05em;padding:0 10vw;'+(sm?'opacity:.7':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
 function nextChapter(id){if(!G||G.ch!==id)return;const nx=CHAPTERS[id];if(nx&&nx.build)startChapter(id,false,true);else{G=null;openMenu()}}
 function bridgeCard(txt){const c=$('card');c.classList.add('end');c.innerHTML='<b style="display:block;font-weight:500;font-size:.36em;line-height:1.35;letter-spacing:.03em;padding:0 9vw">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},2400)}
 function completeChapter(){
@@ -4011,7 +4011,7 @@ function render(){
 /* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
 function drawWatcher(g){
  const a=g.stT,op=sstep(3,7.5,a);if(op<=0)return;
- const s=H/VH,vw=W/s,ex=vw*0.7,ey=92,px=(g.P.x+6-g.camX)*sc/s,t=g.time;
+ const s=H/VH,vw=W/s,ex=vw*0.7,ey=70,px=(g.P.x+6-g.camX)*sc/s,t=g.time;
  ctx.save();ctx.setTransform(s,0,0,s,0,0);
  const dk=ctx.createLinearGradient(0,0,0,VH);dk.addColorStop(0,`rgba(0,0,0,${0.62*op})`);dk.addColorStop(1,`rgba(0,0,0,${0.2*op})`);ctx.fillStyle=dk;ctx.fillRect(0,0,vw,VH);
  const open=sstep(4.2,7.6,a);
