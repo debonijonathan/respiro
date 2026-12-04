@@ -223,6 +223,16 @@ const Snd={
   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g);g.connect(this.master);this.sendTo(g,send);o.start(t);o.stop(t+dur+0.05);
  },
+ // sforzo di un bambino: un 'hnn' trattenuto, voce bassa e un po' di fiato
+ effort(k){
+  if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime,d=0.55,v=0.05*k;
+  const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(205+Math.random()*25,t);o.frequency.linearRampToValueAtTime(150,t+d);
+  const lf=c.createOscillator();lf.frequency.value=26;const lg=c.createGain();lg.gain.value=7;lf.connect(lg);lg.connect(o.frequency);
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=620;f.Q.value=2.2;
+  const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.1);g.gain.linearRampToValueAtTime(v*0.6,t+d*0.7);g.gain.linearRampToValueAtTime(0.0001,t+d);
+  o.connect(f);f.connect(g);g.connect(this.master);this.sendTo(g,0.15);o.start(t);lf.start(t);o.stop(t+d+0.05);lf.stop(t+d+0.05);
+  this.gust(1500,900,v*0.8,d,1.2,0.1);
+ },
  // raffica: rumore con un filtro che scorre piano, attacco e coda lunghi
  gust(f0,f1,vol,dur,q,send){
   if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime;
@@ -797,7 +807,7 @@ function playerStep(dt,nerv){
   P.vy=Math.min(P.vy+GRAV*dt,640);
   P.pushing=false;moveX(P,P.vx*dt,true);
   g.pushDur=P.pushing?(g.pushDur||0)+dt:Math.max(0,(g.pushDur||0)-dt*4);
-  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);if(ef>0.25&&Math.random()<dt*7){Snd.gust(220,120,0.035,0.4,0.9,0.05);fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
+  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);g.effT=(g.effT||0)-dt;if(ef>0.2&&g.effT<=0){g.effT=0.75+0.25*(1-ef);Snd.effort(0.5+0.5*ef);Snd.vib(10)}if(ef>0.25&&Math.random()<dt*7){fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
   const hit=P.hitX;if(P.hitX){P.vx=0;P.hitX=false}
   const was=P.on,vb=P.vy;moveY(P,P.vy*dt);
   if(P.on&&!was&&vb>260){g.an.land=clamp(vb/600,0.25,1);Snd.land();dust(P,3+(vb/150|0));if(vb>570)g.T+=6}
@@ -1088,7 +1098,7 @@ const BRIDGE={1:'il silenzio dura un attimo. poi senti che qualcuno ti guarda.',
  5:'per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.',6:'le sbarre si aprono. fuori non c\'è più terra: solo acqua.',
  7:'riemergi. l\'aria è diversa. all\'orizzonte, una luce.'};
 const INTER_A={1:'il rumore si è spento. ma il cuore no.',2:'nessuno ti guarda più. ne sei sicuro?',3:'hai smesso di girare in tondo. almeno questa volta.',4:'il tempo si è fermato. e tu con lui.',5:'la voce nella testa si è calmata. per ora.',6:'hai attraversato le sbarre. nessuno le aveva chiuse.',7:'l\'acqua si ritira. tu respiri ancora.'};
-function interCard(txt,ms,sm){const c=$('card');c.classList.remove('end');c.classList.add('story');c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.3em':'.4em')+';line-height:1.4;letter-spacing:.05em;padding:0 10vw;'+(sm?'opacity:.7':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
+function interCard(txt,ms,sm){const c=$('card');c.classList.remove('end');c.classList.add('story');c.classList.toggle('low',!!(G&&G.ch===1));c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.3em':'.4em')+';line-height:1.4;letter-spacing:.05em;padding:0 10vw;'+(sm?'opacity:.7':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
 function nextChapter(id){if(!G||G.ch!==id)return;const nx=CHAPTERS[id];if(nx&&nx.build)startChapter(id,false,true);else{G=null;openMenu()}}
 function bridgeCard(txt){const c=$('card');c.classList.add('end');c.innerHTML='<b style="display:block;font-weight:500;font-size:.36em;line-height:1.35;letter-spacing:.03em;padding:0 9vw">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},2400)}
 function completeChapter(){
@@ -1620,9 +1630,10 @@ registerMechanic('chase',{
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
   if(pc<s.x0-30){s.on=false;s.done=false}
-  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
+  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise')Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
   s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;
+  if(s.kind==='noise'){s.pg-=dt;if(s.pg<=0){s.pg=0.85;Snd.note(311,0.03+0.03*clamp(s.prox,0,1),1.6,'sawtooth',0.9,null,520);Snd.note(311,0.012,1.6,'sine',0.9,null,380)}}
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
   if(gap<10){collapse(s.kind==='bars'?'crush':s.kind==='dark'?'panic':'noise');return}
@@ -1654,20 +1665,18 @@ registerMechanic('chase',{
   ctx.save();ctx.globalAlpha=al;
   const gr=ctx.createLinearGradient(x-w,0,x+6,0);
   if(s.kind==='bars'){gr.addColorStop(0,'rgba(6,6,8,0)');gr.addColorStop(1,'rgba(6,6,8,0.78)')}
-  else if(s.kind==='noise'){gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.75,'rgba(4,4,6,0.34)');gr.addColorStop(1,'rgba(2,2,3,0.5)')}
+  else if(s.kind==='noise'){gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(1,'rgba(4,4,6,0)')}
   else{gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.7,'rgba(4,4,6,0.9)');gr.addColorStop(1,'rgba(2,2,3,1)')}
   ctx.fillStyle=gr;ctx.fillRect(x-w,top,w+6,bot-top);
   if(s.kind==='noise'){
    // un'eco: l'onda della tromba che torna indietro, ripetuta sempre più debole e sempre più vicina
    const cy=g.camY+H/sc*0.5,ry=H/sc*0.62;
    for(let i=0;i<9;i++){
-    const fx=x+4-i*i*1.6-i*9,fall=1-i/9,th=(i===0?3.2:2.2-i*0.12),wob=Math.sin(t*5+i*1.7)*1.4;
+    const fx=x+4-i*i*1.6-i*9,pul=0.55+0.45*Math.sin(t*7-i*1.1),fall=(1-i/9)*pul,th=(i===0?3.4:2.4-i*0.12),wob=Math.sin(t*5+i*1.7)*1.4;
     for(let d=0;d<3;d++){   // ogni onda è triplicata, come un suono che rimbalza
-     ctx.strokeStyle=`rgba(${d===1?232:150},${d===1?232:150},${d===1?226:146},${(d===1?0.5:0.22)*fall})`;ctx.lineWidth=Math.max(0.6,th-d*0.5);
+     ctx.strokeStyle=`rgba(${d===1?232:150},${d===1?232:150},${d===1?226:146},${(d===1?0.72:0.3)*fall})`;ctx.lineWidth=Math.max(0.6,th-d*0.5);
      {const rx=70+i*9;ctx.beginPath();ctx.ellipse(fx-d*3.5+wob-rx,cy,rx,ry,0,-0.95,0.95);ctx.stroke()}}
    }
-   // il fronte, piatto e nero: l'ultima nota prima del silenzio
-   ctx.fillStyle='rgba(2,2,3,0.55)';ctx.beginPath();ctx.ellipse(x-2-70,cy,70,ry,0,-0.95,0.95);ctx.fill();
   }else if(s.kind==='dark'){
    for(let k=0;k<7;k++){const ey=(0.18+0.12*k)*g.L.h*T%(g.L.h*T),ex=x-18-k*14-Math.sin(t*0.8+k)*6,bl=((t*0.7+k*1.3)%3)<0.12?0.1:1;
     ctx.fillStyle=`rgba(225,225,205,${0.5*bl})`;for(const dx of[-3.5,3.5]){ctx.beginPath();ctx.ellipse(ex+dx,ey,1.7,2.4*bl,0,0,6.2832);ctx.fill()}}
@@ -2612,13 +2621,13 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
    levers:[{id:'l2',x:145,y:12},{id:'l5',x:170,y:12},{id:'l6',x:184,y:12}],
    doors:[{id:'d3',x:156,y:8,w:1,h:4,levers:['l2']},{id:'d5',x:175,y:8,w:1,h:4,levers:['l5']}],
    lifts:[{id:'L2',x:200,y:12,tx:208,w:2,speed:52,loop:true}],
-   lamps:[{x:19,y:12},{x:30,y:12},{x:80,y:12},{x:90,y:12},{x:197,y:12},{x:230,y:12}],
+   lamps:[{x:19,y:12},{x:30,y:12},{x:80,y:12},{x:90,y:12},{x:143,y:12},{x:197,y:12},{x:230,y:12}],
    hints:[{x:30,t:'una cassa ferma gli sguardi.'},{x:163,t:'aprire quella porta ti esporrà.',late:1},{x:196,t:'aspetta che gli occhi guardino altrove.',late:1},{x:166,t:'spingi la cassa: ti fa da scudo.',late:1}],
    mech:{eyes:[
     ce(22,0.9,0.7,0),ce(34,0.9,0.9,2),
     {x:65.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false},
     ce(74,0.7,0.8,0),ce(84,0.7,1,1.5),ce(94,0.7,0.85,3),ce(104,0.7,1.1,4.5),
-    {x:149.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false,lever:'l2'},
+    {x:149.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.34,range:20,gain:0.3,stalk:false,lever:'l2'},
     {x:189.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.36,range:26,gain:0.6,stalk:false,lever:'l6'},
     ce(204.5,0.75,0.6,0)]}};
  }});
@@ -4002,7 +4011,7 @@ function render(){
 /* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
 function drawWatcher(g){
  const a=g.stT,op=sstep(3,7.5,a);if(op<=0)return;
- const s=H/VH,vw=W/s,ex=vw*0.7,ey=92,px=(g.P.x+6-g.camX)*sc/s,t=g.time;
+ const s=H/VH,vw=W/s,ex=vw*0.7,ey=70,px=(g.P.x+6-g.camX)*sc/s,t=g.time;
  ctx.save();ctx.setTransform(s,0,0,s,0,0);
  const dk=ctx.createLinearGradient(0,0,0,VH);dk.addColorStop(0,`rgba(0,0,0,${0.62*op})`);dk.addColorStop(1,`rgba(0,0,0,${0.2*op})`);ctx.fillStyle=dk;ctx.fillRect(0,0,vw,VH);
  const open=sstep(4.2,7.6,a);
