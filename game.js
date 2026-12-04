@@ -1696,7 +1696,7 @@ registerMechanic('story',{
    const mi=Math.max(1,Math.floor((n-1)/2)),c=cps[mi];let x=Math.round(c.x+2.5);
    while(x>c.x-4&&(g.L.at(x,c.y-1)||g.L.at(x,c.y-2)))x--;
    s.nx=x*T+T/2;s.ny=c.y*T;
-   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?Math.min(10,n-1):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
+   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?cps.reduce((b,c,i)=>c.x<=268?i:b,0):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
   }
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
@@ -2278,7 +2278,7 @@ registerMechanic('boss',{
   s.flash=Math.max(0,s.flash-dt*1.4);s.pulse+=dt;
   s.lit=s.intro===1?sstep(0,0.7,s.introT)*(1-sstep(2.8,3.5,s.introT)):s.state==='lid'?1:s.state==='dead'?Math.max(0,1-s.deadT/2.2):0;
   if(g.state==='collapse')s.pdead=true;
-  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=3.8;s.open=0;s.light=0;s.red=0;s.seen=false}}
+  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=2.8;s.open=0;s.light=0;s.red=0;s.seen=false}}
   if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
    if(lv&&lv.on){g.lock=false;s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
   if(s.state==='lid'){
@@ -2298,23 +2298,23 @@ registerMechanic('boss',{
    return}
   if(s.state==='dead'){s.deadT+=dt;return}
   // fuori dalla sala tutto si ferma
-  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.7;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
+  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
   if(g.state!=='play')return;
   // ultimo checkpoint prima della sala: il bambino si ferma, la camera mostra l'occhio per un paio di secondi, poi si torna a giocare
-  if(s.intro===0){const cp=g.cps[g.cpIdx];if(!cp||cp.x*T<s.arena+3*T||P.x<cp.x*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
+  if(s.intro===0){if(P.x<s.arena+3*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
   if(s.intro===1){s.introT+=dt;g.lock=true;const q=s.introT;
    s.open=q<0.9?sstep(0,0.9,q)*0.85:q<2.7?0.85:Math.max(0,0.85-(q-2.7)*1.5);
-   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=4.0;g.lock=false}
+   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.0;g.lock=false}
    s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*4));return}
   s.t+=dt;s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*5));
   if(s.ph==='sleep'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);
    if(s.t>=s.sleepFor){s.ph='warn';s.t=0;Snd.creak(60,150,0.22,1.1);Snd.tone(90,300,1.2,0.2,'sawtooth')}}
-  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.45,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
-   if(s.t>=1.45){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
+  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.15,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
+   if(s.t>=1.15){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
   else if(s.ph==='gaze'){s.open=1;s.light=Math.min(1,s.light+dt*5);
    if(s.t>0.3&&!s.seen&&!MECH.boss.safe(g,s)){s.seen=true;s.seenT=0;Snd.tone(1100,320,0.22,0.5,'sawtooth')}
-   if(s.t>=1.25){s.ph='close';s.t=0}}
-  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.5){s.ph='sleep';s.t=0;s.sleepFor=4.0}}
+   if(s.t>=1.45){s.ph='close';s.t=0}}
+  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.4){s.ph='sleep';s.t=0;s.sleepFor=2.9}}
   if(s.seen){s.seenT+=dt;s.red=Math.min(1,s.red+dt*8);s.light=1;s.open=1;
    if(s.seenT<0.3&&MECH.boss.safe(g,s)){s.seen=false}
    else if(s.seenT>0.3){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
@@ -2743,7 +2743,7 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
   L.solid(173,3,5,5);L.solid(190,10,2,2);                                     // E1: portale, pilastro dell'occhio
   L.clear(200,12,10,3);                                                       // E2: fossa con piattaforma mobile
   return{L,
-   cps:[{x:3,y:12},{x:27,y:12},{x:70,y:12},{x:100,y:12},{x:122,y:12},{x:161,y:12},{x:179,y:12},{x:194,y:12}],exit:{x:226,y:12},
+   cps:[{x:3,y:12},{x:70,y:12},{x:122,y:12},{x:161,y:12},{x:179,y:12}],exit:{x:226,y:12},
    boxes:[{x:28,y:11},{x:165,y:11}],
    levers:[{id:'l2',x:145,y:12},{id:'l5',x:170,y:12},{id:'l6',x:184,y:12}],
    doors:[{id:'d3',x:156,y:8,w:1,h:4,levers:['l2']},{id:'d5',x:175,y:8,w:1,h:4,levers:['l5']}],
@@ -2934,7 +2934,7 @@ extendChapter(1,378,{},(o,L)=>{
 });
 // II · Sguardi — la galleria degli sguardi
 extendChapter(2,392,{},(o,L)=>{
- o.cps.push({x:216,y:12},{x:248,y:12},{x:268,y:12},{x:288,y:12});
+ o.cps.push({x:216,y:12},{x:268,y:12},{x:288,y:12});
  L.solid(222,3,24,3);L.solid(231,10,1,2);L.solid(239,10,1,2);o.keys.push({x:235,y:12,g:'B'});
  const lowEye=(x,ph)=>({x,y:6.3,dir:Math.PI/2,sw:0.8,sp:0.8,ph,fov:0.12,range:7});
  o.mech.eyes.push(lowEye(228,0),lowEye(236,2),lowEye(243,4));
