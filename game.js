@@ -1546,16 +1546,46 @@ registerMechanic('deadline',{
  },
  contrib(g,s){if(!s.act)return{rate:0,expo:0};return{rate:1+24*s.f*s.f,expo:0.15+0.85*s.f}},
  drawFront(ctx,g,s){
-  const t=g.time,x=s.wx,top=g.camY-30,bot=g.camY+H/sc+30,left=g.camX-60;
-  if(x<left-20)return;
-  const rg=ctx.createLinearGradient(x-6,0,x+70,0);rg.addColorStop(0,`rgba(150,34,22,${0.3+0.2*s.f})`);rg.addColorStop(1,'rgba(150,34,22,0)');ctx.fillStyle=rg;ctx.fillRect(x-6,top,76,bot-top);
-  ctx.fillStyle='#030303';ctx.beginPath();ctx.moveTo(left,top);
-  for(let y=top;y<=bot;y+=5){const w=Math.sin(y*0.07+t*4)*5+Math.sin(y*0.19-t*7)*3+hash(Math.floor(y/5)*3+Math.floor(t*14))*4;ctx.lineTo(x+w,y)}
-  ctx.lineTo(left,bot);ctx.closePath();ctx.fill();
+  // il mostro-orologio: un quadrante enorme dai denti d'ingranaggio, con occhi di brace e lancette per braccia
+  const t=g.time,x=s.wx,top=g.camY-30,bot=g.camY+H/sc+30,left=g.camX-60,R=138,cx=x-R+12,cy=g.camY+H/sc*0.5,f=s.f;
+  if(cx+R+30<left)return;
+  const rg=ctx.createLinearGradient(x-6,0,x+80,0);rg.addColorStop(0,`rgba(150,34,22,${0.28+0.22*f})`);rg.addColorStop(1,'rgba(150,34,22,0)');ctx.fillStyle=rg;ctx.fillRect(x-6,top,86,bot-top);
+  ctx.fillStyle='#040302';ctx.fillRect(left,top,Math.max(0,cx-left),bot-top);   // il resto del corpo, dietro il quadrante
+  ctx.save();ctx.translate(cx,cy);
+  // corona di denti
+  const N=30,rot=t*0.22;ctx.fillStyle='#0b0807';
+  for(let i=0;i<N;i++){const a0=rot+i/N*6.2832,a1=a0+0.1;ctx.beginPath();ctx.moveTo(Math.cos(a0-0.1)*(R-4),Math.sin(a0-0.1)*(R-4));ctx.lineTo(Math.cos(a0)*(R+13),Math.sin(a0)*(R+13));ctx.lineTo(Math.cos(a1)*(R-4),Math.sin(a1)*(R-4));ctx.closePath();ctx.fill()}
+  // corpo del quadrante
+  const bg=ctx.createRadialGradient(R*0.25,0,R*0.1,0,0,R);bg.addColorStop(0,'#241a14');bg.addColorStop(0.75,'#0f0a08');bg.addColorStop(1,'#050303');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(0,0,R,0,6.2832);ctx.fill();
+  ctx.strokeStyle='rgba(215,150,105,0.34)';ctx.lineWidth=2.6;ctx.beginPath();ctx.arc(0,0,R-5,-1.2,1.2);ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,0.8)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(0,0,R-14,0,6.2832);ctx.stroke();
+  // tacche delle ore e dei minuti
+  for(let i=0;i<60;i++){const a=i/60*6.2832-1.5708,big=i%5===0,r0=R-16,r1=R-(big?32:23);ctx.strokeStyle=big?'rgba(226,190,150,0.6)':'rgba(190,150,120,0.28)';ctx.lineWidth=big?2.6:0.9;ctx.beginPath();ctx.moveTo(Math.cos(a)*r0,Math.sin(a)*r0);ctx.lineTo(Math.cos(a)*r1,Math.sin(a)*r1);ctx.stroke()}
+  // crepa nel vetro
+  ctx.strokeStyle='rgba(210,210,200,0.2)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(R*0.2,-R*0.55);ctx.lineTo(R*0.42,-R*0.2);ctx.lineTo(R*0.3,R*0.05);ctx.lineTo(R*0.55,R*0.35);ctx.stroke();
+  // mascella: denti grandi sul bordo che guarda te, aperta e chiusa al ritmo del tic
+  const ch=0.5+0.5*Math.sin(t*(3+7*f)),tl=16+14*ch+10*f;
+  ctx.fillStyle='#070504';
+  for(let i=-5;i<=5;i++){const a=i*0.082,base=R-2,w=0.04;ctx.beginPath();ctx.moveTo(Math.cos(a-w)*base,Math.sin(a-w)*base);ctx.lineTo(Math.cos(a)*(R+tl*(1-Math.abs(i)*0.1)),Math.sin(a)*(R+tl*(1-Math.abs(i)*0.1)));ctx.lineTo(Math.cos(a+w)*base,Math.sin(a+w)*base);ctx.closePath();ctx.fill()}
+  ctx.strokeStyle='rgba(215,150,105,0.25)';ctx.lineWidth=0.7;for(let i=-5;i<=5;i++){const a=i*0.082;ctx.beginPath();ctx.moveTo(Math.cos(a-0.04)*(R-2),Math.sin(a-0.04)*(R-2));ctx.lineTo(Math.cos(a)*(R+tl*(1-Math.abs(i)*0.1)),Math.sin(a)*(R+tl*(1-Math.abs(i)*0.1)));ctx.stroke()}
+  // occhi di brace
+  const eg=0.55+0.45*f+0.12*Math.sin(t*9);
+  for(const ea of[-0.5,0.5]){const ex=Math.cos(ea)*R*0.64,ey=Math.sin(ea)*R*0.64;
+   ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(ex,ey,0,ex,ey,34);gl.addColorStop(0,`rgba(255,110,60,${0.55*eg})`);gl.addColorStop(1,'rgba(255,110,60,0)');ctx.fillStyle=gl;ctx.fillRect(ex-34,ey-34,68,68);ctx.restore();
+   ctx.fillStyle='#030201';ctx.beginPath();ctx.ellipse(ex,ey,10,5.5,ea*0.6,0,6.2832);ctx.fill();
+   ctx.fillStyle=`rgba(255,${150+60*f|0},80,${0.95*eg})`;ctx.beginPath();ctx.ellipse(ex+1,ey,6.4,2.2,ea*0.6,0,6.2832);ctx.fill()}
+  // lancette: due braccia che scattano a ogni tic e puntano verso di te
+  const tick=Math.floor(t*(2+6*f)),am=-1.5708+tick*0.52+Math.sin(t*20)*0.02*f,ah=-1.5708+tick*0.043;
+  const hand=(a,len,w0)=>{ctx.save();ctx.rotate(a);ctx.fillStyle='#030202';ctx.beginPath();ctx.moveTo(-14,-w0);ctx.lineTo(len*0.82,-w0*0.45);ctx.lineTo(len,0);ctx.lineTo(len*0.82,w0*0.45);ctx.lineTo(-14,w0);ctx.closePath();ctx.fill();
+   ctx.strokeStyle='rgba(215,150,105,0.4)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-10,-w0+0.8);ctx.lineTo(len*0.82,-w0*0.45+0.5);ctx.stroke();ctx.restore()};
+  hand(ah,R*0.52,5.5);hand(am,R*0.8,4);
+  ctx.fillStyle='#0a0605';ctx.beginPath();ctx.arc(0,0,7,0,6.2832);ctx.fill();ctx.fillStyle='rgba(215,150,105,0.5)';ctx.beginPath();ctx.arc(0,0,2.4,0,6.2832);ctx.fill();
+  ctx.restore();
+  // ingranaggi piccoli che girano nel buio dietro
   ctx.lineCap='round';
-  for(let i=0;i<5;i++){const cy=g.camY+30+i*62+Math.sin(t*0.7+i)*8,cx=x-16-(i%2)*14+Math.sin(t*1.3+i)*3,a=t*(2.5+i*0.7)*(i%2?1:-1),r=11+(i%3)*4;
-   ctx.strokeStyle='rgba(200,150,130,0.45)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(cx,cy,r,0,6.2832);ctx.stroke();
-   ctx.strokeStyle='rgba(235,205,185,0.8)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a)*r*0.85,cy+Math.sin(a)*r*0.85);ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(a/12)*r*0.5,cy+Math.sin(a/12)*r*0.5);ctx.stroke()}
+  for(let i=0;i<4;i++){const gx=cx-R-10-i*38+Math.sin(t*0.9+i)*3,gy=g.camY+40+i*70+Math.sin(t*0.7+i)*6,gr=15+(i%2)*6,ga=t*(1.6+i*0.5)*(i%2?1:-1);
+   ctx.strokeStyle='rgba(215,150,105,0.3)';ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(gx,gy,gr,0,6.2832);ctx.stroke();
+   for(let k=0;k<8;k++){const a=ga+k*0.785;ctx.beginPath();ctx.moveTo(gx+Math.cos(a)*gr,gy+Math.sin(a)*gr);ctx.lineTo(gx+Math.cos(a)*(gr+4),gy+Math.sin(a)*(gr+4));ctx.stroke()}}
  }
 });
 
