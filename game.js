@@ -4465,17 +4465,17 @@ function drawGate(c,d,g){
  const x=d.x*T,y=d.y*T,w=d.w*T,H=d.h*T,h=H*(1-d.open),moving=d.open>0.02&&d.open<0.98,jit=moving?Math.sin(g.time*55)*0.5:0,off=d.open*H;
  const D='#050606',LT='rgba(205,210,220,0.16)';c.save();c.lineCap='round';
  // telaio: due montanti con le guide e l'architrave
- c.fillStyle=D;c.fillRect(x-5,y-9,5,H+9);c.fillRect(x+w,y-9,5,H+9);c.fillRect(x-6,y-10,w+12,10);
- c.fillStyle=LT;c.fillRect(x-6,y-10,w+12,1);c.fillRect(x-5,y,0.9,H);c.fillRect(x+w+4.1,y,0.9,H);
+ c.fillStyle=D;c.fillRect(x-8,y-13,8,H+13);c.fillRect(x+w,y-13,8,H+13);c.fillRect(x-10,y-15,w+20,15);
+ c.fillStyle=LT;c.fillRect(x-10,y-15,w+20,1.2);c.fillRect(x-10,y-1,w+20,0.8);c.fillRect(x-7,y,1,H);c.fillRect(x+w+6,y,1,H);
  // pietre dell'architrave
- c.fillStyle='rgba(255,255,255,0.05)';for(let q=x-4;q<x+w+4;q+=9)c.fillRect(q,y-8.5,0.8,8);
+ c.fillStyle='rgba(255,255,255,0.05)';for(let q=x-8;q<x+w+8;q+=9)c.fillRect(q,y-13.5,0.8,12);for(let q=y+8;q<y+H;q+=11){c.fillRect(x-7,q,6,0.7);c.fillRect(x+w+1,q,6,0.7)}
  // guide scure dove scorre il cancello
  c.fillStyle='rgba(0,0,0,0.9)';c.fillRect(x-1.6,y,1.6,H);c.fillRect(x+w,y,1.6,H);
  // puleggia sopra l'architrave, con la catena
- const px=x+w/2,py=y-15,rot=d.open*H/9;c.strokeStyle=D;c.fillStyle=D;c.lineWidth=1.6;
+ const px=x+w/2,py=y-22,rot=d.open*H/9;c.strokeStyle=D;c.fillStyle=D;c.lineWidth=1.6;
  c.beginPath();c.arc(px,py,5.2,0,6.2832);c.stroke();for(let q=0;q<4;q++){const a=rot+q*Math.PI/2;c.beginPath();c.moveTo(px,py);c.lineTo(px+Math.cos(a)*5,py+Math.sin(a)*5);c.stroke()}
- c.fillRect(px-1.2,py-1.2,2.4,2.4);c.fillRect(px-0.8,y-10,1.6,-0.01);c.fillRect(px-5,y-11,10,1.6);
- c.lineWidth=1;for(const sd of[-1,1]){const cx=px+sd*5.2;c.strokeStyle=D;c.beginPath();c.moveTo(cx,py);c.lineTo(cx,y-10);c.stroke();for(let q=py;q<y-11;q+=3){c.beginPath();c.ellipse(cx,q+1,1,1.5,0,0,6.2832);c.stroke()}}
+ c.fillRect(px-1.2,py-1.2,2.4,2.4);c.fillRect(px-7,y-16.5,14,1.8);
+ c.lineWidth=1;for(const sd of[-1,1]){const cx=px+sd*5.2;c.strokeStyle=D;c.beginPath();c.moveTo(cx,py);c.lineTo(cx,y-15);c.stroke();for(let q=py;q<y-16;q+=3){c.beginPath();c.ellipse(cx,q+1,1,1.5,0,0,6.2832);c.stroke()}}
  if(h>=1){
   c.beginPath();c.rect(x-1,y,w+2,h+8);c.clip();
   const top=y-off+jit,bot=top+H; // la griglia intera, spostata verso l'alto
@@ -4590,6 +4590,7 @@ function drawWorldProp(c,id,x,y,i,j,dark,lite,TS,t){
  const lt='rgba(200,205,215,0.2)',hv=hash(i*7+j*3+id),R=(a,b,w,h)=>c.fillRect(a,b,w,h),E=(a,b,rx,ry,s,e)=>{c.beginPath();c.ellipse(a,b,rx,ry,0,s||0,e==null?6.2832:e);c.fill()},L=(...pt)=>{c.beginPath();c.moveTo(pt[0],pt[1]);for(let q=2;q<pt.length;q+=2)c.lineTo(pt[q],pt[q+1]);c.stroke()};
  const P=(...pt)=>{c.beginPath();c.moveTo(pt[0],pt[1]);for(let q=2;q<pt.length;q+=2)c.lineTo(pt[q],pt[q+1]);c.closePath();c.fill()};
  const n={2:11,3:11,4:10,5:9,6:10,7:11,8:11}[id]||8,k=Math.floor(hv*n);
+ if({2:[4,8,10],3:[7,8,9,10],4:[1,4,7],5:[2,4,5,8],6:[3,6,7],7:[2,7],8:[1,4,5,6,10]}[id].includes(k))c.scale(1.5,1.5);
  if(id===2){ // sala degli sguardi: sedie, microfoni, riflettori, transenne
   if(k===0){R(-5,-9,10,1.6);R(-5,-9,1.4,9);R(3.6,-9,1.4,9);R(-5,-18,1.4,9);R(-5,-18,10,1.4)}                                    // sedia
   else if(k===1){for(let q=0;q<3;q++){R(-5,-9-q*3,10,1.5)}R(-5,-9,1.4,9);R(3.6,-9,1.4,9);R(-5,-18,1.4,9)}                       // sedie impilate
@@ -4686,7 +4687,7 @@ function drawProps(g){
   if(!L.at(i,j)||L.at(i,j-1)||L.at(i,j-2))continue;const h=hash(i*71+j*13);if(h>0.62||!propFree(g,i))continue;
   const x=i*T+4+hash(i*3)*14,y=j*T,v=hash(i*17+j),c=ctx;c.fillStyle=dark;c.strokeStyle=dark;c.lineCap='round';
   if(id>=2){drawWorldProp(c,id,x,y,i,j,dark,lite,TS,g.time);continue}
-  if(id===1){c.save();c.translate(x,y);const k=Math.floor(hash(i*7+j*3+1)*11),sc1=1.25+hash(i*11)*0.5;c.scale(sc1,sc1);c.lineWidth=1.4;
+  if(id===1){c.save();c.translate(x,y);const k=Math.floor(hash(i*7+j*3+1)*11),sc1=(1.25+hash(i*11)*0.5)*([0,2,3,10].includes(k)?1.5:1);c.scale(sc1,sc1);c.lineWidth=1.4;
    const lt='rgba(190,200,210,0.22)';
    if(k===0){c.beginPath();c.moveTo(-8,0);c.lineTo(-5,-4);c.lineTo(-1,-3);c.lineTo(2,-7);c.lineTo(6,-3);c.lineTo(9,0);c.fill()}                 // macerie
    else if(k===1){c.fillRect(-5,-12,10,12);c.fillStyle=lt;c.fillRect(-5,-12,10,1);c.fillRect(-5,-7,10,0.8);c.fillStyle=dark}                   // bidone
