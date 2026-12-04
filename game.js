@@ -285,31 +285,35 @@ const Snd={
  // sbadiglio di un bambino: inspirazione con fiato, "aaah" che cala di tono con un po' di tremolio, poi un sospiro che svuota
  yawn(v){
   if(!this.ctx||!this.on)return;v=v||1;const c=this.ctx,t=c.currentTime;
-  // 1) inspirazione
-  this.gust(260,900,0.05*v,0.85,0.9,0.12);
-  // 2) voce: dente di sega filtrata con due formanti (a), tono che sale un poco e poi scende
-  const o=c.createOscillator();o.type='sawtooth';const a=t+0.75,d=1.05;
-  o.frequency.setValueAtTime(230,a);o.frequency.linearRampToValueAtTime(300,a+0.25);o.frequency.exponentialRampToValueAtTime(175,a+d);
-  const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=5.2;lg.gain.value=7;lf.connect(lg);lg.connect(o.frequency);
-  const f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain(),mix=c.createGain();
-  f1.type='bandpass';f1.Q.value=5;f1.frequency.setValueAtTime(700,a);f1.frequency.linearRampToValueAtTime(900,a+0.3);f1.frequency.linearRampToValueAtTime(600,a+d);
-  f2.type='bandpass';f2.Q.value=6;f2.frequency.setValueAtTime(1150,a);f2.frequency.linearRampToValueAtTime(1300,a+0.3);f2.frequency.linearRampToValueAtTime(1000,a+d);
-  g.gain.setValueAtTime(0.0001,a);g.gain.linearRampToValueAtTime(0.11*v,a+0.22);g.gain.linearRampToValueAtTime(0.08*v,a+d*0.7);g.gain.linearRampToValueAtTime(0.0001,a+d);
-  o.connect(f1);o.connect(f2);f1.connect(mix);f2.connect(mix);mix.connect(g);this.out(g,0);this.sendTo(g,0.25);
+  // 1) piccola inspirazione acuta, a bocca che si apre
+  this.env(this.wb,0,'bandpass',900,0.04*v,0.7,1.1,0.12,2200);
+  // 2) voce infantile: tono alto che sale e scende, formanti alte (gola piccola), molto fiato, un filo di tremolio irregolare
+  const a=t+0.55,d=0.95,o=c.createOscillator();o.type='sawtooth';
+  o.frequency.setValueAtTime(330,a);o.frequency.linearRampToValueAtTime(470,a+0.3);o.frequency.exponentialRampToValueAtTime(260,a+d);
+  const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=6.5;lg.gain.value=9;lf.connect(lg);lg.connect(o.frequency);
+  const f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),lp=c.createBiquadFilter(),g=c.createGain(),mix=c.createGain();
+  f1.type='bandpass';f1.Q.value=4;f1.frequency.setValueAtTime(850,a);f1.frequency.linearRampToValueAtTime(1100,a+0.3);f1.frequency.linearRampToValueAtTime(750,a+d);
+  f2.type='bandpass';f2.Q.value=5;f2.frequency.setValueAtTime(1700,a);f2.frequency.linearRampToValueAtTime(2000,a+0.3);f2.frequency.linearRampToValueAtTime(1500,a+d);
+  lp.type='lowpass';lp.frequency.value=3600;
+  g.gain.setValueAtTime(0.0001,a);g.gain.linearRampToValueAtTime(0.1*v,a+0.18);g.gain.linearRampToValueAtTime(0.07*v,a+d*0.65);g.gain.linearRampToValueAtTime(0.0001,a+d);
+  o.connect(f1);o.connect(f2);f1.connect(mix);f2.connect(mix);mix.connect(lp);lp.connect(g);this.out(g,0);this.sendTo(g,0.2);
   o.start(a);lf.start(a);o.stop(a+d+0.05);lf.stop(a+d+0.05);
-  // fiato che accompagna la voce
-  setTimeout(()=>{this.env(this.wb,0,'bandpass',1500,0.03*v,0.9,0.8,0.15,700)},750);
-  // 3) sospiro finale
-  setTimeout(()=>{this.gust(700,200,0.05*v,0.8,0.8,0.12)},1650);
+  // fiato che accompagna la voce (stesse formanti)
+  setTimeout(()=>{this.env(this.wb,0,'bandpass',1800,0.035*v,0.85,1.4,0.12,1200)},560);
+  // 3) il tipico lamento finale del bambino: "mmh" breve che scende, e un respiro corto
+  const b=a+d-0.05,o2=c.createOscillator(),g2=c.createGain(),n2=c.createBiquadFilter();o2.type='triangle';
+  o2.frequency.setValueAtTime(340,b);o2.frequency.exponentialRampToValueAtTime(230,b+0.38);n2.type='lowpass';n2.frequency.value=1200;
+  g2.gain.setValueAtTime(0.0001,b);g2.gain.linearRampToValueAtTime(0.04*v,b+0.07);g2.gain.linearRampToValueAtTime(0.0001,b+0.4);
+  o2.connect(n2);n2.connect(g2);this.out(g2,0);this.sendTo(g2,0.15);o2.start(b);o2.stop(b+0.45);
+  setTimeout(()=>{this.env(this.wb,0,'bandpass',1100,0.025*v,0.5,0.9,0.1,500)},1700);
  },
  // trascinare una cassa: sfregamento a scatti (attrito che si blocca e scivola) più un fondo sordo
  drag(v){v=v||1;const r=0.9+Math.random()*0.2;this.creak(380*r,260*r,0.05*v,0.34,0.08);this.env(this.bb,0,'lowpass',240,0.07*v,0.36,0,0.1);this.env(this.wb,0,'bandpass',1100*r,0.012*v,0.3,0.7,0.05,600);
   if(Math.random()<0.35)this.nz(1800*r,0.02*v,0.015,1.5,0.1)},
  surf(){return SURF[this.ambCh]||'stone'},
  vib(p){try{if(navigator.vibrate&&this.on!==undefined)navigator.vibrate(p)}catch(e){}},
- beat(k){this.vib(10+16*k);const v=0.35+0.4*k,beat=(w,vv)=>{this.tone(68,32,vv,0.24);this.env(this.bb,0,'lowpass',150,vv*0.35,0.12,0,0.12);this.nz(260,vv*0.08,0.02,1,0.05)};
-  beat(0,v);setTimeout(()=>beat(1,v*0.7),150-60*k)},
- boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;v=v||1;this.env(this.bb,0,'lowpass',200,0.7*v,0.9,0,0.4);this.tone(52,26,0.5*v,0.8,'sine',0.35);this.env(this.wb,0,'bandpass',420,0.12*v,0.35,0.7,0.35,120);this.nz(1800,0.06*v,0.03,1,0.3)},
+ beat(k){this.vib(10+16*k);const v=0.3+0.35*k;this.tone(62,34,v,0.24,'sine',0.15);setTimeout(()=>this.tone(52,30,v*0.65,0.22,'sine',0.15),150-60*k)},
+ boom(v){this.vib(Math.round(30+50*(v||1)));if(!this.ctx)return;v=v||1;this.env(this.bb,0,'lowpass',180,0.55*v,0.9,0,0.35);this.tone(50,28,0.4*v,0.8,'sine',0.3)},
  // passi: cambiano con la superficie e variano un poco a ogni passo
  step(){if(this.inW>0.05){this.wade();return}const s=this.surf(),r=0.85+Math.random()*0.3,v=0.8+Math.random()*0.4,tn=(...a)=>{if(!this.lite)this.tone(...a)};
   if(s==='wood'){this.modal(190*r,0.05*v,0.16,0.18,[[1,1,1],[2.4,0.55,0.55],[4.1,0.28,0.3]]);this.env(this.bb,0,'lowpass',420,0.05*v,0.07,0,0.15);this.nz(1400*r,0.02*v,0.015,1)}
