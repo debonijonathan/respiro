@@ -113,6 +113,7 @@ Object.assign(TR.de,{'qualcosa rotola verso di te. sali in alto!':'etwas rollt a
 Object.assign(TR.en,{'se ti bloccano, fermati e respira.':'if they block you, stop and breathe.'});Object.assign(TR.fr,{'se ti bloccano, fermati e respira.':'s\'ils te bloquent, arrête-toi et respire.'});Object.assign(TR.de,{'se ti bloccano, fermati e respira.':'wenn sie dich blockieren, bleib stehen und atme.'});
 Object.assign(TR.en,{'i palloncini salgono. lasciati portare, poi vai a destra.':'the balloons rise. let them carry you, then go right.'});Object.assign(TR.fr,{'i palloncini salgono. lasciati portare, poi vai a destra.':'les ballons montent. laisse-toi porter, puis va à droite.'});Object.assign(TR.de,{'i palloncini salgono. lasciati portare, poi vai a destra.':'die Ballons steigen. lass dich tragen, dann geh nach rechts.'});
 Object.assign(TR.en,{'spingi la cassa: ti fa da scudo.':'push the crate: it shields you.'});Object.assign(TR.fr,{'spingi la cassa: ti fa da scudo.':'pousse la caisse : elle te protège.'});Object.assign(TR.de,{'spingi la cassa: ti fa da scudo.':'schieb die Kiste: sie schützt dich.'});
+Object.assign(TR.en,{'il rumore si è spento. ma il cuore no.':'the noise is gone. the heart is not.','nessuno ti guarda più. ne sei sicuro?':'nobody is watching you now. are you sure?','hai smesso di girare in tondo. almeno questa volta.':'you stopped going in circles. at least this once.','il tempo si è fermato. e tu con lui.':'time has stopped. and you with it.','la voce nella testa si è calmata. per ora.':'the voice in your head has calmed. for now.','hai attraversato le sbarre. nessuno le aveva chiuse.':'you crossed the bars. no one had locked them.','l\'acqua si ritira. tu respiri ancora.':'the water is withdrawing. you are still breathing.',"ancora un po'.":'just a little longer.'});Object.assign(TR.fr,{'il rumore si è spento. ma il cuore no.':'le bruit s\'est éteint. mais pas le cœur.','nessuno ti guarda più. ne sei sicuro?':'personne ne te regarde plus. en es-tu sûr ?','hai smesso di girare in tondo. almeno questa volta.':'tu as cessé de tourner en rond. cette fois au moins.','il tempo si è fermato. e tu con lui.':'le temps s\'est arrêté. et toi avec lui.','la voce nella testa si è calmata. per ora.':'la voix dans ta tête s\'est calmée. pour l\'instant.','hai attraversato le sbarre. nessuno le aveva chiuse.':'tu as franchi les barreaux. personne ne les avait fermés.','l\'acqua si ritira. tu respiri ancora.':'l\'eau se retire. tu respires encore.',"ancora un po'.":'encore un peu.'});Object.assign(TR.de,{'il rumore si è spento. ma il cuore no.':'der Lärm ist verstummt. das Herz nicht.','nessuno ti guarda più. ne sei sicuro?':'niemand sieht dich mehr an. bist du sicher?','hai smesso di girare in tondo. almeno questa volta.':'du drehst dich nicht mehr im Kreis. wenigstens dieses Mal.','il tempo si è fermato. e tu con lui.':'die Zeit ist stehen geblieben. und du mit ihr.','la voce nella testa si è calmata. per ora.':'die Stimme im Kopf ist ruhig. vorerst.','hai attraversato le sbarre. nessuno le aveva chiuse.':'du bist durch die Gitter gegangen. niemand hatte sie verschlossen.','l\'acqua si ritira. tu respiri ancora.':'das Wasser weicht zurück. du atmest noch.',"ancora un po'.":'noch ein bisschen.'});
 Object.assign(TR.en,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'on the ladder: hold jump to climb, down to descend.','un cunicolo basso: ci si striscia dentro.':'a low tunnel: you crawl through it.','scendi nel buio. laggiù c\'è una luce.':'go down into the dark. there is a light down there.','quattro luci aprono l\'ultima porta.':'four lights open the last door.'});Object.assign(TR.fr,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'sur l\'échelle : maintiens saut pour monter, bas pour descendre.','un cunicolo basso: ci si striscia dentro.':'un tunnel bas : on y rampe.','scendi nel buio. laggiù c\'è una luce.':'descends dans le noir. il y a une lumière en bas.','quattro luci aprono l\'ultima porta.':'quatre lumières ouvrent la dernière porte.'});Object.assign(TR.de,{'sulla scala: tieni premuto salto per salire, giù per scendere.':'an der Leiter: Sprung halten zum Klettern, unten zum Absteigen.','un cunicolo basso: ci si striscia dentro.':'ein niedriger Tunnel: man kriecht hindurch.','scendi nel buio. laggiù c\'è una luce.':'geh hinunter ins Dunkel. dort unten ist ein Licht.','quattro luci aprono l\'ultima porta.':'vier Lichter öffnen die letzte Tür.'});
 Object.assign(TR.en,{'e la voce che ti diceva "ancora un po" era la tua.':'and the voice that kept saying "just a little longer" was yours.','Tempo di gioco':'Play time','biglietti':'notes','Condividi':'Share','Link copiato':'Link copied'});Object.assign(TR.fr,{'e la voce che ti diceva "ancora un po" era la tua.':'et la voix qui te disait « encore un peu » était la tienne.','Tempo di gioco':'Temps de jeu','biglietti':'mots','Condividi':'Partager','Link copiato':'Lien copié'});Object.assign(TR.de,{'e la voce che ti diceva "ancora un po" era la tua.':'und die Stimme, die "noch ein bisschen" sagte, war deine.','Tempo di gioco':'Spielzeit','biglietti':'Zettel','Condividi':'Teilen','Link copiato':'Link kopiert'});
 Object.assign(TR.en,{'non farti vedere.':"don't let it see you."});
@@ -609,29 +610,36 @@ function placeAt(i){const c=G.cps[i],P=G.P;P.x=c.x*T+6;P.y=c.y*T-P.h-0.01;P.vx=P
 // appeso a un solo filo che va dalla mano al nodo.
 const SLOTS_B=[[0,-17],[-9,-21],[9,-22],[-3,-30],[7,-31],[-13,-31],[15,-32],[2,-39]];
 const KNOT_L=24;
-function newBalloon(i){return{i,x:0,y:0,vx:0,vy:0,r:6.4+((i*3)%3)*0.35,ph:i*1.7,free:false,tone:0,arr:1,sx:0,sy:0}}
+function newBalloon(i){return{i,x:0,y:0,vx:0,vy:0,r:6.4+((i*3)%3)*0.35,ph:i*1.7,free:false,tone:0,arr:1,sx:0,sy:0,len:30+(i%4)*6+Math.floor(i/4)*3}}
 function makeBalloons(n){const a=[];for(let i=0;i<n;i++)a.push(newBalloon(i));return a}
 function pickBalloon(g){const gb=g.gbal;if(!gb||gb.got)return;gb.got=true;const b=newBalloon(g.bal.length);b.arr=0;b.sx=gb.x+Math.sin(g.time*1.1)*4;b.sy=gb.y-40;g.bal.push(b);Snd.tone(150,110,0.12,1.4);say('un peso in più.')}
-function resetBalloons(g){const P=g.P;g.knot={x:P.x+6,y:P.y+11-KNOT_L,vx:0,vy:0,ang:0,va:0};g.bal.forEach(b=>{b.free=false;b.tone=0;b.arr=1})}
+function resetBalloons(g){const P=g.P;g.knot={x:P.x+6,y:P.y+11-30,vx:0,vy:0,ang:0,va:0};g.bal.forEach((b,i)=>{b.free=false;b.tone=0;b.arr=1;b.x=P.x+6+(((i%2)?1:-1)*(3+i*1.4));b.y=P.y+11-b.len*0.85;b.vx=b.vy=0})}
 function slotPos(g,b){const K=g.knot,sc2=1+0.15*g.k,o=SLOTS_B[b.i%8],c=Math.cos(K.ang),s2=Math.sin(K.ang),
   bob=Math.sin(g.time*1.6+b.ph)*0.6;return[K.x+(o[0]*c-o[1]*s2)*sc2,K.y+(o[0]*s2+o[1]*c)*sc2+bob]}
 function balloonsStep(g,dt){
  const P=g.P,ax=P.x+6-P.face*2,ay=P.y+11;if(!g.knot)resetBalloons(g);
- const K=g.knot,held=g.bal.some(b=>!b.free);
- if(held){
-  K.vy+=-80*dt;K.vx+=(-P.vx*0.3)*dt;K.vx*=1-3.2*dt;K.vy*=1-3.2*dt;K.x+=K.vx*dt;K.y+=K.vy*dt;
-  const dx=K.x-ax,dy=K.y-ay,d=Math.hypot(dx,dy)||1;
-  if(d>KNOT_L){K.x=ax+dx*KNOT_L/d;K.y=ay+dy*KNOT_L/d;const vn=(K.vx*dx+K.vy*dy)/d;if(vn>0){K.vx-=vn*dx/d;K.vy-=vn*dy/d}}
-  // il mazzo si inclina con il filo e con la corsa, e oscilla piano
-  const tgt=clamp(Math.atan2(K.x-ax,ay-K.y)*0.8-P.vx*0.002,-0.5,0.5)+Math.sin(g.time*0.8)*0.06+(g.k>0.6?(Math.random()-.5)*0.08*(g.k-0.6)*5:0);
-  K.va+=((tgt-K.ang)*18-K.va*5)*dt;K.ang+=K.va*dt;
-  // non attraversa il soffitto
-  const top=K.y-46,ti=Math.floor(K.x/T),tj=Math.floor(top/T);if(g.L.at(ti,tj)){K.y+=(tj+1)*T-top;K.vy=Math.max(0,K.vy)}
+ const K=g.knot,held=g.bal.filter(b=>!b.free);
+ // ogni palloncino ha il suo filo: sale per galleggiamento, il filo lo trattiene alla mano
+ for(const b of held){
+  if(b.arr<1){b.arr=Math.min(1,b.arr+dt/1.6);const e=sstep(0,1,b.arr);b.x=lerp(b.sx,ax+Math.sin(b.ph)*4,e);b.y=lerp(b.sy,ay-b.len*0.8,e);b.vx=b.vy=0;continue}
+  b.vy+=-120*dt;b.vx+=(Math.sin(g.time*1.3+b.ph)*9-P.vx*0.04)*dt;
+  if(g.k>0.6)b.vx+=(Math.random()-.5)*60*(g.k-0.6)*dt;
+  const dr=1-2.6*dt;b.vx*=dr;b.vy*=dr;
+  b.x+=b.vx*dt;b.y+=b.vy*dt;
  }
+ // i palloncini non si compenetrano
+ for(let a=0;a<held.length;a++)for(let c=a+1;c<held.length;c++){const p=held[a],q=held[c];if(p.arr<1||q.arr<1)continue;
+  const dx=q.x-p.x,dy=q.y-p.y,d=Math.hypot(dx,dy)||0.01,m=(p.r+q.r)*1.12;
+  if(d<m){const k=(m-d)/d*0.5;p.x-=dx*k;p.y-=dy*k;q.x+=dx*k;q.y+=dy*k}}
+ for(const b of held){
+  if(b.arr<1)continue;
+  const dx=b.x-ax,dy=b.y-ay,d=Math.hypot(dx,dy)||1,hy=b.r*1.18;
+  if(d+hy>b.len){const L2=b.len-hy,nx=dx/d,ny=dy/d;b.x=ax+nx*L2;b.y=ay+ny*L2;const vn=b.vx*nx+b.vy*ny;if(vn>0){b.vx-=vn*nx*1.1;b.vy-=vn*ny*1.1}}
+  const top=b.y-hy,ti=Math.floor(b.x/T),tj=Math.floor(top/T);if(g.L.at(ti,tj)){b.y+=(tj+1)*T-top;b.vy=Math.max(0,b.vy)}
+ }
+ if(held.length){let cx=0,cy=0;for(const b of held){cx+=b.x;cy+=b.y}K.x=cx/held.length;K.y=cy/held.length}else{K.x=ax;K.y=ay-20}
  for(const b of g.bal){
-  if(b.free){b.vy=Math.max(-34,b.vy-22*dt);b.vx+=Math.sin(g.time*1.3+b.ph)*10*dt;b.vx*=1-0.4*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.tone=Math.min(1,b.tone+dt*0.9);continue}
-  const p=slotPos(g,b);
-  if(b.arr<1){b.arr=Math.min(1,b.arr+dt/1.6);const e=sstep(0,1,b.arr);b.x=lerp(b.sx,p[0],e);b.y=lerp(b.sy,p[1],e)}else{b.x=p[0];b.y=p[1]}
+  if(b.free){b.vy=Math.max(-34,b.vy-22*dt);b.vx+=Math.sin(g.time*1.3+b.ph)*10*dt;b.vx*=1-0.4*dt;b.x+=b.vx*dt;b.y+=b.vy*dt;b.tone=Math.min(1,b.tone+dt*0.9)}
  }
 }
 function drawBalloon(x,y,r,tone,rim,hx,hy,t,ph){
@@ -651,16 +659,14 @@ function drawBalloons(g){
  // palloncini liberi (finale)
  for(const b of g.bal)if(b.free)drawBalloon(b.x,b.y,b.r,b.tone,'rgba(210,222,228,0.2)',null,null,g.time,b.ph);
  if(!held.length)return;
- // fili corti dal nodo, tutti insieme, dietro ai palloncini
- ctx.strokeStyle='rgba(10,10,10,0.8)';ctx.lineWidth=0.5;ctx.beginPath();
- for(const b of held){ctx.moveTo(K.x,K.y);ctx.lineTo(b.x,b.y+b.r*1.18*sc2-0.5)}ctx.stroke();
- // dal più alto al più basso: quelli vicini al nodo stanno davanti
+ // un filo per palloncino, dalla mano
+ ctx.strokeStyle='rgba(10,10,10,0.8)';ctx.lineWidth=0.55;ctx.beginPath();
+ for(const b of held){const bx=b.x,by=b.y+b.r*1.18*sc2-0.5;
+  if(inHand){const d=Math.hypot(bx-ax,by-ay),slack=Math.max(0,b.len-d);ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+bx)/2+Math.sin(g.time*1.6+b.ph)*(0.6+slack*0.08),(ay+by)/2+slack*0.35,bx,by)}
+  else{ctx.moveTo(bx,by);ctx.lineTo(bx+Math.sin(g.time+b.ph)*3,by+16)}}
+ ctx.stroke();
  const order=[...held].sort((a,b)=>a.y-b.y);
  for(const b of order)drawBalloon(b.x,b.y,b.r*sc2,base,'rgba(210,222,228,0.22)',null,null,g.time,b.ph);
- // il filo unico e il nodo
- ctx.strokeStyle='rgba(10,10,10,0.85)';ctx.lineWidth=0.7;ctx.beginPath();
- if(inHand){ctx.moveTo(ax,ay);ctx.quadraticCurveTo((ax+K.x)/2+Math.sin(g.time*1.5)*1.5,(ay+K.y)/2+1.5,K.x,K.y)}else{ctx.moveTo(K.x,K.y);ctx.lineTo(K.x+Math.sin(g.time)*3,K.y+18)}
- ctx.stroke();
 }
 function startChapter(i,resume,bridge){
  const def=CHAPTERS[i];if(!def)return;Snd.init();Snd.music(false);Snd.chapMusic(def.id);Input.clear();
@@ -693,7 +699,7 @@ function toggleLever(l){l.on=!l.on;if(l.timer)l.t=l.on?l.timer:0;Snd.click();G.T
 // frammenti raccolti di un gruppo (anche le lanterne che ne valgono uno)
 function gotKeys(g,grp){let n=g.keys.filter(k=>k.g===grp&&k.got).length;for(const m of g.mech)if(m.name==='lantern')n+=m.s.a.filter(l=>l.lit&&l.key===grp).length;return n}
 function doPress(){
- const P=G.P;if(G.state==='cine'){if(G.cineT>1.2)G.cineT=Math.max(G.cineT,CINE[G.cine].len-0.3);return}if(G.state==='ending'){if(G.endT>2&&G.endT<22.5){G.endT=22.5;G.skipped=true}return}if(G.state!=='play')return;
+ const P=G.P;if(G.state==='cine'){if(G.cineT>1.2)G.cineT=Math.max(G.cineT,CINE[G.cine].len-0.3);return}if(G.state==='exit'){if(G.stT>4&&G.stT<11){G.stT=11;G.iv=G.iv||{};G.iv.a=G.iv.b=G.iv.c=1;$('card').classList.remove('on')}return}if(G.state==='ending'){if(G.endT>2&&G.endT<22.5){G.endT=22.5;G.skipped=true}return}if(G.state!=='play')return;
  if(P.mode==='hang'){P.mode='climb';P.ct=0;P.hx0=P.x;P.hy0=P.y;Snd.jump();return}
  if(P.mode==='climb')return;
  if(G.nearLever&&P.on&&Math.abs(P.vx)<20&&Input.axis()===0){toggleLever(G.nearLever);return}
@@ -853,7 +859,13 @@ function step(dt){
   if(g.T>=100)collapse();
  }
  g.expo=expo;g.k=g.T/100;
- if(g.state==='exit'){g.stT+=dt;g.fadeW=clamp((g.stT-0.9)/1.6,0,1);if(g.gbal&&!g.gbal.got)pickBalloon(g)}
+ if(g.state==='exit'){g.stT+=dt;if(g.gbal&&!g.gbal.got)pickBalloon(g);const a=g.stT;
+  g.fadeW=a<2.5?clamp((a-0.9)/1.6,0,1):a<3.6?1-sstep(2.5,3.6,a):a<11?0:sstep(11,12,a);
+  const ts=a-2.4,iv=g.iv||(g.iv={});
+  if(ts>=1&&!iv.a){iv.a=1;interCard(INTER_A[g.ch]||'',2700)}
+  if(ts>=4&&!iv.b){iv.b=1;interCard(BRIDGE[g.ch]||'',3000)}
+  if(ts>=7.2&&!iv.c){iv.c=1;interCard("ancora un po'.",2100,true)}
+  if(a>=12.2&&!iv.n){iv.n=1;$('card').classList.remove('on');nextChapter(g.ch)}}
  else if(g.state==='play')g.fade=Math.max(0,g.fade-dt*0.7);
  const bpm=lerp(56,150,Math.pow(g.k,1.1));g.hp+=bpm/60*dt;
  if(g.hp>=1){g.hp-=1;g.pulse=1;Snd.beat(g.k)}g.pulse=Math.max(0,g.pulse-dt*4);
@@ -1024,13 +1036,12 @@ const BRIDGE={1:'il silenzio dura un attimo. poi senti che qualcuno ti guarda.',
  3:'l\'attesa finisce. ora il tempo corre, e non aspetta te.',4:'quando tutto si ferma, restano i pensieri. e rifanno i tuoi passi.',
  5:'per non ascoltarli, ti chiudi dentro. le sbarre sembrano sicure.',6:'le sbarre si aprono. fuori non c\'è più terra: solo acqua.',
  7:'riemergi. l\'aria è diversa. all\'orizzonte, una luce.'};
+const INTER_A={1:'il rumore si è spento. ma il cuore no.',2:'nessuno ti guarda più. ne sei sicuro?',3:'hai smesso di girare in tondo. almeno questa volta.',4:'il tempo si è fermato. e tu con lui.',5:'la voce nella testa si è calmata. per ora.',6:'hai attraversato le sbarre. nessuno le aveva chiuse.',7:'l\'acqua si ritira. tu respiri ancora.'};
+function interCard(txt,ms,sm){const c=$('card');c.classList.add('end');c.innerHTML='<b style="display:block;font-weight:500;font-size:'+(sm?'.27em':'.36em')+';line-height:1.35;letter-spacing:.03em;padding:0 9vw;'+(sm?'opacity:.72;font-style:italic':'')+'">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},ms)}
+function nextChapter(id){if(!G||G.ch!==id)return;const nx=CHAPTERS[id];if(nx&&nx.build)startChapter(id,false,true);else{G=null;openMenu()}}
 function bridgeCard(txt){const c=$('card');c.classList.add('end');c.innerHTML='<b style="display:block;font-weight:500;font-size:.36em;line-height:1.35;letter-spacing:.03em;padding:0 9vw">'+L(txt)+'</b>';c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},2400)}
 function completeChapter(){
  const id=G.ch;Store.d.done[id]=true;Store.d.unlocked=Math.max(Store.d.unlocked,id+1);Store.d.cp[id]=0;Store.d.snap[id]=null;Store.save();
- const nx0=CHAPTERS[id];if(nx0&&nx0.build&&BRIDGE[id])setTimeout(()=>{if(G&&G.ch===id)bridgeCard(BRIDGE[id])},1500);
- setTimeout(()=>{if(!G||G.ch!==id)return;const nx=CHAPTERS[id];
-  if(nx&&nx.build)startChapter(id,false,true);
-  else{G=null;openMenu()}},5200);
 }
 
 /* ===== Meccanica: rumore (pulsi sonori telegrafati) ===== */
@@ -3866,8 +3877,48 @@ function render(){
    const tg=ctx.createLinearGradient(0,ht-1,0,ht+e);tg.addColorStop(0,'rgba(0,0,0,0.96)');tg.addColorStop(1,'rgba(0,0,0,0)');
    ctx.fillStyle='#000';ctx.fillRect(0,0,W,ht);ctx.fillStyle=tg;ctx.fillRect(0,ht-1,W,e+1);
    ctx.fillStyle='#000';ctx.fillRect(0,H-hb,W,hb);const bg2=ctx.createLinearGradient(0,H-hb+1,0,H-hb-e);bg2.addColorStop(0,'rgba(0,0,0,0.96)');bg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg2;ctx.fillRect(0,H-hb-e,W,e+1)}}
+ if(g.state==='exit'&&g.stT>=2.3&&INTER_A[g.ch])drawInterlude(g);
  if(g.fade>0){ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}
  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
+}
+/* ===== Intermezzo tra i capitoli: il bambino cammina, il mondo cambia, una voce lontana ===== */
+function drawInterlude(g){
+ const ts=Math.max(0,g.stT-2.4),s=H/VH,vw=W/s,gy=232,k=clamp(ts/8.6,0,1),id=g.ch;
+ const pa=CHAPTERS[id-1].theme,pb=(CHAPTERS[id]||CHAPTERS[id-1]).theme;
+ ctx.save();ctx.setTransform(s,0,0,s,0,0);
+ const top=mixHex(mixHex(pa.top,pb.top,k),'#000000',0.4),bot=mixHex(mixHex(pa.bot,pb.bot,k),'#000000',0.12);
+ const sk=ctx.createLinearGradient(0,0,0,gy);sk.addColorStop(0,top);sk.addColorStop(1,mixHex(bot,'#ffffff',0.08));ctx.fillStyle=sk;ctx.fillRect(0,0,vw,VH);
+ const sc=ts*46,dark=mixHex(bot,'#000000',0.45);
+ // dietro: una sagoma lontana che scorre piano
+ ctx.fillStyle=dark;for(let i=-1;i<Math.ceil(vw/46)+3;i++){const idx=i+Math.floor(sc*0.3/46),bx=idx*46-sc*0.3,hh=40+hash(idx*3.1)*90;if(id===1){ctx.fillRect(bx,gy-hh,40,hh)}else if(id!==6&&id!==7){ctx.fillRect(bx,gy-hh*0.7,40,hh*0.7)}}
+ if(id===1){ctx.fillStyle='rgba(235,225,190,0.55)';for(let i=-1;i<Math.ceil(vw/46)+3;i++){const idx=i+Math.floor(sc*0.3/46),bx=idx*46-sc*0.3,hh=40+hash(idx*3.1)*90;for(let j=0;j<5;j++)for(let q=0;q<3;q++)if(hash(idx*9+j*3+q)>k*1.15&&gy-hh+8+j*16<gy-6)ctx.fillRect(bx+6+q*12,gy-hh+8+j*16,5,7)}
+  const op=sstep(3,6.2,ts);if(op>0){const ex=vw*0.72,ey=84;ctx.save();ctx.beginPath();ctx.ellipse(ex,ey,50,30*op,0,0,6.2832);ctx.clip();ctx.fillStyle='rgba(232,226,214,0.92)';ctx.fillRect(ex-52,ey-32,104,64);
+   ctx.fillStyle='#16110e';ctx.beginPath();ctx.arc(ex+Math.sin(ts*0.8)*10-8,ey,17,0,6.2832);ctx.fill();ctx.fillStyle='#000';ctx.beginPath();ctx.arc(ex+Math.sin(ts*0.8)*10-8,ey,7,0,6.2832);ctx.fill();ctx.restore();
+   ctx.strokeStyle='rgba(0,0,0,0.6)';ctx.lineWidth=1.5;ctx.beginPath();ctx.ellipse(ex,ey,50,30*op,0,0,6.2832);ctx.stroke()}}
+ if(id===2){for(let i=-1;i<Math.ceil(vw/130)+3;i++){const idx=i+Math.floor(sc/130),dx=idx*130-sc;ctx.fillStyle=mixHex(bot,'#000000',0.55);ctx.fillRect(dx,gy-84,36,84);ctx.strokeStyle='rgba(210,222,228,0.28)';ctx.lineWidth=0.8;ctx.strokeRect(dx,gy-84,36,84);ctx.fillStyle='rgba(235,220,170,0.7)';ctx.fillRect(dx+28,gy-42,2.5,2.5);ctx.fillStyle='rgba(235,220,170,0.25)';ctx.fillRect(dx+3,gy-2,30,2)}}
+ if(id===3){const cx=vw*0.68,cy=92,r=56,ang=ts*(1+ts*0.9);ctx.strokeStyle='rgba(215,205,185,0.55)';ctx.lineWidth=2;ctx.beginPath();ctx.arc(cx,cy,r,0,6.2832);ctx.stroke();ctx.lineWidth=1;for(let i=0;i<12;i++){const a=i*0.5236;ctx.beginPath();ctx.moveTo(cx+Math.cos(a)*(r-7),cy+Math.sin(a)*(r-7));ctx.lineTo(cx+Math.cos(a)*(r-2),cy+Math.sin(a)*(r-2));ctx.stroke()}
+  ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang)*r*0.8,cy+Math.sin(ang)*r*0.8);ctx.stroke();ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(cx,cy);ctx.lineTo(cx+Math.cos(ang/12)*r*0.5,cy+Math.sin(ang/12)*r*0.5);ctx.stroke()}
+ if(id===5){const n=Math.ceil(vw/22)+1;ctx.fillStyle='#050607';for(let i=0;i<n;i++){const len=sstep(1.0+(i%5)*0.14,4.6,ts)*(gy+2);ctx.fillRect(i*22+4,0,3.6,len)}ctx.fillRect(0,26*sstep(0.6,2,ts),vw,3)}
+ if(id===6){const n=Math.ceil(vw/22)+1;ctx.fillStyle='#050607';for(let i=0;i<n;i++){const len=(1-sstep(0.6+(i%5)*0.12,3.6,ts))*(gy+2);if(len>1)ctx.fillRect(i*22+4,0,3.6,len)}}
+ if(id===7){const sy=lerp(262,138,sstep(1,8.2,ts)),sx=vw*0.7,gl=ctx.createRadialGradient(sx,sy,0,sx,sy,140);gl.addColorStop(0,'rgba(255,226,170,0.85)');gl.addColorStop(0.35,'rgba(255,200,140,0.3)');gl.addColorStop(1,'rgba(255,200,140,0)');
+  ctx.save();ctx.globalCompositeOperation='lighter';ctx.fillStyle=gl;ctx.fillRect(0,0,vw,VH);ctx.restore();ctx.fillStyle='rgba(255,240,205,0.95)';ctx.beginPath();ctx.arc(sx,sy,24,0,6.2832);ctx.fill()}
+ // terra e nebbia
+ const gr=ctx.createLinearGradient(0,gy,0,VH);gr.addColorStop(0,mixHex(bot,'#000000',0.55));gr.addColorStop(1,'#020303');ctx.fillStyle=gr;ctx.fillRect(0,gy,vw,VH-gy);
+ ctx.fillStyle='rgba(235,240,235,0.07)';for(let i=0;i<4;i++){const fx=((i*190-sc*(0.5+i*0.2))%(vw+240)+vw+240)%(vw+240)-120;ctx.beginPath();ctx.ellipse(fx,gy-4+i*3,120,10,0,0,6.2832);ctx.fill()}
+ if(id===6){const wy=lerp(300,226,sstep(1.8,8,ts)),wg=ctx.createLinearGradient(0,wy,0,VH);wg.addColorStop(0,'rgba(26,56,68,0.92)');wg.addColorStop(1,'rgba(6,16,22,0.98)');ctx.fillStyle=wg;ctx.beginPath();ctx.moveTo(0,VH);for(let x=0;x<=vw;x+=6)ctx.lineTo(x,wy+Math.sin(x*0.05+ts*2)*2.2);ctx.lineTo(vw,VH);ctx.fill()}
+ if(id===7){const wy=gy+4;ctx.fillStyle='rgba(18,40,50,0.75)';ctx.fillRect(0,wy,vw,VH-wy);ctx.strokeStyle='rgba(255,226,170,0.25)';ctx.lineWidth=1;ctx.beginPath();for(let i=0;i<9;i++){const yy=wy+6+i*7;ctx.moveTo(vw*0.7-30-i*3+Math.sin(ts*2+i)*4,yy);ctx.lineTo(vw*0.7+30+i*3+Math.sin(ts*2+i)*4,yy)}ctx.stroke()}
+ if(id===4){for(let i=0;i<3;i++){const u=(ts*0.9+i/3)%1;ctx.strokeStyle='rgba(215,205,190,'+(0.28*(1-u))+')';ctx.lineWidth=1;ctx.beginPath();ctx.ellipse(vw*0.34,gy+3,u*90,u*11,0,0,6.2832);ctx.stroke()}}
+ // il bambino che cammina, con i suoi palloncini
+ const cx=vw*0.34,kk=g.k,an=g.an,run0=an.run;g.k=0;an.run=1;
+ const ghosts=id===4?3:1;
+ for(let gi=ghosts-1;gi>=0;gi--){g.P.walk=(ts-gi*0.5)*8.4;const o=groundPose(g);ctx.save();ctx.globalAlpha=gi?0.34/gi:1;ctx.translate(cx-gi*34,gy);ctx.scale(1.7,1.7);drawRig(o,'#050606','#030404','rgba(200,215,225,0.3)',{sw:0,hd:0},{t:g.time,k:0});ctx.restore()}
+ g.k=kk;an.run=run0;
+ {const n=Math.max(1,g.bal.length),hx=cx+6,hy=gy-19,bob=Math.sin(ts*2)*1.5;
+  for(let i=0;i<n;i++){const ln=44+(i%4)*9+Math.floor(i/4)*6,a=-1.57+(i-(n-1)/2)*0.34-0.18,bx=hx+Math.cos(a)*ln*0.75-ln*0.12,by=hy+Math.sin(a)*ln+bob*(1+0.2*i);
+   drawBalloon(bx,by,9,id===7?sstep(4,8,ts)*0.5:0,'rgba(210,222,228,0.25)',hx,hy,g.time,i*1.7)}}
+ // vignetta
+ const vg=ctx.createRadialGradient(vw/2,VH*0.5,VH*0.3,vw/2,VH*0.5,VH*0.95);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,0.55)');ctx.fillStyle=vg;ctx.fillRect(0,0,vw,VH);
+ ctx.restore();
 }
 /* ===== Schermata iniziale: lampione, folla nel buio, bambino ===== */
 const Splash={on:true,t0:performance.now(),items:null};
