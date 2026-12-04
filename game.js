@@ -3992,7 +3992,20 @@ function drawLamp(c,id,x,y,glow,t,seed){
  c.restore();
 }
 // cassa di legno: telaio, tavole con venature, traversa e chiodi. Appoggiata a terra getta un'ombra.
+function drawSuitcase(c,b){
+ const x=b.x,y=b.y,w=b.w,h=b.h;
+ if(b.on)contactShadow(c,x+w/2,y+h,w*0.55,0.4);
+ c.fillStyle='#17110c';c.beginPath();c.roundRect?c.roundRect(x,y+2.5,w,h-2.5,3):c.rect(x,y+2.5,w,h-2.5);c.fill();
+ c.strokeStyle='#0a0705';c.lineWidth=1.6;c.beginPath();c.arc(x+w/2,y+3,w*0.2,Math.PI,0);c.stroke();   // maniglia
+ c.fillStyle='#241a12';c.fillRect(x+1.5,y+4,w-3,(h-4)*0.46);
+ c.strokeStyle='rgba(0,0,0,0.65)';c.lineWidth=1;c.beginPath();c.moveTo(x+1.5,y+h*0.52);c.lineTo(x+w-1.5,y+h*0.52);c.stroke();
+ c.fillStyle='#0a0705';c.fillRect(x+w*0.18,y+3,2.6,h-4);c.fillRect(x+w*0.74,y+3,2.6,h-4);   // cinghie
+ c.fillStyle='rgba(205,198,176,0.42)';c.fillRect(x+w/2-2,y+h*0.5-1.4,4,2.8);c.fillRect(x+w*0.18+0.4,y+h*0.52-1,1.6,2);c.fillRect(x+w*0.74+0.4,y+h*0.52-1,1.6,2);
+ c.fillStyle='#0a0705';for(const [cx,cy] of[[x,y+2.5],[x+w-3,y+2.5],[x,y+h-3],[x+w-3,y+h-3]])c.fillRect(cx,cy,3,3);
+ c.strokeStyle='rgba(220,226,228,0.22)';c.lineWidth=0.7;c.beginPath();c.moveTo(x+0.4,y+h);c.lineTo(x+0.4,y+3);c.lineTo(x+w,y+2.8);c.stroke();
+}
 function drawCrate(c,b){
+ if(G&&G.def&&G.def.id===3){drawSuitcase(c,b);return}
  const x=b.x,y=b.y,w=b.w,h=b.h,sd=hash(b.ox*0.37+b.oy),pad=2.4,ph=(h-pad*2)/3;
  if(b.on)contactShadow(c,x+w/2,y+h,w*0.55,0.4);
  c.fillStyle='#090a0a';c.fillRect(x,y,w,h);
@@ -4037,7 +4050,7 @@ function drawWorld(g){
   const lg=ctx.createRadialGradient(hx,hy,0,hx,hy,r);lg.addColorStop(0,`rgba(255,226,170,${0.6*f})`);lg.addColorStop(1,'rgba(255,226,170,0)');
   ctx.fillStyle=lg;ctx.fillRect(hx-r,hy-r,2*r,2*r)}
  ctx.restore();
- drawTiles(g);drawChasmLips(g);drawWallDressing(g);drawProps(g);
+ drawTiles(g);drawChasmLips(g);drawWallDressing(g);drawProps(g);if(g.def.id===3)drawTaskProps(g);
  for(const l of g.lamps){if(l.noDraw||l.x<g.camX-60||l.x>g.camX+W/sc+60)continue;const on=!(l.cp&&!g.cps[l.i].lit);drawLamp(ctx,g.def.id,l.x,l.y,on?0.9+0.1*Math.sin(g.time*9+l.x):0,g.time,l.x)}
  for(const p of g.plates)drawPlate(ctx,p);
  for(const d of g.doors){const h=d.h*T*(1-d.open);if(h<1)continue;ctx.fillStyle='#050606';
@@ -4052,6 +4065,7 @@ function drawWorld(g){
  // frammenti di luce
  for(const k of g.keys){if(k.got)continue;const by=k.y+Math.sin(g.time*2+k.ph)*2;
   ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(k.x,by,0,k.x,by,26);gl.addColorStop(0,'rgba(255,214,150,0.5)');gl.addColorStop(1,'rgba(255,214,150,0)');ctx.fillStyle=gl;ctx.fillRect(k.x-26,by-26,52,52);ctx.restore();
+  if(g.def.id===3){ctx.save();ctx.translate(k.x,by);ctx.rotate(Math.sin(g.time*1.3+k.ph)*0.18);ctx.fillStyle='#ebe1c8';ctx.fillRect(-7,-4.6,14,9.2);ctx.strokeStyle='rgba(60,48,36,0.7)';ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(-7,-4.6);ctx.lineTo(0,1);ctx.lineTo(7,-4.6);ctx.stroke();ctx.fillStyle='rgba(150,40,35,0.75)';ctx.beginPath();ctx.arc(0,1,1.4,0,6.2832);ctx.fill();ctx.restore();continue}
   ctx.save();ctx.translate(k.x,by);ctx.rotate(0.785+Math.sin(g.time*1.3+k.ph)*0.2);ctx.fillStyle='#fbe7bd';ctx.fillRect(-3.4,-3.4,6.8,6.8);ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(-3.4,-3.4,2.4,2.4);ctx.restore()}
  // il palloncino che aspetta a terra, legato a un sasso
  {const gb=g.gbal;if(gb&&!gb.got){const sw=Math.sin(g.time*1.1)*4,bx=gb.x+sw,by=gb.y-40;
@@ -4137,6 +4151,41 @@ function render(){
  if(g.fade>0){ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}
  if(g.def&&g.def.id===3&&g.state!=='cine')drawTaskList(g);
  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
+}
+
+// Cap. 3: gli oggetti dei compiti sono riconoscibili: finestra, lampadario, quadri storti, contorni tratteggiati dove va messa la scatola o la valigia
+function drawTaskProps(g){
+ const c=ctx,t=g.time,lv=id=>g.levers.find(l=>l.id===id),fy=12*T;
+ // finestra (leva la): le imposte si aprono e entra una luce pallida
+ {const l=lv('la');if(l){const wx=8.6*T,wy=fy-122,ww=36,wh=58,o=l.on?1:0;l.wo=(l.wo||0)+(o-(l.wo||0))*Math.min(1,0.05);const op=l.wo;
+  c.save();c.fillStyle='#030303';c.fillRect(wx-ww/2-3,wy-3,ww+6,wh+6);
+  const gl=c.createLinearGradient(0,wy,0,wy+wh);gl.addColorStop(0,`rgb(${20+120*op|0},${22+124*op|0},${24+118*op|0})`);gl.addColorStop(1,`rgb(${12+70*op|0},${14+72*op|0},${16+68*op|0})`);c.fillStyle=gl;c.fillRect(wx-ww/2,wy,ww,wh);
+  c.fillStyle='#050505';c.fillRect(wx-1,wy,2,wh);c.fillRect(wx-ww/2,wy+wh*0.5-1,ww,2);
+  const sw=(1-op)*ww/2;c.fillStyle='#0b0b0b';c.fillRect(wx-ww/2,wy,sw,wh);c.fillRect(wx+ww/2-sw,wy,sw,wh);
+  c.strokeStyle='rgba(190,198,200,0.16)';c.lineWidth=0.6;for(let i=1;i<6;i++){c.beginPath();c.moveTo(wx-ww/2,wy+i*wh/6);c.lineTo(wx-ww/2+sw,wy+i*wh/6);c.moveTo(wx+ww/2-sw,wy+i*wh/6);c.lineTo(wx+ww/2,wy+i*wh/6);c.stroke()}
+  if(op>0.02){c.globalCompositeOperation='lighter';const bg=c.createLinearGradient(wx,wy+wh,wx+50,fy);bg.addColorStop(0,`rgba(200,214,220,${0.18*op})`);bg.addColorStop(1,'rgba(200,214,220,0)');c.fillStyle=bg;c.beginPath();c.moveTo(wx-ww/2,wy+wh);c.lineTo(wx+ww/2,wy+wh);c.lineTo(wx+ww/2+70,fy);c.lineTo(wx-ww/2+30,fy);c.closePath();c.fill()}
+  c.restore()}}
+ // lampadario (leva lc): acceso o spento
+ {const l=lv('lc');if(l){const lx=85*T,ly=3*T;l.lo=(l.lo||0)+((l.on?1:0)-(l.lo||0))*0.08;const on=l.lo;
+  c.save();c.strokeStyle='#040404';c.lineWidth=1.2;c.beginPath();c.moveTo(lx,ly);c.lineTo(lx,ly+34);c.stroke();
+  c.fillStyle='#050505';c.beginPath();c.moveTo(lx-11,ly+46);c.lineTo(lx-4,ly+34);c.lineTo(lx+4,ly+34);c.lineTo(lx+11,ly+46);c.closePath();c.fill();
+  c.fillStyle=`rgb(${30+210*on|0},${28+180*on|0},${24+110*on|0})`;c.beginPath();c.arc(lx,ly+46,3.4,0,6.2832);c.fill();
+  if(on>0.02){c.globalCompositeOperation='lighter';const g2=c.createRadialGradient(lx,ly+46,0,lx,ly+46,120);g2.addColorStop(0,`rgba(255,214,150,${0.5*on*(0.9+0.1*Math.sin(t*17))})`);g2.addColorStop(1,'rgba(255,214,150,0)');c.fillStyle=g2;c.fillRect(lx-120,ly-60,240,240)}
+  c.restore()}}
+ // quadri (leve e1, e2, e3): dritti quando lo stato è quello giusto, storti altrimenti
+ for(const [id,want,x] of[['e1',1,145],['e2',0,158],['e3',1,171]]){const l=lv(id);if(!l)continue;
+  const ok=(l.on?1:0)===want,tgt=ok?0:(id==='e2'?-0.26:0.22);l.pa=(l.pa==null?tgt:l.pa)+(tgt-(l.pa==null?tgt:l.pa))*0.07;
+  const px=x*T+(id==='e2'?0:0),py=fy-110,w=30,h=38;
+  c.save();c.translate(px,py-18);c.rotate(l.pa);c.translate(0,18);
+  c.fillStyle='#030303';c.fillRect(-w/2-3,-3,w+6,h+6);c.fillStyle='#14120f';c.fillRect(-w/2,0,w,h);
+  c.fillStyle='#1d1a15';c.beginPath();c.moveTo(-w/2,h*0.62);c.lineTo(-w*0.15,h*0.42);c.lineTo(w*0.1,h*0.58);c.lineTo(w*0.32,h*0.36);c.lineTo(w/2,h*0.56);c.lineTo(w/2,h);c.lineTo(-w/2,h);c.closePath();c.fill();
+  c.strokeStyle=`rgba(220,226,228,${ok?0.34:0.16})`;c.lineWidth=0.8;c.strokeRect(-w/2-2.5,-2.5,w+5,h+5);
+  c.restore();
+  c.strokeStyle='rgba(5,5,5,0.9)';c.lineWidth=0.7;c.beginPath();c.moveTo(px-8,py-30);c.lineTo(px,py-17);c.lineTo(px+8,py-30);c.stroke()}
+ // contorni tratteggiati: qui va messa la scatola o la valigia
+ c.save();c.strokeStyle='rgba(225,228,224,0.35)';c.lineWidth=0.9;c.setLineDash([3,3]);
+ for(const p of g.plates){if(p.on)continue;if(!['pb','pf1','pf2'].includes(p.id))continue;c.strokeRect(p.x+p.w/2-12,p.y-26,24,24)}
+ c.restore();
 }
 
 // Capitolo 3: la lista delle cose rimandate. Ogni zona del loop e' una cosa da fare; quando e' fatta si barra.
