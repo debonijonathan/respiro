@@ -39,5 +39,5 @@ Niente vento ambientale. Brevi (sotto i 3 s tranne dove indicato), mono va bene,
 
 ## Origine dei file
 - Registrazioni vere: Kenney (CC0) per `step_stone`->sostituito, `jump`, `clink`, `keys`, `creak`, `chime`, `crack`, `glass`, `click`; Freesound (CC0, scaricati da te) per `step_stone`, `step_metal`, `step_wet`, `step_grass`, `step_wood`, `splash`, `wade`, `swim`, `plunge`, `thud`, `land`, `cloth`, `jump`, `debris`, `snap` (`tools/import_user_audio.py`).
-- Sintetizzati (`tools/gen_audio.py`): `step_wet`, `splash`, `wade`, `swim`, `plunge`, `boom`, `collapse`, `rumble`, `drip`, `clock`, `rewind`, `ping`, `beat`.
-- Ordine se rigeneri tutto: `gen_audio.py`, `import_real_audio.py`, `import_user_audio.py`, `darken.py` (una volta sola: rende i suoni asciutti e ovattati, stile Limbo).
+- Sintetizzati (`tools/gen_audio.py`), usati solo dove manca una registrazione: nessuno al momento (restano come ripiego se togli un file).
+- Ordine se rigeneri tutto: `gen_audio.py`, `import_real_audio.py`, `import_user_audio.py <wav> <kenney rpg Audio> <qvantor> <kenney impact Audio>`, `darken.py` (una volta sola: ovattato, stile Limbo).

@@ -7,9 +7,12 @@ import numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from seg import load, events
 
-UP = sys.argv[1]; KR = sys.argv[2] if len(sys.argv) > 2 else ''
+UP = sys.argv[1]; KR = sys.argv[2] if len(sys.argv) > 2 else ''; QV = sys.argv[3] if len(sys.argv) > 3 else ''; KI = sys.argv[4] if len(sys.argv) > 4 else ''
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'audio'); SR = 44100
-def src(key): return sorted(glob.glob(os.path.join(UP, f'*{key}*.wav')))[0]
+def src(key): return sorted(glob.glob(os.path.join(UP, f'*{key}*.wav')) + glob.glob(os.path.join(UP, f'*{key}*.ogg')))[0]
+def fade(x, a=0.02, b=0.05):
+    x = x.copy(); na, nb = int(a * SR), int(b * SR); x[:na] *= np.linspace(0, 1, na); x[-nb:] *= np.linspace(1, 0, nb); return x
+def kl(d, pat, n=9): return [load(f) for f in sorted(glob.glob(os.path.join(d, pat)))[:n]] if d else []
 
 def norm(x, fade=0.02):
     x = x - x.mean(); x = x / (np.abs(x).max() + 1e-9) * 0.89; n = min(len(x), int(fade * SR)); x[-n:] *= np.linspace(1, 0, n); return x
@@ -62,3 +65,20 @@ put('cloth', windows('khenshom', 5, 0.6, 1, 36))
 put('jump', windows('khenshom', 3, 0.25, 1, 36))
 d = load(src('iwanplays')); put('debris', clips_from('iwanplays', 2, maxlen=1.3) + [cut(d, 0, 1.6)])
 put('snap', clips_from('shutup_outcast', 5, pkmin=0.45, maxlen=0.5))
+
+# ---- secondo lotto ----
+cr = load(src('ingudios')); put('creak', [cr, pitch(cr, 0.9), pitch(cr, 1.12)] + kl(KR, 'creak[12].ogg', 2))
+put('click', [load(src('breviceps__normal-click'))] + kl(KR, 'metalClick.ogg', 1) + kl(KR, 'metalLatch.ogg', 1) + kl(KI, 'impactPlate_light_000.ogg', 1))
+eq = load(src('bolkmar')); put('rumble', [fade(c, 0.4, 0.9) for c in windows('bolkmar', 3, 3.2)])
+ci = load(src('deleted_user_3277771')); put('boom', [fade(cut(ci, 0, 3.0), 0.002, 0.8), fade(pitch(cut(ci, 0, 3.4), 0.85), 0.002, 0.8)])
+qb = load(src('cheetahzbrain')); put('collapse', [fade(cut(qb, 0, 4.6), 0.01, 0.9)] + [fade(c, 0.1, 0.9) for c in windows('bolkmar', 1, 3.6)])
+gl = load(src('c_rogers')); put('glass', [gl, pitch(gl, 0.88), pitch(gl, 1.1)] + kl(KI, 'impactGlass_heavy_00[01].ogg', 2))
+put('beat', [load(src('lunardrive__single-heartbeat'))])
+dr = load(src('lunardrive__drip')); put('drip', [cut(dr, 0, 1.6), pitch(cut(dr, 0, 1.6), 0.88), pitch(cut(dr, 0, 1.6), 1.15), pitch(cut(dr, 0, 1.6), 1.35)])
+qv = lambda n: [load(f) for f in sorted(glob.glob(os.path.join(QV, f'*{n}*.wav')))[:1]] if QV else []
+put('chime', qv('bright-bell') + qv('gentle-reminder-chime') + qv('singing-bowl-strike') + qv('shine-chime'))
+put('ping', qv('glass-ping-notification') + qv('soft-notification'))
+put('rewind', [load(src('simplewave'))])
+tt = load(src('starninjas37')); te = events(tt, thr_rel=0.15, gap=0.08, maxlen=0.3); put('clock', [cut(tt, a, b) for a, b, _ in te[:2]] or [tt])
+kj = load(src('sophiehall3535')); put('keys', windows('sophiehall3535', 3, 0.9))
+tk = load(src('neotone')); put('clink', [tk, pitch(tk, 0.85), pitch(tk, 1.2), pitch(tk, 1.5)])
