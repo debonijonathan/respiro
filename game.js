@@ -139,7 +139,7 @@ if(Store.d.ver!==3){let u=1;for(let i=1;i<=8;i++)if(Store.d.done[i])u=Math.max(u
 
 /* ===== Audio procedurale (Web Audio) ===== */
 // superficie sotto i piedi, per capitolo (cambia il suono dei passi)
-const SURF={1:'stone',2:'wood',3:'wood',4:'wood',5:'stone',6:'metal',7:'wet',8:'grass'};
+const SURF={1:'stone',2:'stone',3:'stone',4:'stone',5:'stone',6:'stone',7:'wet',8:'stone'};
 // quanto riverbero ha lo spazio di ogni capitolo
 const REV={1:0.3,2:0.8,3:0.5,4:0.55,5:1,6:0.6,7:0.4,8:0.35};
 const Snd={
@@ -213,7 +213,7 @@ const Snd={
   if(!this.ctx)return;const c=this.ctx,t=c.currentTime,k=g.k;
   this.amb(g,t);this.cmTick(g,t);
   this.tg.gain.setTargetAtTime(0.0015+0.012*sstep(0.35,1,k),t,0.2);
-  this.hg.gain.setTargetAtTime(0.004+g.noiseLvl*0.16,t,0.05);
+  this.hg.gain.setTargetAtTime(0,t,0.05);
   this.hum.frequency.setTargetAtTime(98+g.noiseLvl*30+k*8,t,0.1);
   this.dg.gain.setTargetAtTime(0.008+0.075*k*k,t,0.3);
   this.dlp.frequency.setTargetAtTime(100+170*k,t,0.3);
