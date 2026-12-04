@@ -521,7 +521,7 @@ const SAMPLES={
 };
 {const buf={};let loading=false;
  const tryLoad=async(name)=>{for(const ext of['mp3','ogg']){try{const r=await fetch('audio/'+name+'.'+ext);if(!r.ok)continue;const ab=await r.arrayBuffer();buf[name]=buf[name]||[];buf[name].push(await Snd.ctx.decodeAudioData(ab));return true}catch(e){}}return false};
- Snd.loadSamples=async function(){if(loading||!this.ctx)return;loading=true;
+ Snd.loadSamples=async function(){if(loading||!this.ctx||location.protocol==='file:')return;loading=true;
   for(const n of Object.keys(SAMPLES)){if(!(await tryLoad(n)))continue;for(let i=1;i<=4;i++)await tryLoad(n+'_'+i)}};
  Snd.sample=function(name,mul,rate){const b=buf[name];if(!b||!b.length||!this.ctx||!this.on)return false;const c=this.ctx,d=SAMPLES[name]||{v:0.6,j:0},s=c.createBufferSource();
   s.buffer=b[Math.floor(Math.random()*b.length)];s.playbackRate.value=(rate||1)*(1+(Math.random()*2-1)*d.j);
