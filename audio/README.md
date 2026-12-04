@@ -38,6 +38,6 @@ Niente vento ambientale. Brevi (sotto i 3 s tranne dove indicato), mono va bene,
 | keys | mazzo di chiavi del Custode (cap. 6) | chiavi che tintinnano, 0.4 s, con varianti |
 
 ## Origine dei file
-- Registrazioni vere (Kenney, CC0, nessun credito richiesto ma gradito: kenney.nl): `step_stone`, `step_wood`, `step_grass`, `step_metal`, `jump`, `land`, `cloth`, `thud`, `snap`, `debris`, `click`, `chime`, `crack`, `glass`, `creak`, `clink`, `keys` (da `tools/import_real_audio.py`).
+- Registrazioni vere: Kenney (CC0) per `step_stone`->sostituito, `jump`, `clink`, `keys`, `creak`, `chime`, `crack`, `glass`, `click`; Freesound (CC0, scaricati da te) per `step_stone`, `step_metal`, `step_wet`, `step_grass`, `step_wood`, `splash`, `wade`, `swim`, `plunge`, `thud`, `land`, `cloth`, `jump`, `debris`, `snap` (`tools/import_user_audio.py`).
 - Sintetizzati (`tools/gen_audio.py`): `step_wet`, `splash`, `wade`, `swim`, `plunge`, `boom`, `collapse`, `rumble`, `drip`, `clock`, `rewind`, `ping`, `beat`.
-- Ordine se rigeneri tutto: `gen_audio.py`, poi `import_real_audio.py`, poi `darken.py` (una volta sola: rende i suoni asciutti e ovattati, stile Limbo).
+- Ordine se rigeneri tutto: `gen_audio.py`, `import_real_audio.py`, `import_user_audio.py`, `darken.py` (una volta sola: rende i suoni asciutti e ovattati, stile Limbo).
