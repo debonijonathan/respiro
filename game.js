@@ -1559,7 +1559,7 @@ registerMechanic('story',{
    const mi=Math.max(1,Math.floor((n-1)/2)),c=cps[mi];let x=Math.round(c.x+2.5);
    while(x>c.x-4&&(g.L.at(x,c.y-1)||g.L.at(x,c.y-2)))x--;
    s.nx=x*T+T/2;s.ny=c.y*T;
-   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?Math.min(10,n-1):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
+   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?Math.min(13,n-1):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
   }
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
@@ -2607,18 +2607,18 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
   L.solid(173,3,5,5);L.solid(190,10,2,2);                                     // E1: portale, pilastro dell'occhio
   L.clear(200,12,10,3);                                                       // E2: fossa con piattaforma mobile
   return{L,
-   cps:[{x:3,y:12},{x:27,y:12},{x:70,y:12},{x:100,y:12},{x:122,y:12},{x:161,y:12},{x:179,y:12},{x:194,y:12}],exit:{x:226,y:12},
+   cps:[{x:3,y:12},{x:27,y:12},{x:70,y:12},{x:100,y:12},{x:112,y:12},{x:122,y:12},{x:135,y:12},{x:147,y:12},{x:161,y:12},{x:179,y:12},{x:194,y:12}],exit:{x:226,y:12},
    boxes:[{x:28,y:11},{x:165,y:11}],
    levers:[{id:'l2',x:145,y:12},{id:'l5',x:170,y:12},{id:'l6',x:184,y:12}],
    doors:[{id:'d3',x:156,y:8,w:1,h:4,levers:['l2']},{id:'d5',x:175,y:8,w:1,h:4,levers:['l5']}],
    lifts:[{id:'L2',x:200,y:12,tx:208,w:2,speed:52,loop:true}],
-   lamps:[{x:19,y:12},{x:30,y:12},{x:80,y:12},{x:90,y:12},{x:197,y:12},{x:230,y:12}],
+   lamps:[{x:19,y:12},{x:30,y:12},{x:80,y:12},{x:90,y:12},{x:112,y:12},{x:127,y:12},{x:137,y:12},{x:144,y:12},{x:197,y:12},{x:230,y:12}],
    hints:[{x:30,t:'una cassa ferma gli sguardi.'},{x:163,t:'aprire quella porta ti esporrà.',late:1},{x:196,t:'aspetta che gli occhi guardino altrove.',late:1},{x:166,t:'spingi la cassa: ti fa da scudo.',late:1}],
    mech:{eyes:[
     ce(22,0.9,0.7,0),ce(34,0.9,0.9,2),
     {x:65.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false},
-    ce(74,0.7,0.8,0),ce(84,0.7,1,1.5),ce(94,0.7,0.85,3),ce(104,0.7,1.1,4.5),
-    {x:149.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.5,range:44,stalk:false,lever:'l2'},
+    ce(74,0.7,0.8,0),ce(84,0.7,1,1.5),ce(94,0.7,0.85,3),ce(104,0.6,0.8,4.5),
+    {x:149.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.4,range:26,gain:0.45,stalk:false,lever:'l2'},
     {x:189.4,y:11.3,dir:Math.PI,sw:0.03,sp:1,ph:0,fov:0.36,range:26,gain:0.6,stalk:false,lever:'l6'},
     ce(204.5,0.75,0.6,0)]}};
  }});
