@@ -716,10 +716,13 @@ function slotPos(g,b){const K=g.knot,sc2=1+0.15*g.k,o=SLOTS_B[b.i%8],c=Math.cos(
 function balloonsStep(g,dt){
  const P=g.P,ax=P.x+6+P.face*1.5,ay=P.y+13;if(!g.knot)resetBalloons(g);
  const K=g.knot,held=g.bal.filter(b=>!b.free);
+ // se il personaggio viene spostato di colpo (scene, scale, barca, checkpoint) i palloncini lo raggiungono subito
+ if(g.blx!=null&&Math.hypot(P.x-g.blx,P.y-g.bly)>36&&g.state!=='ending'&&!g.bal.some(b=>b.free))resetBalloons(g);
+ const pvx=g.blx!=null&&dt>0?clamp((P.x-g.blx)/dt,-260,260):0;g.blx=P.x;g.bly=P.y;
  // ogni palloncino ha il suo filo: sale per galleggiamento, il filo lo trattiene alla mano
  for(const b of held){
   if(b.arr<1){b.arr=Math.min(1,b.arr+dt/1.6);const e=sstep(0,1,b.arr);b.x=lerp(b.sx,ax+Math.sin(b.ph)*4,e);b.y=lerp(b.sy,ay-b.len*0.8,e);b.vx=b.vy=0;continue}
-  b.vy+=-120*dt;b.vx+=(Math.sin(g.time*1.3+b.ph)*9-P.vx*0.04)*dt;
+  b.vy+=-120*dt;b.vx+=(Math.sin(g.time*1.3+b.ph)*9-pvx*0.012+(pvx-b.vx)*1.8)*dt;
   if(g.k>0.6)b.vx+=(Math.random()-.5)*60*(g.k-0.6)*dt;
   const dr=1-2.6*dt;b.vx*=dr;b.vy*=dr;
   b.x+=b.vx*dt;b.y+=b.vy*dt;
@@ -4653,6 +4656,10 @@ function drawPlate(c,p){
 function drawWorld(g){
  // baratri: dove manca il terreno, una gola scura che scende nel buio (non lo sfondo)
  drawChasms(g);
+ // quando la camera inquadra la fine di un mostro: una luce calda dietro di lui, perché la sagoma si legga bene
+ let gf=g.focus&&g.focus.k>0.04?g.focus:null;if(!gf&&g.state==='cine'&&g.cine==='mostro'){const mm=g.mech.find(q=>q.name==='monster');if(mm)gf={x:mm.s.x,k:sstep(0,1,g.cineT)*(1-sstep(5.6,7,g.cineT))}}
+ if(gf&&gf.k>0.04){const fk=gf.k,fx=gf.x,fy=12*T-62,R=190;ctx.save();ctx.globalCompositeOperation='lighter';
+  const gl=ctx.createRadialGradient(fx,fy,8,fx,fy,R);gl.addColorStop(0,`rgba(255,214,160,${0.5*fk})`);gl.addColorStop(0.55,`rgba(255,196,140,${0.2*fk})`);gl.addColorStop(1,'rgba(255,190,130,0)');ctx.fillStyle=gl;ctx.fillRect(fx-R,fy-R,R*2,R*2);ctx.restore()}
  for(const m of g.mech)if(m.impl.drawBack)m.impl.drawBack(ctx,g,m.s);
  // luci
  ctx.save();ctx.globalCompositeOperation='lighter';
