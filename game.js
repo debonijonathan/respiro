@@ -611,14 +611,14 @@ function placeAt(i){const c=G.cps[i],P=G.P;for(const m of G.mech)if(m.name==='dr
 // appeso a un solo filo che va dalla mano al nodo.
 const SLOTS_B=[[0,-17],[-9,-21],[9,-22],[-3,-30],[7,-31],[-13,-31],[15,-32],[2,-39]];
 const KNOT_L=24;
-function newBalloon(i){return{i,x:0,y:0,vx:0,vy:0,r:6.4+((i*3)%3)*0.35,ph:i*1.7,free:false,tone:0,arr:1,sx:0,sy:0,len:30+(i%4)*6+Math.floor(i/4)*3}}
+function newBalloon(i){return{i,x:0,y:0,vx:0,vy:0,r:6.4+((i*3)%3)*0.35,ph:i*1.7,free:false,tone:0,arr:1,sx:0,sy:0,len:46+(i%4)*7+Math.floor(i/4)*4}}
 function makeBalloons(n){const a=[];for(let i=0;i<n;i++)a.push(newBalloon(i));return a}
 function pickBalloon(g){const gb=g.gbal;if(!gb||gb.got)return;gb.got=true;const b=newBalloon(g.bal.length);b.arr=0;b.sx=gb.x+Math.sin(g.time*1.1)*4;b.sy=gb.y-40;g.bal.push(b);Snd.tone(150,110,0.12,1.4);say('un peso in più.')}
 function resetBalloons(g){const P=g.P;g.knot={x:P.x+6,y:P.y+11-30,vx:0,vy:0,ang:0,va:0};g.bal.forEach((b,i)=>{b.free=false;b.tone=0;b.arr=1;b.x=P.x+6+(((i%2)?1:-1)*(3+i*1.4));b.y=P.y+11-b.len*0.85;b.vx=b.vy=0})}
 function slotPos(g,b){const K=g.knot,sc2=1+0.15*g.k,o=SLOTS_B[b.i%8],c=Math.cos(K.ang),s2=Math.sin(K.ang),
   bob=Math.sin(g.time*1.6+b.ph)*0.6;return[K.x+(o[0]*c-o[1]*s2)*sc2,K.y+(o[0]*s2+o[1]*c)*sc2+bob]}
 function balloonsStep(g,dt){
- const P=g.P,ax=P.x+6-P.face*2,ay=P.y+11;if(!g.knot)resetBalloons(g);
+ const P=g.P,ax=P.x+6+P.face*1.5,ay=P.y+13;if(!g.knot)resetBalloons(g);
  const K=g.knot,held=g.bal.filter(b=>!b.free);
  // ogni palloncino ha il suo filo: sale per galleggiamento, il filo lo trattiene alla mano
  for(const b of held){
@@ -654,7 +654,7 @@ function drawBalloon(x,y,r,tone,rim,hx,hy,t,ph){
  if(rim){ctx.strokeStyle=rim;ctx.lineWidth=0.5;ctx.beginPath();ctx.ellipse(x,y,r,r*1.18,0,-1.2,0.5);ctx.stroke()}
 }
 function drawBalloons(g){
- const P=g.P,D=g.death,ax=P.x+6-P.face*2,ay=P.y+11,K=g.knot;if(!K)return;
+ const P=g.P,D=g.death,ax=P.x+6+P.face*1.5,ay=P.y+13,K=g.knot;if(!K)return;
  let base=0;if(g.def.id===8){const lm=g.mech.find(m=>m.name==='lantern');if(lm)base=lm.s.a.filter(l=>l.lit).length/lm.s.a.length*0.28}
  const held=g.bal.filter(b=>!b.free),inHand=!(D&&D.hide),sc2=1+0.15*g.k;
  // palloncini liberi (finale)
