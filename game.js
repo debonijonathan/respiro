@@ -3943,21 +3943,35 @@ function render(){
 /* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
 function drawWatcher(g){
  const a=g.stT,op=sstep(3,7.5,a);if(op<=0)return;
- const s=H/VH,vw=W/s,ex=vw*0.7,ey=92,px=(g.P.x+6-g.camX)*sc/s;
+ const s=H/VH,vw=W/s,ex=vw*0.7,ey=92,px=(g.P.x+6-g.camX)*sc/s,t=g.time;
  ctx.save();ctx.setTransform(s,0,0,s,0,0);
- const dk=ctx.createLinearGradient(0,0,0,VH);dk.addColorStop(0,`rgba(0,0,0,${0.55*op})`);dk.addColorStop(1,`rgba(0,0,0,${0.18*op})`);ctx.fillStyle=dk;ctx.fillRect(0,0,vw,VH);
- const open=sstep(4.2,7.4,a),rw=62,rh=36*open;
+ const dk=ctx.createLinearGradient(0,0,0,VH);dk.addColorStop(0,`rgba(0,0,0,${0.62*op})`);dk.addColorStop(1,`rgba(0,0,0,${0.2*op})`);ctx.fillStyle=dk;ctx.fillRect(0,0,vw,VH);
+ const open=sstep(4.2,7.6,a);
  if(open>0.02){
-  const gl=ctx.createRadialGradient(ex,ey,10,ex,ey,150);gl.addColorStop(0,`rgba(230,222,205,${0.16*op})`);gl.addColorStop(1,'rgba(230,222,205,0)');ctx.fillStyle=gl;ctx.fillRect(0,0,vw,VH);
-  ctx.save();ctx.beginPath();ctx.ellipse(ex,ey,rw,rh,0,0,6.2832);ctx.clip();
-  ctx.fillStyle='rgba(222,216,200,0.93)';ctx.fillRect(ex-rw,ey-rh,rw*2,rh*2);
-  const dx=clamp((px-ex)/vw*34,-20,20),ir=22,pr=7+6*sstep(8,10.5,a);
-  ctx.fillStyle='#2a2019';ctx.beginPath();ctx.arc(ex+dx,ey+3,ir,0,6.2832);ctx.fill();
-  ctx.strokeStyle='rgba(90,40,30,0.5)';ctx.lineWidth=0.7;for(let i=0;i<9;i++){const an=i*0.7;ctx.beginPath();ctx.moveTo(ex+Math.cos(an)*rw*0.95,ey+Math.sin(an)*rh*0.95);ctx.lineTo(ex+Math.cos(an)*rw*0.6,ey+Math.sin(an)*rh*0.6);ctx.stroke()}
-  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(ex+dx,ey+3,pr,0,6.2832);ctx.fill();
-  ctx.fillStyle='rgba(255,250,235,0.7)';ctx.beginPath();ctx.arc(ex+dx-6,ey-3,2.2,0,6.2832);ctx.fill();
+  const rw=64,rh=34*open,tw=Math.sin(t*37)*Math.max(0,Math.sin(t*0.9)-0.93)*14;   // ogni tanto un tic
+  // nebbia scura attorno
+  const fog=ctx.createRadialGradient(ex,ey,20,ex,ey,170);fog.addColorStop(0,`rgba(0,0,0,${0.5*op})`);fog.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fog;ctx.fillRect(0,0,vw,VH);
+  const lid=(k)=>{ctx.beginPath();ctx.moveTo(ex-rw,ey+3);ctx.bezierCurveTo(ex-rw*0.5,ey-rh*1.45*k,ex+rw*0.35,ey-rh*1.5*k,ex+rw,ey-2);ctx.bezierCurveTo(ex+rw*0.45,ey+rh*1.15,ex-rw*0.4,ey+rh*1.25,ex-rw,ey+3);ctx.closePath()};
+  // palpebre pesanti e rughe
+  ctx.strokeStyle=`rgba(0,0,0,${0.7*op})`;ctx.lineWidth=1.2;for(let i=1;i<=3;i++){ctx.beginPath();ctx.moveTo(ex-rw*(1+0.05*i),ey+2-i*3);ctx.bezierCurveTo(ex-rw*0.4,ey-rh*(1.55+0.28*i),ex+rw*0.3,ey-rh*(1.6+0.28*i),ex+rw*(1+0.06*i),ey-3-i*2);ctx.stroke()}
+  ctx.save();lid(1);ctx.clip();
+  const sc2=ctx.createRadialGradient(ex,ey,6,ex,ey,rw*1.05);sc2.addColorStop(0,'#aaa594');sc2.addColorStop(0.6,'#807c6c');sc2.addColorStop(1,'#26231e');ctx.fillStyle=sc2;ctx.fillRect(ex-rw-4,ey-rh*2,rw*2+8,rh*4);
+  // vene: rami irregolari dagli angoli
+  ctx.lineCap='round';
+  for(let i=0;i<16;i++){const side=i%2?1:-1,y0=ey+(hash(i*2.3)-0.5)*rh*0.8;let x=ex+side*rw*1.02,y=y0;ctx.strokeStyle=`rgba(${70+hash(i)*40|0},14,12,${0.5+0.3*hash(i+9)})`;ctx.lineWidth=0.5+hash(i*5)*0.8;ctx.beginPath();ctx.moveTo(x,y);
+   for(let k=0;k<5;k++){x-=side*(7+hash(i*7+k)*8);y+=(hash(i*3+k*1.7)-0.5)*9+(y0-ey)*0.05;ctx.lineTo(x,y)}ctx.stroke()}
+  const dx=clamp((px-ex)/vw*36,-22,22)+tw,dy=3+Math.sin(t*0.7)*1.2,ir=21,pr=9+7*sstep(8,10.5,a)+Math.sin(t*5)*0.8;
+  // iride spenta e cinerea, striata
+  const ig=ctx.createRadialGradient(ex+dx,ey+dy,pr*0.6,ex+dx,ey+dy,ir);ig.addColorStop(0,'#1a1712');ig.addColorStop(0.55,'#54513f');ig.addColorStop(1,'#15130f');ctx.fillStyle=ig;ctx.beginPath();ctx.arc(ex+dx,ey+dy,ir,0,6.2832);ctx.fill();
+  ctx.strokeStyle='rgba(10,8,6,0.55)';ctx.lineWidth=0.6;for(let i=0;i<24;i++){const an=i/24*6.2832;ctx.beginPath();ctx.moveTo(ex+dx+Math.cos(an)*pr,ey+dy+Math.sin(an)*pr);ctx.lineTo(ex+dx+Math.cos(an)*ir,ey+dy+Math.sin(an)*ir);ctx.stroke()}
+  ctx.fillStyle='#000';ctx.beginPath();ctx.arc(ex+dx,ey+dy,pr,0,6.2832);ctx.fill();
+  // riflesso umido: un filo, non un punto
+  ctx.strokeStyle='rgba(235,235,225,0.28)';ctx.lineWidth=1.2;ctx.beginPath();ctx.arc(ex+dx,ey+dy,ir*0.72,3.6,4.5);ctx.stroke();
+  // ombra della palpebra superiore sopra il bulbo
+  const sh=ctx.createLinearGradient(0,ey-rh*1.2,0,ey);sh.addColorStop(0,'rgba(0,0,0,0.85)');sh.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=sh;ctx.fillRect(ex-rw-4,ey-rh*1.6,rw*2+8,rh*1.6);
   ctx.restore();
-  ctx.strokeStyle='rgba(0,0,0,0.75)';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(ex,ey,rw,rh,0,0,6.2832);ctx.stroke();
+  ctx.strokeStyle='rgba(0,0,0,0.9)';ctx.lineWidth=2.4;lid(1);ctx.stroke();
+  ctx.strokeStyle='rgba(120,30,26,0.35)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(ex-rw+2,ey+4);ctx.bezierCurveTo(ex-rw*0.4,ey+rh*1.2,ex+rw*0.45,ey+rh*1.1,ex+rw-2,ey-1);ctx.stroke();
  }
  ctx.restore();
 }
