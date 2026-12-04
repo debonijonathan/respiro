@@ -784,7 +784,7 @@ function playerStep(dt,nerv){
   P.snT-=dt;if(P.snT<0){P.snT=lerp(4,1.2,nerv)+Math.random()*2;if(nerv>0.25&&ax)P.stumble=0.16}
   P.stumble=Math.max(0,P.stumble-dt);
   const crawl=P.on&&(solidAt(P.x+2,P.y-3)||solidAt(P.x+P.w-2,P.y-3));P.cr=(P.cr||0)+((crawl?1:0)-(P.cr||0))*Math.min(1,dt*9);
-  const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55*(0.3+0.7*sstep(0.15,1.4,g.pushDur||0)):1)*(1-0.22*P.cr);
+  const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55*(0.2+0.8*sstep(0.2,2.0,g.pushDur||0)):1)*(1-0.22*P.cr);
   const acc=(ax?(P.on?1300:950):(P.on?1700:200))*(1-0.45*nerv);   // anche in aria si ripartisce senza ritardo
   P.vx+=clamp(tgt-P.vx,-acc*dt,acc*dt);
   if(ax)P.face=ax>0?1:-1;
@@ -797,7 +797,7 @@ function playerStep(dt,nerv){
   P.vy=Math.min(P.vy+GRAV*dt,640);
   P.pushing=false;moveX(P,P.vx*dt,true);
   g.pushDur=P.pushing?(g.pushDur||0)+dt:Math.max(0,(g.pushDur||0)-dt*4);
-  if(P.pushing){g.pushT=(g.pushT||0)+dt;if(g.pushT>0.24){g.pushT=0;dust(P,1);Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
+  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);if(ef>0.25&&Math.random()<dt*7){Snd.gust(220,120,0.035,0.4,0.9,0.05);fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
   const hit=P.hitX;if(P.hitX){P.vx=0;P.hitX=false}
   const was=P.on,vb=P.vy;moveY(P,P.vy*dt);
   if(P.on&&!was&&vb>260){g.an.land=clamp(vb/600,0.25,1);Snd.land();dust(P,3+(vb/150|0));if(vb>570)g.T+=6}
@@ -911,7 +911,7 @@ function step(dt){
  }
  g.expo=expo;g.k=g.T/100;
  if(g.state==='exit'){g.stT+=dt;if(g.gbal&&!g.gbal.got)pickBalloon(g);const a=g.stT;
-  g.fadeW=a<11?0:sstep(11,12,a);
+  g.fadeW=0;g.fade=sstep(10.2,12.1,a);
   const iv=g.iv||(g.iv={});
   if(a>=1.4&&!iv.a){iv.a=1;interCard(INTER_A[g.ch]||'',2700)}
   if(a>=4.6&&!iv.b){iv.b=1;interCard(BRIDGE[g.ch]||'',3000)}
@@ -1094,6 +1094,28 @@ function bridgeCard(txt){const c=$('card');c.classList.add('end');c.innerHTML='<
 function completeChapter(){
  const id=G.ch;Store.d.done[id]=true;Store.d.unlocked=Math.max(Store.d.unlocked,id+1);Store.d.cp[id]=0;Store.d.snap[id]=null;Store.save();
 }
+
+/* ===== Ponte tra il mondo 1 e il 2: la città si svuota e delle figure ti aspettano, tutte girate verso di te ===== */
+registerMechanic('watchers',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{x0:d.x0*T,gy:d.gy*T,n:11}},
+ update(){},
+ drawFront(ctx,g,s){
+  if(g.state!=='exit')return;
+  const a=g.stT,pc=g.P.x+6,t=g.time;
+  for(let i=0;i<s.n;i++){
+   const wx=s.x0+(5+i*2.5)*T+hash(i*3.1)*20,vis=sstep(1.5+i*0.45,3.2+i*0.45,a),fade=clamp((wx-pc)/46,0,1);
+   const al=vis*fade;if(al<=0.01||wx<g.camX-30||wx>g.camX+W/sc+30)continue;
+   const h=62+hash(i*5.3)*34,sw=Math.sin(t*0.8+i)*1.3,y=s.gy,hx=wx+sw;
+   ctx.save();ctx.globalAlpha=al*0.97;ctx.fillStyle='#050606';
+   ctx.beginPath();ctx.moveTo(hx-5,y-h*0.78);ctx.quadraticCurveTo(hx-8,y-h*0.35,wx-6,y);ctx.lineTo(wx+6,y);ctx.quadraticCurveTo(hx+8,y-h*0.35,hx+5,y-h*0.78);ctx.closePath();ctx.fill();
+   ctx.beginPath();ctx.ellipse(hx,y-h*0.86,4.4,5.4,0,0,6.2832);ctx.fill();
+   ctx.fillRect(hx-6.4,y-h*0.8,1.6,h*0.42);ctx.fillRect(hx+4.8,y-h*0.8,1.6,h*0.42);
+   const look=clamp((pc-wx)/160,-1,1)*1.2,bl=((t*0.6+i*1.7)%4)<0.12?0.15:1;
+   ctx.fillStyle=`rgba(232,230,214,${0.85*bl})`;for(const dx of[-1.9,1.9]){ctx.beginPath();ctx.ellipse(hx+dx+look,y-h*0.86,0.9,1.3*bl,0,0,6.2832);ctx.fill()}
+   ctx.restore()}
+ }
+});
 
 /* ===== Meccanica: rumore (pulsi sonori telegrafati) ===== */
 registerMechanic('noise',{
@@ -1632,12 +1654,20 @@ registerMechanic('chase',{
   ctx.save();ctx.globalAlpha=al;
   const gr=ctx.createLinearGradient(x-w,0,x+6,0);
   if(s.kind==='bars'){gr.addColorStop(0,'rgba(6,6,8,0)');gr.addColorStop(1,'rgba(6,6,8,0.78)')}
+  else if(s.kind==='noise'){gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.75,'rgba(4,4,6,0.34)');gr.addColorStop(1,'rgba(2,2,3,0.5)')}
   else{gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.7,'rgba(4,4,6,0.9)');gr.addColorStop(1,'rgba(2,2,3,1)')}
   ctx.fillStyle=gr;ctx.fillRect(x-w,top,w+6,bot-top);
   if(s.kind==='noise'){
-   const f=Math.floor(t*22);
-   for(let k=0;k<46;k++){const y=hash(k*7+f)*g.L.h*T,l=14+hash(k+f*3)*70,xx=x-hash(k*5+f)*w*0.9;ctx.fillStyle=`rgba(235,235,230,${0.08+0.22*hash(k+f)})`;ctx.fillRect(xx,y,l,1+hash(k*3+f)*1.5)}
-   ctx.fillStyle='#020203';ctx.beginPath();ctx.moveTo(x+6,top);for(let y=top;y<=bot;y+=10)ctx.lineTo(x+6-hash(Math.floor(y/10)+f)*9,y);ctx.lineTo(x+6,bot);ctx.fill();
+   // un'eco: l'onda della tromba che torna indietro, ripetuta sempre più debole e sempre più vicina
+   const cy=g.camY+H/sc*0.5,ry=H/sc*0.62;
+   for(let i=0;i<9;i++){
+    const fx=x+4-i*i*1.6-i*9,fall=1-i/9,th=(i===0?3.2:2.2-i*0.12),wob=Math.sin(t*5+i*1.7)*1.4;
+    for(let d=0;d<3;d++){   // ogni onda è triplicata, come un suono che rimbalza
+     ctx.strokeStyle=`rgba(${d===1?232:150},${d===1?232:150},${d===1?226:146},${(d===1?0.5:0.22)*fall})`;ctx.lineWidth=Math.max(0.6,th-d*0.5);
+     {const rx=70+i*9;ctx.beginPath();ctx.ellipse(fx-d*3.5+wob-rx,cy,rx,ry,0,-0.95,0.95);ctx.stroke()}}
+   }
+   // il fronte, piatto e nero: l'ultima nota prima del silenzio
+   ctx.fillStyle='rgba(2,2,3,0.55)';ctx.beginPath();ctx.ellipse(x-2-70,cy,70,ry,0,-0.95,0.95);ctx.fill();
   }else if(s.kind==='dark'){
    for(let k=0;k<7;k++){const ey=(0.18+0.12*k)*g.L.h*T%(g.L.h*T),ex=x-18-k*14-Math.sin(t*0.8+k)*6,bl=((t*0.7+k*1.3)%3)<0.12?0.1:1;
     ctx.fillStyle=`rgba(225,225,205,${0.5*bl})`;for(const dx of[-3.5,3.5]){ctx.beginPath();ctx.ellipse(ex+dx,ey,1.7,2.4*bl,0,0,6.2832);ctx.fill()}}
@@ -2893,7 +2923,7 @@ function extendExit(id,add){const d=CHAPTERS[id-1],ob=d.build;
  d.build=function(){const o=ob(),L0=o.L,fy=o.exit.y,W2=L0.w+add,L=new Level(W2,L0.h);
   L.g.set(L0.g.subarray(0,0));for(let j=0;j<L0.h;j++)for(let i=0;i<L0.w;i++)L.g[j*W2+i]=L0.g[j*L0.w+i];
   const ex=o.exit.x+1;L.clear(ex,3,W2-ex,Math.max(0,fy-3));L.floor(ex,W2,fy);L.ceil(L0.w,W2,3);L.wells=L0.wells;
-  o.L=L;o.exitWalk=add;return o}}
+  o.L=L;o.exitWalk=add;if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}return o}}
 for(let i=1;i<=7;i++)extendExit(i,30);
 
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
@@ -2962,11 +2992,11 @@ function groundPose(g){
  const P=g.P,an=g.an,k=g.k,ph=P.walk,run=an.run,t=g.time,idle=1-run,o={};
  const br=Math.sin(t*(1.6+2.5*k))*0.5;
  o.hipY=-8.4-Math.abs(Math.sin(ph))*1.1*run+br*0.25*idle+1.5*k;
- const eff=an.push*(1-sstep(0.15,1.4,g.pushDur||0));   // all'inizio la cassa è pesante: il bambino fa fatica
- o.lean=0.04+0.2*run+0.22*k+an.push*(0.34+0.07*Math.sin(ph*2))+eff*0.2;o.hipY+=an.push*1.5+eff*(1.3+Math.sin(t*38)*0.4);
+ const eff=an.push*(1-sstep(0.2,2.0,g.pushDur||0));   // all'inizio la cassa è pesante: il bambino fa fatica
+ o.lean=0.04+0.2*run+0.22*k+an.push*(0.34+0.07*Math.sin(ph*2))+eff*(0.38+Math.sin(t*9)*0.05);o.hipY+=an.push*1.5+eff*(2.4+Math.sin(t*38)*0.7);
  for(let i=0;i<2;i++){
   const s=Math.sin(ph+i*Math.PI),c=Math.cos(ph+i*Math.PI),st=5.8*run*(1-0.4*an.push);
-  o['fx'+i]=s*st+(i?1.5:-1.3)*idle*(1-0.5*k);o['fy'+i]=-Math.max(0,c)*3.4*run;
+  o['fx'+i]=s*st+(i?1.5:-1.3)*idle*(1-0.5*k)+(i?-1:1)*eff*-3.2;o['fy'+i]=-Math.max(0,c)*3.4*run*(1-eff)-(i&&eff>0.3?Math.max(0,Math.sin(t*7))*1.5:0);
  }
  const shy=o.hipY-8;
  for(let i=0;i<2;i++){
@@ -2974,7 +3004,7 @@ function groundPose(g){
   hx=lerp(hx,3.2,k*0.8);hy=lerp(hy,shy+4,k*0.8);hx=lerp(hx,7.2+eff*1.4,an.push);hy=lerp(hy,shy+1.2+eff*1.2,an.push);
   o['hx'+i]=hx;o['hy'+i]=hy;
  }
- o.headT=0.05+0.28*k+Math.sin(t*0.7)*0.04*idle;o.chest=1+0.025*br;
+ o.headT=0.05+0.28*k+Math.sin(t*0.7)*0.04*idle+eff*(0.35+Math.sin(t*12)*0.06);o.chest=1+0.025*br+eff*0.05*Math.sin(t*14);
  return o;
 }
 function airPose(g){
