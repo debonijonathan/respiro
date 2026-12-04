@@ -1,6 +1,6 @@
 # Suoni di Respiro
 
-Metti qui i file `.mp3` o `.ogg`. Nome esatto, tutto minuscolo. Per ogni suono puoi aggiungere varianti `nome_1.mp3` ... `nome_4.mp3`: ne parte una a caso a ogni volta (consigliato per passi, creak, drip).
+I file in questa cartella sono generati da `tools/gen_audio.py` (sintesi procedurale: `python3 tools/gen_audio.py`). Per usare una registrazione vera basta sovrascrivere il file con lo stesso nome (`.mp3` o `.ogg`).
 Se un file manca, il gioco usa il suono sintetizzato. Volume e variazione di intonazione per suono: `SAMPLES` in game.js.
 Niente vento ambientale. Brevi (sotto i 3 s tranne dove indicato), mono va bene, normalizzati senza clipping.
 
