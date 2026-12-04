@@ -1616,6 +1616,35 @@ registerMechanic('swarm',{
 
 /* ===== Meccanica: corrente d'aria =====
    Colonne di vento visibili con palloncini: sollevano il bambino finché non esce dalla cima. Il controllo orizzontale resta. */
+// pistoni schiaccia (stile Limbo): salgono, tremano, poi precipitano. Tra un pistone e l'altro c'è un varco in cui ripararsi.
+registerMechanic('press',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{list:d.map(o=>({x:o.x*T,w:(o.w||2)*T,per:o.per||3.2,ph:o.ph||0,top:(o.top||3)*T,fl:(o.floor||12)*T,yb:0,u:0,warned:false,hit:false}))}},
+ update(g,dt,s){
+  for(const c of s.list){
+   const u=(((g.time+c.ph)%c.per)+c.per)%c.per/c.per,rest=c.fl-96;let yb=rest,mv=false;
+   if(u<0.55){c.warned=false;c.hit=false}
+   else if(u<0.74){if(!c.warned){c.warned=true;if(Math.abs(g.P.x-c.x)<10*T)Snd.creak(60,90,0.08,0.9)}}
+   else if(u<0.80){const k=(u-0.74)/0.06;yb=lerp(rest,c.fl,k*k);mv=true}
+   else if(u<0.90){yb=c.fl;if(!c.hit){c.hit=true;if(Math.abs(g.P.x-c.x)<12*T){Snd.boom(0.7);g.jolt=Math.max(g.jolt||0,2.2)}for(let k=0;k<7;k++)fxAdd('dust',c.x+Math.random()*c.w,c.fl-2,(Math.random()-.5)*50,-10-Math.random()*16,0.9,3+Math.random()*3)}}
+   else{const k=(u-0.90)/0.10;yb=lerp(c.fl,rest,k*k*(3-2*k))}
+   c.yb=yb;c.u=u;
+   g.xs.push({x:c.x,y:c.top,w:c.w,h:Math.max(1,yb-c.top)});
+   if(mv&&g.state==='play'){const P=g.P;if(P.x+P.w-2>c.x&&P.x+2<c.x+c.w&&P.y+2<yb&&P.y+P.h-2>c.top){collapse('crush');return}}
+  }
+ },
+ drawFront(ctx,g,s){
+  for(const c of s.list){if(c.x<g.camX-80||c.x>g.camX+W/sc+80)continue;
+   const warn=c.u>=0.55&&c.u<0.74?sstep(0.55,0.74,c.u):0,sh=warn*(Math.random()-.5)*2.2,x=c.x+sh,w=c.w,yb=c.yb;
+   if(warn>0){ctx.fillStyle='rgba(0,0,0,'+(0.32*warn)+')';ctx.fillRect(c.x-3,c.fl-3,w+6,3)}
+   ctx.fillStyle='#101416';ctx.fillRect(x,c.top-4,w,yb-c.top+4);
+   ctx.fillStyle='#181e21';ctx.fillRect(x+w/2-3,c.top-4,6,yb-c.top-14);
+   ctx.fillStyle='rgba(210,222,228,0.14)';ctx.fillRect(x,c.top,1.2,yb-c.top);ctx.fillRect(x+w-1.2,c.top,1.2,yb-c.top);
+   ctx.fillStyle='#07090a';ctx.beginPath();for(let i=0;i<w;i+=6){ctx.moveTo(x+i,yb);ctx.lineTo(x+i+3,yb+7);ctx.lineTo(x+i+6,yb)}ctx.fill();
+   if(warn>0){ctx.fillStyle='rgba(255,110,70,'+(0.5*warn)+')';ctx.fillRect(x,yb-1.5,w,1.5)}
+  }
+ }
+});
 registerMechanic('ladder',{
  contrib(){return{rate:0,expo:0}},
  init(g,d){const list=(Array.isArray(d)?d:[d]).map(o=>({x:o.x,cx:o.x*T+T/2,top:o.top,bot:o.bot,dir:o.dir||1}));g.ladders=list;return{list}},
@@ -2638,6 +2667,7 @@ extendChapter(2,392,{},(o,L)=>{
 });
 // III · Ritorno — la stanza dei rimandi (il loop aiuta a tornare indietro)
 extendChapter(3,380,{},(o,L)=>{
+ o.mech.press=[{x:94,per:3.4,ph:0},{x:98,per:3.4,ph:1.7},{x:122,per:3.0,ph:0},{x:125,per:3.0,ph:1},{x:128,per:3.0,ph:2}];   // pistoni schiaccia
  o.cps.push({x:226,y:12});
  L.solid(232,6,3,1);o.keys.push({x:233,y:6,g:'C'});
  o.levers.push({id:'lG',x:239,y:12,timer:4});o.lifts.push({id:'LC3',x:235,y:12,ty:6,w:2,speed:80,levers:['lG'],inv:true});
@@ -2680,6 +2710,7 @@ extendChapter(5,344,{},(o,L)=>{
 });
 // VI · Gabbia — ciò che ricresce
 extendChapter(6,420,{},(o,L)=>{
+ o.mech.press=[{x:224,per:3.2,ph:0},{x:227,per:3.2,ph:1.6}];   // pistoni schiaccia
  L.solid(274,3,8,8);o.hints.push({x:270,t:'un cunicolo basso: ci si striscia dentro.'});   // cunicolo: una sola riga libera, si striscia da soli
  o.cps.push({x:212,y:12},{x:232,y:12},{x:252,y:12});
  o.plates.push({id:'pG2',x:236,y:12,w:1});L.solid(242,3,5,5);o.doors.push({id:'dG2',x:244,y:8,w:1,h:4,plates:['pG2'],inv:true});o.keys.push({x:248,y:12,g:'G'});
