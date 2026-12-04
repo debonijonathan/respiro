@@ -3579,14 +3579,7 @@ function drawRig(o,col,back,rim,an,fx){
  const hip=o.hipY,ak=o.armK||1,grip=o.grip||0,t=fx.t,k=fx.k;ctx.lineCap='round';ctx.lineJoin='round';
  const sk0=fx.gaze?col:SKIN,sk1=fx.gaze?back:SKINB;
  const sh=shoulderOf(o),sx=sh[0],sy=sh[1];
- const leg=i=>{const kn=ik(0,hip,o['fx'+i],o['fy'+i],4.6,4.5,-1),front=i===0;
-  // pantaloni: coscia piu larga, polpaccio piu sottile; calzino chiaro e scarpa tonda
-  ctx.lineWidth=3.2;ctx.beginPath();ctx.moveTo(0,hip);ctx.lineTo(kn[0],kn[1]);ctx.stroke();
-  ctx.lineWidth=2.6;ctx.beginPath();ctx.moveTo(kn[0],kn[1]);ctx.lineTo(kn[2],kn[3]);ctx.stroke();
-  const sc0=ctx.fillStyle,ang=Math.atan2(kn[3]-kn[1],kn[2]-kn[0]);
-  if(!fx.gaze){ctx.fillStyle=front?'#a9a193':'#4a4742';ctx.save();ctx.translate(kn[2],kn[3]);ctx.rotate(ang);ctx.beginPath();ctx.ellipse(-1.5,0,1.5,1.5,0,0,6.2832);ctx.fill();ctx.restore()}
-  ctx.fillStyle=sc0;ctx.beginPath();ctx.ellipse(kn[2]+1.2,kn[3]+0.1,2.9,1.55,0,0,6.2832);ctx.fill();
-  if(front&&!fx.gaze){ctx.strokeStyle='rgba(210,222,228,0.28)';ctx.lineWidth=0.4;ctx.beginPath();ctx.ellipse(kn[2]+1.2,kn[3]+0.1,2.9,1.55,0,3.6,5.4);ctx.stroke()}};
+ const leg=i=>{const kn=ik(0,hip,o['fx'+i],o['fy'+i],4.5,4.4,-1);limb(0,hip,kn[0],kn[1],kn[2],kn[3],2.5);ctx.beginPath();ctx.ellipse(kn[2]+0.9,kn[3]-0.3,2.1,1.1,0,0,6.2832);ctx.fill()};
  const hand=(x,y,sk,front)=>{ctx.fillStyle=sk;
   if(grip>0.5){
    // mano aggrappata: palmo sopra il bordo, pollice sulla parete
@@ -3595,27 +3588,13 @@ function drawRig(o,col,back,rim,an,fx){
    ctx.strokeStyle='rgba(20,16,14,0.55)';ctx.lineWidth=0.25;ctx.beginPath();for(const fx2 of[0.9,1.6]){ctx.moveTo(x+fx2,y-0.6);ctx.lineTo(x+fx2+0.3,y+0.9)}ctx.stroke();
    if(front){ctx.strokeStyle='rgba(255,246,226,0.6)';ctx.lineWidth=0.4;ctx.beginPath();ctx.ellipse(x+0.5,y+0.1,2.0,1.25,0,3.5,6.0);ctx.stroke()}
   }else{ctx.beginPath();ctx.arc(x,y,1.3,0,6.2832);ctx.fill()}};
- const arm=(i,sk,front)=>{const e=ik(sx,sy,o['hx'+i],o['hy'+i],3.9*ak,3.7*ak,1);limb(sx,sy,e[0],e[1],e[2],e[3],2.7);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.arc(e[0],e[1],1.35,0,6.2832);ctx.fill();hand(e[2],e[3],sk,front)};
+ const arm=(i,sk,front)=>{const e=ik(sx,sy,o['hx'+i],o['hy'+i],3.9*ak,3.7*ak,1);limb(sx,sy,e[0],e[1],e[2],e[3],2.1);hand(e[2],e[3],sk,front)};
  ctx.strokeStyle=back;ctx.fillStyle=back;leg(1);arm(1,sk1,false);
  ctx.strokeStyle=col;ctx.fillStyle=col;
  ctx.save();ctx.translate(0,hip);ctx.rotate(o.lean);const sw=an.sw,ch=o.chest;
- // zainetto sulla schiena: rimbalza con la corsa e segue il movimento con un po' di ritardo
- {const bpx=sw*2.6,bpy=-Math.abs(sw)*0.9+an.land*0.8;ctx.save();ctx.translate(bpx,bpy);ctx.fillStyle=col;
-  ctx.beginPath();ctx.moveTo(-2.8,-8.7);ctx.quadraticCurveTo(-8.4,-9.3,-9.2,-5.2);ctx.quadraticCurveTo(-9.6,-1.4,-7.8,-0.3);ctx.quadraticCurveTo(-5.4,0.5,-3.0,-0.7);ctx.closePath();ctx.fill();
-  ctx.strokeStyle=rim;ctx.lineWidth=0.55;ctx.beginPath();ctx.moveTo(-3.2,-8.8);ctx.quadraticCurveTo(-8.4,-9.3,-9.2,-5.2);ctx.quadraticCurveTo(-9.5,-2.6,-9.0,-1.6);ctx.stroke();
-  if(!fx.gaze){ctx.strokeStyle='rgba(210,222,228,0.2)';ctx.lineWidth=0.4;ctx.beginPath();ctx.moveTo(-8.8,-6.3);ctx.quadraticCurveTo(-6,-5.5,-3.4,-6.5);ctx.moveTo(-8.4,-3.5);ctx.quadraticCurveTo(-6.4,-2.9,-4.6,-3.5);ctx.stroke();
-   ctx.fillStyle='rgba(210,222,228,0.2)';ctx.beginPath();ctx.arc(-6.2,-4.4,0.5,0,6.2832);ctx.fill()}   // fibbia e tasca
-  ctx.restore();ctx.fillStyle=col}
- // busto: maglione corto e dritto (si vedono le gambe), spalle tonde, senza orli svolazzanti
- ctx.beginPath();ctx.ellipse(-2.3,-8.6,3.3,2.5,-0.3,0,6.2832);ctx.fill();
- ctx.beginPath();ctx.moveTo(-3.6*ch,-8.2);ctx.quadraticCurveTo(0.2,-9.9,4.1*ch,-8.2);
- ctx.quadraticCurveTo(4.9*ch,-4.2,4.5,-0.6);ctx.quadraticCurveTo(2.2,0.9,0,0.8);ctx.quadraticCurveTo(-2.4,0.9,-4.1,-0.5);
- ctx.quadraticCurveTo(-4.7*ch,-4.4,-3.6*ch,-8.2);ctx.closePath();ctx.fill();
- ctx.strokeStyle=rim;ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(4.1*ch,-8.2);ctx.quadraticCurveTo(4.9*ch,-4.2,4.5,-0.6);ctx.stroke();
- ctx.lineWidth=0.45;ctx.beginPath();ctx.moveTo(-3.6,-9.4);ctx.quadraticCurveTo(-1,-10.8,1.6,-9.8);ctx.stroke();
- if(!fx.gaze){ctx.strokeStyle='rgba(210,222,228,0.2)';ctx.lineWidth=0.45;ctx.beginPath();
-  ctx.moveTo(-0.6,-8.9);ctx.quadraticCurveTo(2.4,-5.6,-1.2,-1.2);   // spallina dello zaino sul petto
-  ctx.moveTo(-4,-0.6);ctx.quadraticCurveTo(0,0.7,4.2,-0.6);ctx.stroke()}   // bordo del maglione
+ // cappotto
+ ctx.beginPath();ctx.moveTo(-3.2*ch,-8.4);ctx.quadraticCurveTo(-5.6+sw*3,-2,-5.8+sw*7,3);ctx.quadraticCurveTo(0,4.2,5.4+sw*2,2.6);ctx.quadraticCurveTo(5.4*ch,-3,3.8*ch,-8.4);ctx.closePath();ctx.fill();
+ ctx.strokeStyle=rim;ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(3.8*ch,-8.4);ctx.quadraticCurveTo(5.4*ch,-3,5.4+sw*2,2.6);ctx.stroke();
  // collo
  ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(-1.1,-7.6);ctx.lineTo(-0.5,-11.2);ctx.lineTo(2.1,-11.2);ctx.lineTo(2.7,-7.6);ctx.closePath();ctx.fill();
  // testa
