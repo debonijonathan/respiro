@@ -1787,6 +1787,65 @@ registerMechanic('echo',{
  }
 });
 
+/* ===== Ponti tra i mondi 3→4 e 4→5 =====
+   3→4: uscendo di casa le pareti si riempiono di orologi che ticchettano sempre più forte, e in fondo si apre il volto che ti inseguirà.
+   4→5: l'orologio è rotto, gli orologi si fermano uno a uno, il silenzio. E alle tue spalle i tuoi passi tornano a farsi sentire: gli echi. */
+function wallClock(ctx,x,y,r,t,spd,stopAt,cr,teeth){
+ ctx.save();ctx.translate(x,y);
+ if(teeth){const N=22,rot=t*0.15;ctx.fillStyle='#0b0807';for(let i=0;i<N;i++){const a0=rot+i/N*6.2832;ctx.beginPath();ctx.moveTo(Math.cos(a0-0.12)*(r-3),Math.sin(a0-0.12)*(r-3));ctx.lineTo(Math.cos(a0)*(r+r*0.14),Math.sin(a0)*(r+r*0.14));ctx.lineTo(Math.cos(a0+0.12)*(r-3),Math.sin(a0+0.12)*(r-3));ctx.closePath();ctx.fill()}}
+ ctx.fillStyle='#0b0807';ctx.beginPath();ctx.arc(0,0,r+2.5,0,6.2832);ctx.fill();
+ const bg=ctx.createRadialGradient(r*0.2,0,1,0,0,r);bg.addColorStop(0,'#2b1f18');bg.addColorStop(1,'#0e0908');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(0,0,r,0,6.2832);ctx.fill();
+ ctx.strokeStyle='rgba(215,150,105,0.4)';ctx.lineWidth=1;ctx.beginPath();ctx.arc(0,0,r,0,6.2832);ctx.stroke();
+ for(let i=0;i<12;i++){const a=i/12*6.2832;ctx.strokeStyle='rgba(226,190,150,0.5)';ctx.lineWidth=i%3===0?Math.max(1,r*0.07):0.8;ctx.beginPath();ctx.moveTo(Math.cos(a)*r*0.8,Math.sin(a)*r*0.8);ctx.lineTo(Math.cos(a)*r*0.93,Math.sin(a)*r*0.93);ctx.stroke()}
+ const tm=stopAt>0?Math.min(t,stopAt):t,tick=Math.floor(tm*spd);
+ ctx.strokeStyle='#030202';ctx.lineCap='round';
+ ctx.lineWidth=Math.max(1.2,r*0.07);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(-1.5708+tick*0.0436)*r*0.5,Math.sin(-1.5708+tick*0.0436)*r*0.5);ctx.stroke();
+ ctx.lineWidth=Math.max(0.9,r*0.045);ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(Math.cos(-1.5708+tick*0.5236)*r*0.78,Math.sin(-1.5708+tick*0.5236)*r*0.78);ctx.stroke();
+ if(cr>0){ctx.strokeStyle='rgba(225,225,215,0.35)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(r*0.1,-r*0.9*cr);ctx.lineTo(r*0.3,-r*0.3*cr);ctx.lineTo(-r*0.05,r*0.1*cr);ctx.lineTo(r*0.35,r*0.6*cr);ctx.moveTo(r*0.3,-r*0.3*cr);ctx.lineTo(-r*0.5*cr,-r*0.15*cr);ctx.stroke()}
+ ctx.restore()}
+function hallClocks(g,x0,gy,n,seed){const hh=Math.min(130,gy-72-60);return Array.from({length:n},(_,i)=>({x:x0+(2.5+i*(26/n))*T+hash(i*3.3+seed)*18,y:gy-40-hash(i*5.1+seed)*hh,r:10+hash(i*7.7+seed)*10,sp:1+hash(i*2.2+seed)*2}))}
+registerMechanic('ticktide',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){const x0=d.x0*T,gy=d.gy*T;return{x0,gy,tk:0,cl:hallClocks(g,x0,gy,14,1)}},
+ update(g,dt,s){if(g.state!=='exit'){s.tk=0;return}const a=g.stT;s.tk-=dt;if(a>1&&s.tk<=0){s.tk=lerp(0.9,0.14,sstep(1,9.5,a));Snd.clock(0.25+0.6*sstep(1,9.5,a))}},
+ drawBack(ctx,g,s){
+  if(g.state!=='exit')return;const a=g.stT,t=g.time,vw=W/sc;
+  // il volto in fondo alla sala
+  const hv=sstep(4.5,8.5,a),hx=s.x0+25*T,hy=s.gy-110;
+  if(hv>0.01&&hx>g.camX-120&&hx<g.camX+vw+120){ctx.save();ctx.globalAlpha=hv*0.92;wallClock(ctx,hx,hy,84,t,3+a*0.6,0,0,true);
+   const eg=sstep(6,8.5,a)*(0.8+0.2*Math.sin(t*9));ctx.globalCompositeOperation='lighter';
+   for(const ea of[-0.5,0.5]){const ex=hx+Math.cos(ea+3.14159)*84*0.55,ey=hy+Math.sin(ea+3.14159)*84*0.55,gl=ctx.createRadialGradient(ex,ey,0,ex,ey,30);gl.addColorStop(0,`rgba(255,110,60,${0.6*eg})`);gl.addColorStop(1,'rgba(255,110,60,0)');ctx.fillStyle=gl;ctx.fillRect(ex-30,ey-30,60,60);ctx.fillStyle=`rgba(255,170,80,${0.9*eg})`;ctx.beginPath();ctx.ellipse(ex,ey,5.5,1.9,-ea*0.6,0,6.2832);ctx.fill()}
+   ctx.restore()}
+  for(let i=0;i<s.cl.length;i++){const c=s.cl[i],vis=sstep(1.2+i*0.3,2.3+i*0.3,a);if(vis<=0.01||c.x<g.camX-40||c.x>g.camX+vw+40)continue;
+   ctx.save();ctx.globalAlpha=vis;wallClock(ctx,c.x,c.y,c.r*(0.75+0.25*vis),t,c.sp*(1+a*0.45),0,0);ctx.restore()}
+ },
+ drawFront(ctx,g,s){
+  if(g.state!=='exit')return;const a=g.stT,vw=W/sc,al=sstep(2,9,a)*0.5;if(al<0.01)return;
+  const gr=ctx.createLinearGradient(g.camX+vw*0.35,0,g.camX+vw,0);gr.addColorStop(0,'rgba(150,34,22,0)');gr.addColorStop(1,`rgba(150,34,22,${al})`);ctx.fillStyle=gr;ctx.fillRect(g.camX,g.camY-4,vw,H/sc+8)}
+});
+registerMechanic('stilltime',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){const x0=d.x0*T,gy=d.gy*T,cl=hallClocks(g,x0,gy,14,5);cl.forEach((c,i)=>{c.stop=0.6+i*0.4+hash(i*9.1)*0.3;c.done=false});return{x0,gy,cl,buf:[],t0:-1}},
+ update(g,dt,s){
+  const P=g.P;if(g.state==='play'||g.state==='exit'){s.buf.push([g.time,P.x,P.y,P.face,g.lastPose||null]);while(s.buf.length>2&&g.time-s.buf[1][0]>7)s.buf.shift()}
+  if(g.state!=='exit'){s.t0=-1;for(const c of s.cl)c.done=false;return}
+  if(s.t0<0)s.t0=g.time;const a=g.stT;
+  for(const c of s.cl)if(!c.done&&a>=c.stop){c.done=true;Snd.click();if(c.x>g.camX-40&&c.x<g.camX+W/sc+40)for(let k=0;k<4;k++)fxAdd('smoke',c.x+(Math.random()-.5)*8,c.y+(Math.random()-.5)*8,(Math.random()-.5)*8,-8-Math.random()*6,1.4,2)}
+ },
+ drawBack(ctx,g,s){
+  const vw=W/sc,t=g.time,ex=g.state==='exit',a=ex?g.stT:0;
+  for(const c of s.cl){if(c.x<g.camX-40||c.x>g.camX+vw+40)continue;
+   const stop=ex?s.t0+c.stop:0,cr=ex&&c.done?Math.min(1,(a-c.stop)*1.5):0;wallClock(ctx,c.x,c.y,c.r,t,c.sp,stop,cr)}
+  if(!ex)return;
+  // gli echi: i tuoi passi tornano, con qualche secondo di ritardo
+  const vis=sstep(3,5.5,a);if(vis<=0.01)return;
+  for(const d of[2.4,4.8]){const e=echoAt(s,t-d);if(!e)continue;const cx=e[1]+6,cy=e[2]+13,al=vis*(d>4?0.55:0.85),ph=(t*0.8+d*0.37)%1;
+   const hz=ctx.createRadialGradient(cx,cy,0,cx,cy,28);hz.addColorStop(0,`rgba(58,44,112,${0.34*vis})`);hz.addColorStop(1,'rgba(58,44,112,0)');ctx.fillStyle=hz;ctx.fillRect(cx-28,cy-28,56,56);
+   ctx.save();ctx.lineWidth=1;for(let k=0;k<2;k++){const p=(ph+k*0.5)%1;ctx.strokeStyle=`rgba(112,92,208,${(1-p)*0.45*vis})`;ctx.beginPath();ctx.ellipse(cx,cy,8+p*28,6+p*20,0,0,6.2832);ctx.stroke()}ctx.restore();
+   ctx.save();ctx.globalAlpha=al;ctx.translate(e[1]+5,e[2]+21);ctx.scale(e[3],1);drawRig(e[4]||STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore()}
+ }
+});
+
 /* ===== Filo narrativo: biglietti e zone di calma =====
    Un biglietto per capitolo (da raccogliere, resta salvato) e una zona di quiete vicino all'ultimo checkpoint.
    A fine gioco i biglietti raccolti si compongono in una lettera. */
@@ -2559,7 +2618,7 @@ registerMechanic('boss',{
    Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
 const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
 const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['roach',175,183,12],['roach',213,222,12]],
- 4:[['clock',214,225,12],['clock',288,295,12]],5:[['larva',257,263,7],['larva',288,293,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
+ 4:[['clock',197,200,12],['clock',233,235,12],['clock',277,281,12],['clock',289,296,12],['clock',303,308,12],['clock',346,352,9]],5:[['larva',257,263,7],['larva',288,293,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
 registerMechanic('critter',{
  init(g,d){return{list:d.map((o,i)=>{const K=CRIT_K[o[0]],c={kind:o[0],K,x0:o[1]*T+K.w/2,x1:(o[2]+1)*T-K.w/2,y:o[3]*T,dir:i%2?-1:1,ph:hash(o[1]*7)*6,pause:0,t:0,cry:0};c.sx=(c.x0+c.x1)/2;c.x=c.sx;return c}),dead:false}},
  update(g,dt,s){
@@ -3105,6 +3164,7 @@ extendChapter(4,376,{},(o,L)=>{
  for(let k=0;k<3;k++)L.solid(334+2*k,11-k,2,1+k);L.solid(340,9,36,3);   // scala e altopiano
  o.mech.boulder=[{x:354,y:9,trig:305,r:33,end:280}];
  o.exit={x:368,y:9};
+ L.clear(230,12,2,3);   // un salto subito dopo l'ingresso nella sala degli ingranaggi
 
 });
 // V · Eco — le porte che si rispondono
@@ -3180,7 +3240,7 @@ function extendExit(id,add){const d=CHAPTERS[id-1],ob=d.build;
  d.build=function(){const o=ob(),L0=o.L,fy=o.exit.y,W2=L0.w+add,L=new Level(W2,L0.h);
   L.g.set(L0.g.subarray(0,0));for(let j=0;j<L0.h;j++)for(let i=0;i<L0.w;i++)L.g[j*W2+i]=L0.g[j*L0.w+i];
   const ex=o.exit.x+1;L.clear(ex,3,W2-ex,Math.max(0,fy-3));L.floor(ex,W2,fy);L.ceil(L0.w,W2,3);L.wells=L0.wells;
-  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}return o}}
+  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.ticktide={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}return o}}
 for(let i=1;i<=7;i++)extendExit(i,30);
 
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
