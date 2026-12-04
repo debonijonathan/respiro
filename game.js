@@ -223,6 +223,16 @@ const Snd={
   const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(vol,t+0.012);g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
   o.connect(g);g.connect(this.master);this.sendTo(g,send);o.start(t);o.stop(t+dur+0.05);
  },
+ // sforzo di un bambino: un 'hnn' trattenuto, voce bassa e un po' di fiato
+ effort(k){
+  if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime,d=0.55,v=0.05*k;
+  const o=c.createOscillator();o.type='sawtooth';o.frequency.setValueAtTime(205+Math.random()*25,t);o.frequency.linearRampToValueAtTime(150,t+d);
+  const lf=c.createOscillator();lf.frequency.value=26;const lg=c.createGain();lg.gain.value=7;lf.connect(lg);lg.connect(o.frequency);
+  const f=c.createBiquadFilter();f.type='lowpass';f.frequency.value=620;f.Q.value=2.2;
+  const g=c.createGain();g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(v,t+0.1);g.gain.linearRampToValueAtTime(v*0.6,t+d*0.7);g.gain.linearRampToValueAtTime(0.0001,t+d);
+  o.connect(f);f.connect(g);g.connect(this.master);this.sendTo(g,0.15);o.start(t);lf.start(t);o.stop(t+d+0.05);lf.stop(t+d+0.05);
+  this.gust(1500,900,v*0.8,d,1.2,0.1);
+ },
  // raffica: rumore con un filtro che scorre piano, attacco e coda lunghi
  gust(f0,f1,vol,dur,q,send){
   if(!this.ctx||!this.on)return;const c=this.ctx,t=c.currentTime;
@@ -797,7 +807,7 @@ function playerStep(dt,nerv){
   P.vy=Math.min(P.vy+GRAV*dt,640);
   P.pushing=false;moveX(P,P.vx*dt,true);
   g.pushDur=P.pushing?(g.pushDur||0)+dt:Math.max(0,(g.pushDur||0)-dt*4);
-  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);if(ef>0.25&&Math.random()<dt*7){Snd.gust(220,120,0.035,0.4,0.9,0.05);fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
+  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);g.effT=(g.effT||0)-dt;if(ef>0.2&&g.effT<=0){g.effT=0.75+0.25*(1-ef);Snd.effort(0.5+0.5*ef);Snd.vib(10)}if(ef>0.25&&Math.random()<dt*7){fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
   const hit=P.hitX;if(P.hitX){P.vx=0;P.hitX=false}
   const was=P.on,vb=P.vy;moveY(P,P.vy*dt);
   if(P.on&&!was&&vb>260){g.an.land=clamp(vb/600,0.25,1);Snd.land();dust(P,3+(vb/150|0));if(vb>570)g.T+=6}
