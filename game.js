@@ -2145,7 +2145,7 @@ registerMechanic('chase',{
 /* ===== Meccanica: sciame di echi =====
    Nel tunnel basso gli echi avanzano verso di te e ti bloccano. Ferma e respira: si sciolgono uno alla volta. */
 registerMechanic('swarm',{
- init(g,d){return{x0:d.x0*T,x1:d.x1*T,n:d.n||4,ents:[],on:false,acc:0,touch:0,done:false,prog:0}},
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,n:d.n||4,ents:[],on:false,acc:0,touch:0,prox:0,done:false,prog:0,snd:0}},
  update(g,dt,s){
   const P=g.P,pc=P.x+6;
   if(g.state!=='play'){if(g.state==='collapse'){s.on=false;s.ents=[];s.done=false}return}
@@ -2154,7 +2154,7 @@ registerMechanic('swarm',{
    s.on=true;s.acc=0;s.ents=[];
    for(let k=0;k<s.n;k++)s.ents.push({x:Math.min(s.x1-14,pc+110+k*34),y:P.y+2,w:10,h:21,f:-1,o:null,d:2+k,a:1,dying:0,ph:k*1.7});
   }
-  s.touch=0;
+  s.touch=0;s.prox=0;
   if(!s.on)return;
   if(g.guided){s.acc+=dt}else s.acc=Math.max(0,s.acc-dt*1.5);
   s.prog=Math.min(1,s.acc/2.2);
@@ -2164,25 +2164,30 @@ registerMechanic('swarm',{
    n.dying=1;s.acc=0;Snd.chime();
    for(let i=0;i<10;i++)fxAdd('mote',n.x+5,n.y+10,(Math.random()-0.5)*30,-10-Math.random()*20,1.2,2);
   }
-  let front=pc+12;
+  let front=P.x+P.w+1,blk=null;
   for(const e of s.ents){
    if(e.dying){e.a-=dt*1.1;continue}
    e.y=P.y+2;
-   if(!g.guided)e.x-=24*dt;
+   if(!g.guided)e.x-=20*dt;
    if(e.x<front){e.x=front}
-   front=Math.max(front,e.x+11);
+   front=Math.max(front,e.x+11);if(!blk)blk=e;
   }
+  if(blk&&P.x+P.w>blk.x-1){P.x=blk.x-1-P.w;if(P.vx>0)P.vx=0} // gli echi ti sbarrano la strada
   s.ents=s.ents.filter(e=>e.a>0);
-  for(const e of s.ents)if(!e.dying){g.xe.push(e);if(ov(P,e))s.touch=1}
+  for(const e of s.ents)if(!e.dying){g.xe.push(e);const gp=e.x-(P.x+P.w);s.prox=Math.max(s.prox,clamp(1-(gp-2)/50,0,1));if(ov(P,e)||gp<4)s.touch=1}
+  if(s.touch){ // le mani degli echi ti stringono: tremore, brividi e panico
+   g.jolt=Math.max(g.jolt||0,1.1);s.snd-=dt;if(s.snd<=0){s.snd=0.55;Snd.note(147,0.05,1.2,'sawtooth',0.5,null,420)}
+   if(Math.random()<dt*14)fxAdd('mote',P.x+6+P.face*6,P.y+6+Math.random()*12,P.face*(4+Math.random()*10),-4-Math.random()*8,0.7,1.6)}
   if(!s.ents.length){s.on=false;s.done=true;Snd.chime()}
  },
- contrib(g,s){return s.touch?{rate:20,expo:0.6}:{rate:0,expo:0}},
+ contrib(g,s){return s.on?{rate:3*s.prox+(s.touch?9:0),expo:0.25*s.prox+(s.touch?0.5:0)}:{rate:0,expo:0}},
  drawBack(ctx,g,s){
   const t=g.time;
   for(const e of s.ents){
    const cx=e.x+5,cy=e.y+11,al=Math.max(0,e.a);
    const hz=ctx.createRadialGradient(cx,cy,0,cx,cy,30);hz.addColorStop(0,`rgba(58,44,112,${0.38*al})`);hz.addColorStop(1,'rgba(58,44,112,0)');
    ctx.fillStyle=hz;ctx.fillRect(cx-30,cy-30,60,60);
+   if(!e.dying&&s.on){const gp=e.x-(g.P.x+g.P.w),k=clamp(1-gp/40,0,1);if(k>0.05){ctx.strokeStyle=`rgba(175,160,255,${0.55*k})`;ctx.lineWidth=1.4;ctx.lineCap='round';for(let j=0;j<2;j++){const ay=e.y+6+j*5;ctx.beginPath();ctx.moveTo(e.x+1,ay);ctx.quadraticCurveTo(e.x-8*k,ay+Math.sin(t*9+j+e.ph)*3,e.x-(10+14*k),ay+3+Math.sin(t*7+e.ph)*2);ctx.stroke()}}}
    ctx.save();ctx.globalAlpha=0.9*al;ctx.translate(e.x+5,e.y+21+Math.sin(t*3+e.ph)*0.6);ctx.scale(e.f,1);
    drawRig(STAND,'#17132f','#100d24','rgba(205,195,255,0.85)',{sw:0,hd:0},{t:t,k:0.2});ctx.restore();
   }
