@@ -784,7 +784,7 @@ function playerStep(dt,nerv){
  const ax=g.lock?0:Input.axis();
  if(P.mode==='normal'&&!g.lock&&P.noGrab<=0&&g.ladders){
   const cxp=P.x+6,fy=P.y+P.h,up=Input.up(),dn=Input.down();
-  for(const l of g.ladders){const atTop=P.on&&Math.abs(fy-l.top*T)<3;if(Math.abs(cxp-l.cx)>(dn&&atTop?19:10))continue;
+  for(const l of g.ladders){const atTop=P.on&&Math.abs(fy-l.top*T)<3;if(Math.abs(cxp-l.cx)>(dn&&atTop?19:13))continue;
    if((up&&!atTop&&fy>l.top*T+3&&P.y<l.bot*T)||(dn&&atTop)||(dn&&!P.on&&P.vy>=0&&fy>l.top*T+3&&fy<l.bot*T-6)){P.mode='ladder';P.ld=l;P.lt=0;P.lph=0;P.on=false;P.vx=P.vy=0;P.buf=0;P.face=l.dir;break}}
  }
  if(P.mode==='normal'){
@@ -818,11 +818,13 @@ function playerStep(dt,nerv){
   g.guided=false;const ld=P.ld;P.vx=0;P.lt+=dt;
   P.x+=(ld.cx-6-P.x)*Math.min(1,dt*18);
   const up=Input.up(),dn=Input.down();
-  if(ax!==0&&P.lt>0.2){P.mode='normal';P.noGrab=0.35;P.vx=ax*SPEED*0.7;P.face=ax>0?1:-1;P.vy=-60;P.on=false}
+  if(ax!==0&&P.lt>0.12){
+   if(P.y+P.h<=ld.top*T+30&&ax===ld.dir){P.y=ld.top*T-P.h;P.x=ld.dir>0?(ld.x+1)*T+2:ld.x*T-14;P.mode='normal';P.on=true;P.vy=0;P.vx=ax*SPEED*0.55;P.face=ax;P.coy=0.1;P.noGrab=0.4;dust(P,2)}   // in cima: un passo verso la piattaforma e sei sopra
+   else{P.mode='normal';P.noGrab=0.35;P.vx=ax*SPEED*0.7;P.face=ax>0?1:-1;P.vy=-60;P.on=false}}
   else{
    P.vy=up?-58:dn?70:0;P.on=false;
    if(P.vy!==0){moveY(P,P.vy*dt);P.lph+=Math.abs(P.vy)*dt*0.13;if(Math.floor(P.lph/1.7)!==P.lst){P.lst=Math.floor(P.lph/1.7);Snd.step()}}
-   if(P.vy<0&&P.y+P.h<=ld.top*T+1.5){P.y=ld.top*T-P.h;P.x=ld.dir>0?(ld.x+1)*T-4:ld.x*T-8;P.mode='normal';P.on=true;P.vy=0;P.vx=ld.dir*40;P.face=ld.dir;P.coy=0.1;P.noGrab=0.3;dust(P,2)}
+   if(P.vy<0&&P.y+P.h<=ld.top*T+1.5){P.y=ld.top*T-P.h;P.x=ld.dir>0?(ld.x+1)*T+2:ld.x*T-14;P.mode='normal';P.on=true;P.vy=0;P.vx=ld.dir*40;P.face=ld.dir;P.coy=0.1;P.noGrab=0.3;dust(P,2)}
    else if(P.vy>0&&P.on){P.mode='normal';P.noGrab=0.3;P.vy=0}
   }
  }else if(P.mode==='hang'){
@@ -1576,7 +1578,7 @@ registerMechanic('deadline',{
    const P=g.P,cpx=g.cps[g.cpIdx].x*T,hy0=g.camY+H/sc*0.34;
    if(g.state==='collapse'){s.dead=true;s.f=Math.max(0,s.f-dt);if(s.killed)s.kt+=dt;return}
    const gp=(s.gaps?s.gaps[Math.min(g.cpIdx,s.gaps.length-1)]:8)*T;
-   if(s.cp<0||(s.dead&&g.state==='play')){s.dead=false;s.act=false;s.wx=cpx-gp;s.cp=g.cpIdx;s.brk=0;s.pw=1;s.run=1;s.killed=false;s.kt=0;s.sm=-1;s.hit=false}
+   if(s.cp<0||(s.dead&&g.state==='play')){s.dead=false;s.act=false;s.wx=cpx-gp;s.cp=g.cpIdx;s.brk=0;s.pw=1;s.run=1;s.killed=false;s.kt=0;s.sm=-1;s.hit=false;g.focus=null}
    if(s.cp!==g.cpIdx){s.cp=g.cpIdx;if(!s.act)s.wx=Math.min(s.wx,cpx-gp);else if(s.sm<0){s.brk=6;Snd.creak(70,34,0.12,1.7)}}
    if(g.state!=='play'){s.f=Math.max(0,s.f-dt);return}
    // la leva in fondo: cala la pressa e spacca l'orologio
@@ -1584,6 +1586,7 @@ registerMechanic('deadline',{
    if(s.sm<0&&s.act&&lv&&lv.on){s.sm=0;s.brk=0;s.hx=s.wx-108;Snd.creak(60,36,0.14,1.4)}
    if(s.sm>=0){
     s.sm+=dt;s.f=0;s.pw=1;
+    g.focus=s.sm<3.5?{x:s.hx,k:sstep(0.15,0.65,s.sm)*(1-sstep(2.6,3.4,s.sm))}:null;
     const hx=s.hx;
     if(!s.hit&&deadPressY(g,s.sm)>=hy0-20){s.hit=true;s.sm=Math.max(s.sm,1.0);g.jolt=Math.max(g.jolt||0,10);Snd.boom(1);Snd.crack();Snd.glass&&Snd.glass();
      for(let i=0;i<46;i++)fxAdd('frag',hx+(Math.random()-.5)*150,hy0+(Math.random()-.5)*130,(Math.random()-.5)*340,-80-Math.random()*220,1.1+Math.random()*0.9,1.5+Math.random()*3.5);
@@ -1614,11 +1617,12 @@ registerMechanic('deadline',{
   contrib(g,s){if(!s.act||s.brk>0||s.sm>=0)return{rate:0,expo:0};return{rate:1+24*s.f*s.f,expo:0.15+0.85*s.f}},
   drawFront(ctx,g,s){
    // una figura semi umana: corpo curvo e allungato, testa-orologio con occhi di brace e fauci, braccia lunghe che artigliano verso di te
+   const mo=s.morph==null?1:s.morph,base=ctx.globalAlpha;
    const t=g.time,x=s.sm>=0?s.hx+108:s.wx,top=g.camY-30,bot=g.camY+H/sc+30,left=g.camX-60,f=s.f,R=80,fl=12*T,P=g.P,pw=s.pw,kk=s.killed?sstep(0,0.35,s.kt):0,dd=1-pw;
    const hx=x-108+kk*12,hy0=g.camY+H/sc*0.34,hy=hy0+dd*26;
    if(hx+R+90<left)return;
-   const rg=ctx.createLinearGradient(x-6,0,x+80,0);rg.addColorStop(0,`rgba(150,34,22,${0.28+0.22*f})`);rg.addColorStop(1,'rgba(150,34,22,0)');ctx.fillStyle=rg;ctx.fillRect(x-6,top,86,bot-top);
-   const fog=ctx.createLinearGradient(left,0,x-120,0);fog.addColorStop(0,'rgba(4,3,2,0.97)');fog.addColorStop(1,'rgba(4,3,2,0.55)');ctx.fillStyle=fog;ctx.fillRect(left,top,Math.max(0,x-120-left),bot-top);
+   if(!s.noFog){const rg=ctx.createLinearGradient(x-6,0,x+80,0);rg.addColorStop(0,`rgba(150,34,22,${0.28+0.22*f})`);rg.addColorStop(1,'rgba(150,34,22,0)');ctx.fillStyle=rg;ctx.fillRect(x-6,top,86,bot-top);
+   const fog=ctx.createLinearGradient(left,0,x-120,0);fog.addColorStop(0,'rgba(4,3,2,0.97)');fog.addColorStop(1,'rgba(4,3,2,0.55)');ctx.fillStyle=fog;ctx.fillRect(left,top,Math.max(0,x-120-left),bot-top);}
    ctx.lineCap='round';ctx.lineJoin='round';
    if(s.hit){deadWreck(ctx,g,s,s.hx,fl,R);deadPress(ctx,g,s,s.hx,fl);return}
    const BODY='#0a0706',RIM='rgba(215,150,105,0.32)';
@@ -1628,16 +1632,19 @@ registerMechanic('deadline',{
    const ph=s.ph;
    // gambe: corsa a grandi falcate
    const hipx=hx-36,hipy=fl-104+dd*30;
+   ctx.globalAlpha=base*sstep(0.1,0.45,mo);
    for(let k=0;k<2;k++){const q=ph+k*Math.PI,fx=hipx+Math.sin(q)*46+10,fy=fl-Math.max(0,Math.cos(q))*26;const p=ik(hipx+(k?-4:4),hipy,fx,fy,56,56,1);limb(p,hipx+(k?-4:4),hipy,15,11);
     ctx.strokeStyle=BODY;ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(p.tx,p.ty);ctx.lineTo(p.tx+16,p.ty+1);ctx.stroke()}
    // busto curvo, spalle alte e schiena ingobbita, collo sottile
    const shx=hx-16,shy=hy+R*0.78+12;
+   ctx.globalAlpha=base*sstep(0.3,0.6,mo);
    ctx.fillStyle=BODY;ctx.beginPath();ctx.moveTo(shx+14,shy-6);ctx.bezierCurveTo(shx+34,shy+36,hipx+30,hipy-30,hipx+14,hipy+6);ctx.lineTo(hipx-22,hipy+8);ctx.bezierCurveTo(hipx-46,hipy-40,shx-58,shy+6,shx-34,shy-30);ctx.bezierCurveTo(shx-20,shy-44,shx+2,shy-30,shx+14,shy-6);ctx.closePath();ctx.fill();
    ctx.strokeStyle=RIM;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(shx+14,shy-6);ctx.bezierCurveTo(shx+34,shy+36,hipx+30,hipy-30,hipx+14,hipy+6);ctx.stroke();
    // costole che sporgono dal busto
    ctx.strokeStyle='rgba(215,150,105,0.14)';ctx.lineWidth=0.8;for(let i=0;i<4;i++){const ry=shy+8+i*11;ctx.beginPath();ctx.moveTo(shx+12-i*2,ry);ctx.quadraticCurveTo(shx-2-i*2,ry+5,shx-14-i,ry+2);ctx.stroke()}
    ctx.strokeStyle=BODY;ctx.lineWidth=14;ctx.beginPath();ctx.moveTo(shx-6,shy-10);ctx.lineTo(hx-8,hy+R*0.7);ctx.stroke();
    // braccia: lunghe, scattano verso di te a turno, mani con artigli
+   ctx.globalAlpha=base*sstep(0.55,0.9,mo);
    for(let k=0;k<2;k++){const q=ph*0.5+k*Math.PI,ax=shx+(k?-8:6),ay=shy+(k?4:-2);let tx=x-16-dd*46,ty=shy+22+Math.sin(q)*48+(k?14:0);ty+=(fl-8-ty)*dd;
     if(kk>0){tx+=(P.x+5+k*3-tx)*kk;ty+=(P.y+10+k*4-ty)*kk}
     const p=ik(ax,ay,tx,ty,76,78,1);limb(p,ax,ay,11,7);
@@ -1646,7 +1653,7 @@ registerMechanic('deadline',{
     for(let j=-2;j<=1;j++){const fa=aa+(j+0.5)*0.26*(1-0.65*kk)+Math.sin(t*9+j+k)*0.05*f,l=17-Math.abs(j+0.5)*3;ctx.strokeStyle=BODY;ctx.lineWidth=2.4;ctx.beginPath();ctx.moveTo(p.tx,p.ty);ctx.quadraticCurveTo(p.tx+Math.cos(fa)*l*0.6,p.ty+Math.sin(fa)*l*0.6-2,p.tx+Math.cos(fa+0.5)*l,p.ty+Math.sin(fa+0.5)*l);ctx.stroke();
      ctx.strokeStyle=RIM;ctx.lineWidth=0.6;ctx.stroke()}}
    // testa-orologio, leggermente piegata in avanti
-   const jit=pw>0&&pw<1?(Math.random()-.5)*5:0;ctx.save();ctx.translate(hx+jit,hy+jit*0.5);ctx.rotate(0.12+0.03*Math.sin(t*3)*pw+dd*0.32+kk*0.3);
+   ctx.globalAlpha=base;const jit=pw>0&&pw<1?(Math.random()-.5)*5:0;ctx.save();ctx.translate(hx+jit,hy+jit*0.5);ctx.rotate(0.12+0.03*Math.sin(t*3)*pw+dd*0.32+kk*0.3);
    const N=26,rot=ph*0.045;ctx.fillStyle='#0b0807';
    for(let i=0;i<N;i++){const a0=rot+i/N*6.2832,a1=a0+0.11;ctx.beginPath();ctx.moveTo(Math.cos(a0-0.11)*(R-4),Math.sin(a0-0.11)*(R-4));ctx.lineTo(Math.cos(a0)*(R+11),Math.sin(a0)*(R+11));ctx.lineTo(Math.cos(a1)*(R-4),Math.sin(a1)*(R-4));ctx.closePath();ctx.fill()}
    const bg=ctx.createRadialGradient(R*0.25,0,R*0.1,0,0,R);bg.addColorStop(0,'#2a1e17');bg.addColorStop(0.75,'#110b09');bg.addColorStop(1,'#050303');ctx.fillStyle=bg;ctx.beginPath();ctx.arc(0,0,R,0,6.2832);ctx.fill();
@@ -1806,16 +1813,13 @@ function wallClock(ctx,x,y,r,t,spd,stopAt,cr,teeth){
 function hallClocks(g,x0,gy,n,seed){const hh=Math.min(130,gy-72-60);return Array.from({length:n},(_,i)=>({x:x0+(2.5+i*(26/n))*T+hash(i*3.3+seed)*18,y:gy-40-hash(i*5.1+seed)*hh,r:10+hash(i*7.7+seed)*10,sp:1+hash(i*2.2+seed)*2}))}
 registerMechanic('ticktide',{
  contrib(){return{rate:0,expo:0}},
- init(g,d){const x0=d.x0*T,gy=d.gy*T;return{x0,gy,tk:0,cl:hallClocks(g,x0,gy,14,1)}},
- update(g,dt,s){if(g.state!=='exit'){s.tk=0;return}const a=g.stT;s.tk-=dt;if(a>1&&s.tk<=0){s.tk=lerp(0.9,0.14,sstep(1,9.5,a));Snd.clock(0.25+0.6*sstep(1,9.5,a))}},
+ init(g,d){const x0=d.x0*T,gy=d.gy*T;return{x0,gy,tk:0,cl:hallClocks(g,x0,gy,14,1),fig:{wx:0,f:0.2,pw:1,ph:0,tc:0,killed:false,kt:0,sm:-1,hit:false,brk:0,noFog:true,morph:0}}},
+ update(g,dt,s){if(g.state!=='exit'){s.tk=0;return}const a=g.stT;s.fig.ph+=dt*(3+5*s.fig.f);s.fig.tc+=dt*(2+4*s.fig.f);s.tk-=dt;if(a>1&&s.tk<=0){s.tk=lerp(0.9,0.14,sstep(1,9.5,a));Snd.clock(0.25+0.6*sstep(1,9.5,a))}},
  drawBack(ctx,g,s){
   if(g.state!=='exit')return;const a=g.stT,t=g.time,vw=W/sc;
-  // il volto in fondo alla sala
-  const hv=sstep(4.5,8.5,a),hx=s.x0+25*T,hy=s.gy-110;
-  if(hv>0.01&&hx>g.camX-120&&hx<g.camX+vw+120){ctx.save();ctx.globalAlpha=hv*0.92;wallClock(ctx,hx,hy,84,t,3+a*0.6,0,0,true);
-   const eg=sstep(6,8.5,a)*(0.8+0.2*Math.sin(t*9));ctx.globalCompositeOperation='lighter';
-   for(const ea of[-0.5,0.5]){const ex=hx+Math.cos(ea+3.14159)*84*0.55,ey=hy+Math.sin(ea+3.14159)*84*0.55,gl=ctx.createRadialGradient(ex,ey,0,ex,ey,30);gl.addColorStop(0,`rgba(255,110,60,${0.6*eg})`);gl.addColorStop(1,'rgba(255,110,60,0)');ctx.fillStyle=gl;ctx.fillRect(ex-30,ey-30,60,60);ctx.fillStyle=`rgba(255,170,80,${0.9*eg})`;ctx.beginPath();ctx.ellipse(ex,ey,5.5,1.9,-ea*0.6,0,6.2832);ctx.fill()}
-   ctx.restore()}
+  // il volto in fondo alla sala prende corpo: braccia, busto, gambe, e inizia a muoversi verso di te
+  const hv=sstep(4,7,a),fg=s.fig;
+  if(hv>0.01){fg.wx=s.x0+27*T-34*Math.max(0,a-7.5);fg.morph=sstep(5.5,10.5,a);fg.f=0.15+0.5*fg.morph;ctx.save();ctx.globalAlpha=hv;MECH.deadline.drawFront(ctx,g,fg);ctx.restore()}
   for(let i=0;i<s.cl.length;i++){const c=s.cl[i],vis=sstep(1.2+i*0.3,2.3+i*0.3,a);if(vis<=0.01||c.x<g.camX-40||c.x>g.camX+vw+40)continue;
    ctx.save();ctx.globalAlpha=vis;wallClock(ctx,c.x,c.y,c.r*(0.75+0.25*vis),t,c.sp*(1+a*0.45),0,0);ctx.restore()}
  },
@@ -2320,19 +2324,22 @@ registerMechanic('lantern',{
    Ci si salva salendo su una piattaforma alta (il masso passa sotto: ignora ciò che sta sopra minRow). */
 const BOUL_V=Array.from({length:18},(_,i)=>hash(i*5.31+2.2));
 registerMechanic('boulder',{
- init(g,d){return{dead:false,list:d.map(o=>{const r=o.r||33;return{r,tx:o.trig*T,end:(o.end||280)*T,sx:o.x*T,sy:o.y*T-r,x:o.x*T,y:o.y*T-r,vx:0,vy:0,rot:0,state:'idle',t:0,on:false,spd:o.speed||165,minRow:o.minRow||9,hit:0,dust:0,st:0,tk:0}})}},
+ init(g,d){return{dead:false,list:d.map(o=>{const r=o.r||33;return{r,tx:o.trig*T,end:(o.end||280)*T,sx:o.x*T,sy:o.y*T-r,x:o.x*T,y:o.y*T-r,vx:0,vy:0,rot:0,state:'idle',t:0,on:false,spd:o.speed||165,minRow:o.minRow||9,hit:0,dust:0,st:0,tk:0,rep:o.rep||0,until:(o.until||0)*T,armed:false,since:0}})}},
  update(g,dt,s){
   if(g.state==='collapse')s.dead=true;
   const P=g.P;
-  if(s.dead&&g.state==='play'){s.dead=false;for(const b of s.list){b.state='idle';b.x=b.sx;b.y=b.sy;b.vx=b.vy=b.rot=0;b.t=0;b.st=0;b.hit=0}}
+  if(s.dead&&g.state==='play'){s.dead=false;s.list=s.list.filter(b=>!b.clone);for(const b of s.list){b.armed=false;b.since=0;b.state='idle';b.x=b.sx;b.y=b.sy;b.vx=b.vy=b.rot=0;b.t=0;b.st=0;b.hit=0}}
   if(g.state!=='play'&&g.state!=='collapse')return;
   const pc=P.x+6;
   for(const b of s.list){
    if(b.state==='idle'){
     if(g.state!=='play')continue;
     if(pc>=b.tx+9*T)b.state='gone';
-    else if(pc>b.tx&&P.on){b.state='roll';b.t=0;Snd.rumble();Snd.boom(0.5);g.jolt=Math.max(g.jolt||0,3)}
+    else if(pc>b.tx&&P.on){b.state='roll';b.t=0;b.armed=!!b.rep;b.since=0;Snd.rumble();Snd.boom(0.5);g.jolt=Math.max(g.jolt||0,3)}
     continue}
+   if(b.armed&&g.state==='play'){b.since+=dt;
+    if(pc>=b.until)b.armed=false;
+    else if(b.since>=b.rep){b.since=0;s.list.push(Object.assign({},b,{clone:true,armed:false,rep:0,state:'roll',x:b.sx,y:b.sy,vx:0,vy:0,rot:0,t:0,st:0,hit:0,on:false}));Snd.rumble();Snd.boom(0.5);g.jolt=Math.max(g.jolt||0,3)}}
    if(b.state!=='roll')continue;
    b.t+=dt;
    const tgt=-(b.spd+Math.min(60,14*b.t));
@@ -2350,6 +2357,7 @@ registerMechanic('boulder',{
    if(g.state==='play'){const px=clamp(b.x,P.x,P.x+P.w),py=clamp(b.y,P.y,P.y+P.h);if(Math.hypot(b.x-px,b.y-py)<b.r-3)collapse('crush')}
    if(b.y>g.L.h*T+120||b.x<b.end||b.t>40)b.state='gone';
   }
+  if(s.list.some(b=>b.clone&&b.state==='gone'))s.list=s.list.filter(b=>!(b.clone&&b.state==='gone'));
  },
  collide(g,b){
   const L=g.L,r=b.r,i0=Math.floor((b.x-r)/T),i1=Math.floor((b.x+r)/T),j0=Math.max(b.minRow,Math.floor((b.y-r)/T)),j1=Math.floor((b.y+r)/T);
@@ -3150,7 +3158,7 @@ extendChapter(3,380,{},(o,L)=>{
 // IV · Scadenza — la sala degli ingranaggi (il muro si è fermato)
 extendChapter(4,376,{},(o,L)=>{
  o.cps.push({x:228,y:12},{x:262,y:12});
- L.solid(218,5,8,7);o.mech.ladder=[{x:217,top:5,bot:12,dir:1},{x:226,top:5,bot:12,dir:-1}];   // muro alto: si sale con la scala
+ L.solid(218,5,8,7);o.mech.ladder=[{x:217,top:5,bot:12,dir:1}];   // muro alto: si sale con la scala (si scende saltando)
  o.hints.push({x:212,t:'sulla scala: tieni premuto salto per salire, giù per scendere.'});
  L.solid(242,6,2,6);o.keys.push({x:243,y:6,g:'D'});
  o.levers.push({id:'lD',x:252,y:12,timer:6});o.lifts.push({id:'LD',x:254,y:12,ty:6,w:2,speed:40,levers:['lD']});L.solid(256,6,4,1);o.keys.push({x:258,y:6,g:'D'});
@@ -3162,7 +3170,7 @@ extendChapter(4,376,{},(o,L)=>{
  L.solid(309,10,2,2);L.solid(311,8,6,1);          // gradino + riparo 1
  L.solid(321,10,2,2);L.solid(323,8,6,1);          // gradino + riparo 2
  for(let k=0;k<3;k++)L.solid(334+2*k,11-k,2,1+k);L.solid(340,9,36,3);   // scala e altopiano
- o.mech.boulder=[{x:354,y:9,trig:305,r:33,end:280}];
+ o.mech.boulder=[{x:354,y:9,trig:305,r:33,end:280,rep:6.5,until:331}];
  o.exit={x:368,y:9};
  L.clear(230,12,2,3);   // un salto subito dopo l'ingresso nella sala degli ingranaggi
 
@@ -4514,12 +4522,13 @@ function showSplash(){menu.classList.remove('open');paused=true;Input.clear();hi
  Splash.on=true;Splash.t0=performance.now();$('splash').classList.remove('out');document.body.classList.add('splash');Snd.music(true);Snd.chapMusic(0)}
 $('bHome').onclick=showSplash;
 function camTarget(g){const P=g.P,vw=W/sc,L=g.L;let tx=(g.state==='cine'&&g.cine==='mostro'?focusX(g):P.x+6+P.face*Math.min(36,vw*0.07))-vw/2;
+ if(g.focus&&g.focus.k>0)tx=lerp(tx,g.focus.x-vw*0.5,g.focus.k);
  // sala dell'occhio: la camera guarda un po' avanti verso il muro (raggio e occhio), ma il bambino resta ben visibile:
  // su schermi stretti (telefono) sta al centro, su schermi larghi un po' a sinistra
  {const bm=g.mech.find(q=>q.name==='boss');if(bm){const s=bm.s;if(MECH.boss.focus(s))tx=s.xe+36-vw*0.72;else if(P.x>s.arena&&s.state!=='dead'){const f=lerp(0.5,0.4,clamp((vw-300)/400,0,1));tx=P.x+6-vw*f}}}return L.w*T<vw?(L.w*T-vw)/2:clamp(tx,0,L.w*T-vw+Math.min(0.2*vw,100))}
 function camera(dt,snap){
  const g=G,P=g.P,vh=H/sc,L=g.L,tx=camTarget(g);
- g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-4*dt));
+ g.camX=snap?tx:g.camX+(tx-g.camX)*(1-Math.exp(-(g.focus?8:4)*dt));
  const bh=inWell(L,P.x+6,70)?L.h*T:Math.min(L.h,15)*T,ty=vh>=bh?(bh-vh)/2:clamp(P.y-vh*0.62,0,bh-vh);
  if(snap)g.camY=ty;else{const d=ty-g.camY,dz=vh*0.12,ex=Math.abs(d)>dz?d-Math.sign(d)*dz:0;g.camY+=ex*(1-Math.exp(-2.2*dt))}
 }
