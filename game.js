@@ -1470,6 +1470,7 @@ registerMechanic('loop',{
    l.ping=Math.max(0,l.ping-dt*0.8);
    if(((g.time+l.ph)%3.4)<dt){l.ping=1;if(Math.abs(pc-l.x)<l.r*2.5)Snd.ping()}
    if(g.state==='play'&&P.mode==='normal'&&P.on){const d=l.x-pc,ad=Math.abs(d);
+    if(ad<l.r*0.8&&!l.said&&g.time-(s.lastSay||-99)>14){l.said=1;s.lastSay=g.time;say(['una notifica. non è urgente.','solo un attimo. poi lo fai.','guarda, qualcosa di più facile.'][Math.floor(hash(l.x)*3)])}
     if(ad<l.r&&ad>2){moveX(P,Math.sign(d)*52*Math.sin(Math.PI*ad/l.r)*dt,false);P.hitX=false}}
   }
  },
@@ -1687,6 +1688,7 @@ for(const lg of['en','fr','de'])for(let i=0;i<8;i++)TR[lg][NOTES[i+1]]=NOTES_TR[
 Object.assign(TR.en,{'qui puoi fermarti un momento.':'here you can stop for a moment.','un biglietto':'a note','caro te,':'dear you,'});
 Object.assign(TR.fr,{'qui puoi fermarti un momento.':'ici tu peux t\'arrêter un instant.','un biglietto':'un mot','caro te,':'cher toi,'});
 Object.assign(TR.de,{'qui puoi fermarti un momento.':'hier kannst du einen Moment anhalten.','un biglietto':'ein Zettel','caro te,':'lieber du,'});
+Object.assign(TR.en,{"da fare": "to do", "aprire la finestra": "open the window", "mettere via la scatola": "put the box away", "accendere la luce di sopra": "turn on the light upstairs", "fermarsi un momento": "stop for a moment", "raddrizzare i quadri": "straighten the pictures", "fare i bagagli": "pack the bags", "finire le tre lettere": "finish the three letters", "la finestra è chiusa da giorni. la leva è accanto a te.": "the window has been shut for days. the lever is right beside you.", "la scatola va portata su, sulla piastra.": "the box has to go up, onto the plate.", "la leva è lassù. aggrappati al bordo.": "the lever is up there. grab the ledge.", "hai rimandato troppe cose. falle, una alla volta.": "you've put off too much. do it, one thing at a time.", "una notifica. non è urgente.": "a notification. it isn't urgent.", "solo un attimo. poi lo fai.": "just a moment. then you do it.", "guarda, qualcosa di più facile.": "look, something easier."});Object.assign(TR.fr,{"da fare": "à faire", "aprire la finestra": "ouvrir la fenêtre", "mettere via la scatola": "ranger la boîte", "accendere la luce di sopra": "allumer la lumière à l'étage", "fermarsi un momento": "s'arrêter un instant", "raddrizzare i quadri": "redresser les tableaux", "fare i bagagli": "faire les valises", "finire le tre lettere": "finir les trois lettres", "hai rimandato troppe cose. falle, una alla volta.": "tu as trop remis à plus tard. fais-les, une à la fois.", "una notifica. non è urgente.": "une notification. ce n'est pas urgent."});Object.assign(TR.de,{"da fare": "zu erledigen", "aprire la finestra": "das Fenster öffnen", "mettere via la scatola": "die Kiste wegräumen", "accendere la luce di sopra": "oben das Licht anmachen", "fermarsi un momento": "einen Moment innehalten", "raddrizzare i quadri": "die Bilder geraderücken", "fare i bagagli": "die Koffer packen", "finire le tre lettere": "die drei Briefe beenden", "hai rimandato troppe cose. falle, una alla volta.": "du hast zu viel aufgeschoben. eins nach dem anderen.", "una notifica. non è urgente.": "eine Nachricht. nicht dringend."});
 registerMechanic('story',{
  init(g,d){return{fl:-1,id:d.id,nx:null,ny:0,got:!!Store.d.notes[d.id],cz:null,cin:false,ph:Math.random()*6,glow:0,calm:0}},
  contrib(){return{rate:0,expo:0}},
@@ -1696,7 +1698,7 @@ registerMechanic('story',{
    const mi=Math.max(1,Math.floor((n-1)/2)),c=cps[mi];let x=Math.round(c.x+2.5);
    while(x>c.x-4&&(g.L.at(x,c.y-1)||g.L.at(x,c.y-2)))x--;
    s.nx=x*T+T/2;s.ny=c.y*T;
-   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?Math.min(10,n-1):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
+   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?cps.reduce((b,c,i)=>c.x<=268?i:b,0):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
   }
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
@@ -2278,7 +2280,7 @@ registerMechanic('boss',{
   s.flash=Math.max(0,s.flash-dt*1.4);s.pulse+=dt;
   s.lit=s.intro===1?sstep(0,0.7,s.introT)*(1-sstep(2.8,3.5,s.introT)):s.state==='lid'?1:s.state==='dead'?Math.max(0,1-s.deadT/2.2):0;
   if(g.state==='collapse')s.pdead=true;
-  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=3.8;s.open=0;s.light=0;s.red=0;s.seen=false}}
+  if(s.pdead&&g.state==='play'){s.pdead=false;if(s.state==='live'){s.ph='sleep';s.t=0;s.sleepFor=2.8;s.open=0;s.light=0;s.red=0;s.seen=false}}
   if(s.state==='live'){const lv=g.levers.find(l=>l.id===s.lever);
    if(lv&&lv.on){g.lock=false;s.state='lid';s.lidT=0;s.light=0;s.red=0;s.seen=false;Snd.rumble();Snd.creak(80,170,0.22,1.1)}}
   if(s.state==='lid'){
@@ -2298,23 +2300,23 @@ registerMechanic('boss',{
    return}
   if(s.state==='dead'){s.deadT+=dt;return}
   // fuori dalla sala tutto si ferma
-  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.7;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
+  if(P.x<s.arena||P.x>s.xe){s.ph='sleep';s.t=0;s.sleepFor=3.0;s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);s.red=0;s.seen=false;if(s.intro===1){s.intro=2;g.lock=false}return}
   if(g.state!=='play')return;
   // ultimo checkpoint prima della sala: il bambino si ferma, la camera mostra l'occhio per un paio di secondi, poi si torna a giocare
-  if(s.intro===0){const cp=g.cps[g.cpIdx];if(!cp||cp.x*T<s.arena+3*T||P.x<cp.x*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
+  if(s.intro===0){if(P.x<s.arena+3*T){s.cpW=0;return}s.cpW=(s.cpW||0)+dt;if(s.cpW<0.7)return;s.intro=1;s.introT=0;g.lock=true;Snd.rumble();Snd.creak(70,130,0.2,1.3)}
   if(s.intro===1){s.introT+=dt;g.lock=true;const q=s.introT;
    s.open=q<0.9?sstep(0,0.9,q)*0.85:q<2.7?0.85:Math.max(0,0.85-(q-2.7)*1.5);
-   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=4.0;g.lock=false}
+   if(q>3.5){s.intro=2;s.open=0;s.ph='sleep';s.t=0;s.sleepFor=3.0;g.lock=false}
    s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*4));return}
   s.t+=dt;s.aim=lerp(s.aim,Math.atan2(P.y+12-E.y,P.x+6-E.x),Math.min(1,dt*5));
   if(s.ph==='sleep'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);
    if(s.t>=s.sleepFor){s.ph='warn';s.t=0;Snd.creak(60,150,0.22,1.1);Snd.tone(90,300,1.2,0.2,'sawtooth')}}
-  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.45,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
-   if(s.t>=1.45){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
+  else if(s.ph==='warn'){s.open=sstep(0,0.9,s.t)*0.85;s.light=sstep(0,1.15,s.t)*0.32*(0.85+0.15*Math.sin(s.t*26));
+   if(s.t>=1.15){s.ph='gaze';s.t=0;Snd.boom(0.7);Snd.tone(420,120,0.9,0.28,'sawtooth');g.jolt=Math.max(g.jolt||0,3)}}
   else if(s.ph==='gaze'){s.open=1;s.light=Math.min(1,s.light+dt*5);
    if(s.t>0.3&&!s.seen&&!MECH.boss.safe(g,s)){s.seen=true;s.seenT=0;Snd.tone(1100,320,0.22,0.5,'sawtooth')}
-   if(s.t>=1.25){s.ph='close';s.t=0}}
-  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.5){s.ph='sleep';s.t=0;s.sleepFor=4.0}}
+   if(s.t>=1.45){s.ph='close';s.t=0}}
+  else if(s.ph==='close'){s.open=Math.max(0,s.open-dt*3);s.light=Math.max(0,s.light-dt*3);if(s.t>=0.4){s.ph='sleep';s.t=0;s.sleepFor=2.9}}
   if(s.seen){s.seenT+=dt;s.red=Math.min(1,s.red+dt*8);s.light=1;s.open=1;
    if(s.seenT<0.3&&MECH.boss.safe(g,s)){s.seen=false}
    else if(s.seenT>0.3){g.domName='eyes';g.domT=g.time;collapse('gaze')}}
@@ -2743,7 +2745,7 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
   L.solid(173,3,5,5);L.solid(190,10,2,2);                                     // E1: portale, pilastro dell'occhio
   L.clear(200,12,10,3);                                                       // E2: fossa con piattaforma mobile
   return{L,
-   cps:[{x:3,y:12},{x:27,y:12},{x:70,y:12},{x:100,y:12},{x:122,y:12},{x:161,y:12},{x:179,y:12},{x:194,y:12}],exit:{x:226,y:12},
+   cps:[{x:3,y:12},{x:70,y:12},{x:122,y:12},{x:161,y:12},{x:179,y:12}],exit:{x:226,y:12},
    boxes:[{x:28,y:11},{x:165,y:11}],
    levers:[{id:'l2',x:145,y:12},{id:'l5',x:170,y:12},{id:'l6',x:184,y:12}],
    doors:[{id:'d3',x:156,y:8,w:1,h:4,levers:['l2']},{id:'d5',x:175,y:8,w:1,h:4,levers:['l5']}],
@@ -2776,14 +2778,15 @@ registerChapter({id:3,name:'Ritorno',sub:'procrastinazione e loop',theme:{top:'#
    levers:[{id:'la',x:12,y:12},{id:'lbx',x:49,y:12},{id:'lc',x:85,y:7},{id:'e1',x:145,y:12},{id:'e2',x:158,y:10,on:true},{id:'e3',x:171,y:12}],
    lifts:[{id:'LB',x:52,y:12,ty:10,w:2,speed:40,levers:['lbx']}],
    lamps:[{x:6,y:12},{x:117,y:12},{x:140,y:12},{x:226,y:12}],
+   hints:[{x:4,t:'hai rimandato troppe cose. falle, una alla volta.'}],
    mech:{loop:{
     zones:[
-     {x0:9,x1:32,lever:'la',hint:"c'è qualcosa che stai evitando. guarda indietro."},
-     {x0:37,x1:66,plate:'pb',hint:'la cassa deve salire. qualcosa può portarla su.'},
-     {x0:69,x1:101,lever:'lc',hint:'il compito è lassù. aggrappati al bordo.'},
-     {x0:107,x1:127,breath:3.5,lamp:117,hint:'fermati sotto la luce. respira.'},
-     {x0:133,x1:182,need:{e1:1,e2:0,e3:1},hint:'guarda il quadro. acceso, spento, acceso.'},
-     {x0:189,x1:222,plates:['pf1','pf2'],hint:'due piastre, due casse. una è in alto.'}],
+     {x0:9,x1:32,lever:'la',task:'aprire la finestra',hint:'la finestra è chiusa da giorni. la leva è accanto a te.'},
+     {x0:37,x1:66,plate:'pb',task:'mettere via la scatola',hint:'la scatola va portata su, sulla piastra.'},
+     {x0:69,x1:101,lever:'lc',task:'accendere la luce di sopra',hint:'la leva è lassù. aggrappati al bordo.'},
+     {x0:107,x1:127,breath:3.5,lamp:117,task:'fermarsi un momento',hint:'fermati sotto la luce. respira.'},
+     {x0:133,x1:182,need:{e1:1,e2:0,e3:1},task:'raddrizzare i quadri',hint:'guarda il quadro. acceso, spento, acceso.'},
+     {x0:189,x1:222,plates:['pf1','pf2'],task:'fare i bagagli',hint:'due piastre, due casse. una è in alto.'}],
     lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:150,y:12,r:4},{x:176,y:12,r:4},{x:214,y:12,r:4}]},passer:[{}]}};
  }});
 
@@ -2934,7 +2937,7 @@ extendChapter(1,378,{},(o,L)=>{
 });
 // II · Sguardi — la galleria degli sguardi
 extendChapter(2,392,{},(o,L)=>{
- o.cps.push({x:216,y:12},{x:248,y:12},{x:268,y:12},{x:288,y:12});
+ o.cps.push({x:216,y:12},{x:268,y:12},{x:288,y:12});
  L.solid(222,3,24,3);L.solid(231,10,1,2);L.solid(239,10,1,2);o.keys.push({x:235,y:12,g:'B'});
  const lowEye=(x,ph)=>({x,y:6.3,dir:Math.PI/2,sw:0.8,sp:0.8,ph,fov:0.12,range:7});
  o.mech.eyes.push(lowEye(228,0),lowEye(236,2),lowEye(243,4));
@@ -2961,7 +2964,7 @@ extendChapter(3,380,{},(o,L)=>{
  o.levers.push({id:'lG',x:239,y:12,timer:4});o.lifts.push({id:'LC3',x:235,y:12,ty:6,w:2,speed:80,levers:['lG'],inv:true});
  o.levers.push({id:'lC',x:244,y:12,timer:5});L.solid(256,3,5,5);o.doors.push({id:'dC',x:258,y:8,w:1,h:4,levers:['lC']});o.keys.push({x:262,y:12,g:'C'});
  o.boxes.push({x:266,y:11});o.plates.push({id:'pC',x:276,y:12,w:1});L.solid(277,11,1,1);L.solid(282,3,5,5);o.doors.push({id:'dC2',x:284,y:8,w:1,h:4,plates:['pC']});o.keys.push({x:288,y:12,g:'C'});
- o.mech.loop.zones.push({x0:229,x1:300,keys:{g:'C',n:3},hint:'tre frammenti. uno è rimasto indietro.'});
+ o.mech.loop.zones.push({x0:229,x1:300,keys:{g:'C',n:3},task:'finire le tre lettere',hint:'tre frammenti. uno è rimasto indietro.'});
  o.mech.loop.lures.push({x:272,y:12,r:4});
  o.lamps.push({x:240,y:12},{x:320,y:12},{x:326,y:12},{x:374,y:12});o.cps.push({x:328,y:12});
  L.solid(340,11,1,1);L.solid(346,10,1,2);L.solid(351,11,1,1);L.solid(357,10,1,2);L.solid(362,11,1,1);L.solid(367,10,1,2);o.mech.chase={x0:332,x1:370,speed:116,lead:5,kind:'dark'};o.exit={x:376,y:12};
@@ -3989,7 +3992,20 @@ function drawLamp(c,id,x,y,glow,t,seed){
  c.restore();
 }
 // cassa di legno: telaio, tavole con venature, traversa e chiodi. Appoggiata a terra getta un'ombra.
+function drawSuitcase(c,b){
+ const x=b.x,y=b.y,w=b.w,h=b.h;
+ if(b.on)contactShadow(c,x+w/2,y+h,w*0.55,0.4);
+ c.fillStyle='#17110c';c.beginPath();c.roundRect?c.roundRect(x,y+2.5,w,h-2.5,3):c.rect(x,y+2.5,w,h-2.5);c.fill();
+ c.strokeStyle='#0a0705';c.lineWidth=1.6;c.beginPath();c.arc(x+w/2,y+3,w*0.2,Math.PI,0);c.stroke();   // maniglia
+ c.fillStyle='#241a12';c.fillRect(x+1.5,y+4,w-3,(h-4)*0.46);
+ c.strokeStyle='rgba(0,0,0,0.65)';c.lineWidth=1;c.beginPath();c.moveTo(x+1.5,y+h*0.52);c.lineTo(x+w-1.5,y+h*0.52);c.stroke();
+ c.fillStyle='#0a0705';c.fillRect(x+w*0.18,y+3,2.6,h-4);c.fillRect(x+w*0.74,y+3,2.6,h-4);   // cinghie
+ c.fillStyle='rgba(205,198,176,0.42)';c.fillRect(x+w/2-2,y+h*0.5-1.4,4,2.8);c.fillRect(x+w*0.18+0.4,y+h*0.52-1,1.6,2);c.fillRect(x+w*0.74+0.4,y+h*0.52-1,1.6,2);
+ c.fillStyle='#0a0705';for(const [cx,cy] of[[x,y+2.5],[x+w-3,y+2.5],[x,y+h-3],[x+w-3,y+h-3]])c.fillRect(cx,cy,3,3);
+ c.strokeStyle='rgba(220,226,228,0.22)';c.lineWidth=0.7;c.beginPath();c.moveTo(x+0.4,y+h);c.lineTo(x+0.4,y+3);c.lineTo(x+w,y+2.8);c.stroke();
+}
 function drawCrate(c,b){
+ if(G&&G.def&&G.def.id===3){drawSuitcase(c,b);return}
  const x=b.x,y=b.y,w=b.w,h=b.h,sd=hash(b.ox*0.37+b.oy),pad=2.4,ph=(h-pad*2)/3;
  if(b.on)contactShadow(c,x+w/2,y+h,w*0.55,0.4);
  c.fillStyle='#090a0a';c.fillRect(x,y,w,h);
@@ -4034,7 +4050,7 @@ function drawWorld(g){
   const lg=ctx.createRadialGradient(hx,hy,0,hx,hy,r);lg.addColorStop(0,`rgba(255,226,170,${0.6*f})`);lg.addColorStop(1,'rgba(255,226,170,0)');
   ctx.fillStyle=lg;ctx.fillRect(hx-r,hy-r,2*r,2*r)}
  ctx.restore();
- drawTiles(g);drawChasmLips(g);drawWallDressing(g);drawProps(g);
+ drawTiles(g);drawChasmLips(g);drawWallDressing(g);drawProps(g);if(g.def.id===3)drawTaskProps(g);
  for(const l of g.lamps){if(l.noDraw||l.x<g.camX-60||l.x>g.camX+W/sc+60)continue;const on=!(l.cp&&!g.cps[l.i].lit);drawLamp(ctx,g.def.id,l.x,l.y,on?0.9+0.1*Math.sin(g.time*9+l.x):0,g.time,l.x)}
  for(const p of g.plates)drawPlate(ctx,p);
  for(const d of g.doors){const h=d.h*T*(1-d.open);if(h<1)continue;ctx.fillStyle='#050606';
@@ -4049,6 +4065,7 @@ function drawWorld(g){
  // frammenti di luce
  for(const k of g.keys){if(k.got)continue;const by=k.y+Math.sin(g.time*2+k.ph)*2;
   ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(k.x,by,0,k.x,by,26);gl.addColorStop(0,'rgba(255,214,150,0.5)');gl.addColorStop(1,'rgba(255,214,150,0)');ctx.fillStyle=gl;ctx.fillRect(k.x-26,by-26,52,52);ctx.restore();
+  if(g.def.id===3){ctx.save();ctx.translate(k.x,by);ctx.rotate(Math.sin(g.time*1.3+k.ph)*0.18);ctx.fillStyle='#ebe1c8';ctx.fillRect(-7,-4.6,14,9.2);ctx.strokeStyle='rgba(60,48,36,0.7)';ctx.lineWidth=0.7;ctx.beginPath();ctx.moveTo(-7,-4.6);ctx.lineTo(0,1);ctx.lineTo(7,-4.6);ctx.stroke();ctx.fillStyle='rgba(150,40,35,0.75)';ctx.beginPath();ctx.arc(0,1,1.4,0,6.2832);ctx.fill();ctx.restore();continue}
   ctx.save();ctx.translate(k.x,by);ctx.rotate(0.785+Math.sin(g.time*1.3+k.ph)*0.2);ctx.fillStyle='#fbe7bd';ctx.fillRect(-3.4,-3.4,6.8,6.8);ctx.fillStyle='rgba(255,255,255,0.8)';ctx.fillRect(-3.4,-3.4,2.4,2.4);ctx.restore()}
  // il palloncino che aspetta a terra, legato a un sasso
  {const gb=g.gbal;if(gb&&!gb.got){const sw=Math.sin(g.time*1.1)*4,bx=gb.x+sw,by=gb.y-40;
@@ -4132,8 +4149,61 @@ function render(){
    ctx.fillStyle='#000';ctx.fillRect(0,H-hb,W,hb);const bg2=ctx.createLinearGradient(0,H-hb+1,0,H-hb-e);bg2.addColorStop(0,'rgba(0,0,0,0.96)');bg2.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=bg2;ctx.fillRect(0,H-hb-e,W,e+1)}}
  if(g.state==='exit'&&g.ch===1)drawWatcher(g);
  if(g.fade>0){ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}
+ if(g.def&&g.def.id===3&&g.state!=='cine')drawTaskList(g);
  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
 }
+
+// Cap. 3: gli oggetti dei compiti sono riconoscibili: finestra, lampadario, quadri storti, contorni tratteggiati dove va messa la scatola o la valigia
+function drawTaskProps(g){
+ const c=ctx,t=g.time,lv=id=>g.levers.find(l=>l.id===id),fy=12*T;
+ // finestra (leva la): le imposte si aprono e entra una luce pallida
+ {const l=lv('la');if(l){const wx=8.6*T,wy=fy-122,ww=36,wh=58,o=l.on?1:0;l.wo=(l.wo||0)+(o-(l.wo||0))*Math.min(1,0.05);const op=l.wo;
+  c.save();c.fillStyle='#030303';c.fillRect(wx-ww/2-3,wy-3,ww+6,wh+6);
+  const gl=c.createLinearGradient(0,wy,0,wy+wh);gl.addColorStop(0,`rgb(${20+120*op|0},${22+124*op|0},${24+118*op|0})`);gl.addColorStop(1,`rgb(${12+70*op|0},${14+72*op|0},${16+68*op|0})`);c.fillStyle=gl;c.fillRect(wx-ww/2,wy,ww,wh);
+  c.fillStyle='#050505';c.fillRect(wx-1,wy,2,wh);c.fillRect(wx-ww/2,wy+wh*0.5-1,ww,2);
+  const sw=(1-op)*ww/2;c.fillStyle='#0b0b0b';c.fillRect(wx-ww/2,wy,sw,wh);c.fillRect(wx+ww/2-sw,wy,sw,wh);
+  c.strokeStyle='rgba(190,198,200,0.16)';c.lineWidth=0.6;for(let i=1;i<6;i++){c.beginPath();c.moveTo(wx-ww/2,wy+i*wh/6);c.lineTo(wx-ww/2+sw,wy+i*wh/6);c.moveTo(wx+ww/2-sw,wy+i*wh/6);c.lineTo(wx+ww/2,wy+i*wh/6);c.stroke()}
+  if(op>0.02){c.globalCompositeOperation='lighter';const bg=c.createLinearGradient(wx,wy+wh,wx+50,fy);bg.addColorStop(0,`rgba(200,214,220,${0.18*op})`);bg.addColorStop(1,'rgba(200,214,220,0)');c.fillStyle=bg;c.beginPath();c.moveTo(wx-ww/2,wy+wh);c.lineTo(wx+ww/2,wy+wh);c.lineTo(wx+ww/2+70,fy);c.lineTo(wx-ww/2+30,fy);c.closePath();c.fill()}
+  c.restore()}}
+ // lampadario (leva lc): acceso o spento
+ {const l=lv('lc');if(l){const lx=85*T,ly=3*T;l.lo=(l.lo||0)+((l.on?1:0)-(l.lo||0))*0.08;const on=l.lo;
+  c.save();c.strokeStyle='#040404';c.lineWidth=1.2;c.beginPath();c.moveTo(lx,ly);c.lineTo(lx,ly+34);c.stroke();
+  c.fillStyle='#050505';c.beginPath();c.moveTo(lx-11,ly+46);c.lineTo(lx-4,ly+34);c.lineTo(lx+4,ly+34);c.lineTo(lx+11,ly+46);c.closePath();c.fill();
+  c.fillStyle=`rgb(${30+210*on|0},${28+180*on|0},${24+110*on|0})`;c.beginPath();c.arc(lx,ly+46,3.4,0,6.2832);c.fill();
+  if(on>0.02){c.globalCompositeOperation='lighter';const g2=c.createRadialGradient(lx,ly+46,0,lx,ly+46,120);g2.addColorStop(0,`rgba(255,214,150,${0.5*on*(0.9+0.1*Math.sin(t*17))})`);g2.addColorStop(1,'rgba(255,214,150,0)');c.fillStyle=g2;c.fillRect(lx-120,ly-60,240,240)}
+  c.restore()}}
+ // quadri (leve e1, e2, e3): dritti quando lo stato è quello giusto, storti altrimenti
+ for(const [id,want,x] of[['e1',1,145],['e2',0,158],['e3',1,171]]){const l=lv(id);if(!l)continue;
+  const ok=(l.on?1:0)===want,tgt=ok?0:(id==='e2'?-0.26:0.22);l.pa=(l.pa==null?tgt:l.pa)+(tgt-(l.pa==null?tgt:l.pa))*0.07;
+  const px=x*T+(id==='e2'?0:0),py=fy-110,w=30,h=38;
+  c.save();c.translate(px,py-18);c.rotate(l.pa);c.translate(0,18);
+  c.fillStyle='#030303';c.fillRect(-w/2-3,-3,w+6,h+6);c.fillStyle='#14120f';c.fillRect(-w/2,0,w,h);
+  c.fillStyle='#1d1a15';c.beginPath();c.moveTo(-w/2,h*0.62);c.lineTo(-w*0.15,h*0.42);c.lineTo(w*0.1,h*0.58);c.lineTo(w*0.32,h*0.36);c.lineTo(w/2,h*0.56);c.lineTo(w/2,h);c.lineTo(-w/2,h);c.closePath();c.fill();
+  c.strokeStyle=`rgba(220,226,228,${ok?0.34:0.16})`;c.lineWidth=0.8;c.strokeRect(-w/2-2.5,-2.5,w+5,h+5);
+  c.restore();
+  c.strokeStyle='rgba(5,5,5,0.9)';c.lineWidth=0.7;c.beginPath();c.moveTo(px-8,py-30);c.lineTo(px,py-17);c.lineTo(px+8,py-30);c.stroke()}
+ // contorni tratteggiati: qui va messa la scatola o la valigia
+ c.save();c.strokeStyle='rgba(225,228,224,0.35)';c.lineWidth=0.9;c.setLineDash([3,3]);
+ for(const p of g.plates){if(p.on)continue;if(!['pb','pf1','pf2'].includes(p.id))continue;c.strokeRect(p.x+p.w/2-12,p.y-26,24,24)}
+ c.restore();
+}
+
+// Capitolo 3: la lista delle cose rimandate. Ogni zona del loop e' una cosa da fare; quando e' fatta si barra.
+function drawTaskList(g){
+ const lp=g.mech.find(m=>m.name==='loop');if(!lp)return;const zs=lp.s.zones.filter(z=>z.task);if(!zs.length)return;
+ const pc=g.P.x+6,fs=Math.max(11,Math.round(H*0.034)),lh=fs*1.5,x0=Math.round(H*0.045),y0=Math.round(H*0.2),alpha=g.state==='play'||g.state==='collapse'?1:0.5;
+ ctx.save();ctx.font=`italic 500 ${fs}px "Cormorant Garamond",Georgia,serif`;ctx.textAlign='left';if('letterSpacing' in ctx)ctx.letterSpacing='0.5px';
+ ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=8;
+ ctx.fillStyle=`rgba(200,206,206,${0.55*alpha})`;ctx.fillText(L('da fare'),x0,y0);
+ zs.forEach((z,i)=>{const y=y0+lh*(i+1),done=z.done||z.solved,cur=pc>z.x0*T&&pc<z.x1*T,al=(done?0.38:cur?1:0.62)*alpha;
+  ctx.fillStyle=`rgba(214,219,218,${al})`;ctx.shadowBlur=0;ctx.strokeStyle=`rgba(214,219,218,${al})`;ctx.lineWidth=1;
+  const bs=fs*0.62;ctx.strokeRect(x0+0.5,y-bs+1.5,bs,bs);
+  if(done){ctx.beginPath();ctx.moveTo(x0+bs*0.15,y-bs*0.45);ctx.lineTo(x0+bs*0.45,y-bs*0.1+0.5);ctx.lineTo(x0+bs*1.1,y-bs*1.15);ctx.stroke()}
+  ctx.shadowBlur=7;const tx=x0+bs+fs*0.6,txt=L(z.task);ctx.fillText(txt,tx,y);
+  if(done){const w=ctx.measureText(txt).width;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(tx,y-fs*0.3);ctx.lineTo(tx+w,y-fs*0.3);ctx.stroke()}});
+ ctx.restore();if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+}
+
 /* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
 function drawWatcher(g){
  const a=g.stT,op=sstep(3,7.5,a);if(op<=0)return;
