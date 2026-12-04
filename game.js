@@ -1010,9 +1010,10 @@ function wakeEyes(t){
  return lerp(1,0,sstep(6.05,6.3,t))}
 const CINE={
  // Capitolo I: si sveglia, si guarda intorno, attacco di panico, poi respira e si calma.
- risveglio:{len:8.6,
+ risveglio:{len:10.9,
   // fase lenta del risveglio (0..OFF), poi la sequenza originale (panico e respiro) spostata di OFF secondi
   step(g,t0,dt){
+   const rt=t0;t0=t0<4.9?t0:t0<7.0?4.9:t0-2.1;   // tra 4.9 e 7.0 il tempo del vecchio risveglio si ferma: sbadiglio e stiracchiata
    const OFF=2,t=t0-OFF,cw=g.cw||(g.cw={});
    // palpebre dello spettatore: seguono gli occhi del bambino. Poi la scena si schiarisce piano
    const cl=wakeEyes(t0);g.lid=cl*0.68;
@@ -1020,13 +1021,15 @@ const CINE={
    g.haze=0.2*sstep(4.6,5.0,t0)*(1-sstep(5.0,7.6,t0));
    g.T=4;g.guided=false;g.bt=0;
    // suoni del corpo: respiro lento del sonno, stoffa che si muove, un sospiro, la mano sul viso
-   const ev=(k,at,fn)=>{if(!cw[k]&&t0>=at){cw[k]=1;fn()}};
+   const ev=(k,at,fn)=>{if(!cw[k]&&(k[0]==='y'&&k.length===3?rt:t0)>=at){cw[k]=1;fn()}};
    if(t0<3.1){const ph=(t0*0.27)%1;if(ph<0.5&&!cw.in||ph>=0.5&&cw.in){cw.in=ph<0.5;if(Snd.ctx&&Snd.on)Snd.gust(cw.in?240:300,cw.in?520:200,0.022,cw.in?1.3:1.8,0.6,0.1)}}
+   ev('yw1',5.2,()=>{if(rt>=5.2)Snd.gust(220,640,0.034,1.1,0.8,0.1)});ev('yw2',6.2,()=>{Snd.gust(620,160,0.046,1.5,0.7,0.1)});ev('yw3',6.6,()=>Snd.cloth(0.8));
    ev('r1',2.7,()=>Snd.cloth(0.5));ev('r2',3.3,()=>Snd.cloth(0.7));ev('sigh',3.9,()=>Snd.gust(520,180,0.04,1.3,0.7,0.1));
    ev('rub',4.3,()=>{Snd.cloth(0.6);Snd.env(Snd.wb,0,'bandpass',1800,0.02,0.4,0.8,0.1,900)});
    ev('prop',5.6,()=>Snd.cloth(1));ev('sit',6.2,()=>{Snd.cloth(0.9);Snd.thud(0.5)});ev('up',6.9,()=>{Snd.cloth(1.1);Snd.thud(0.8)});
   },
   pose(g,t0){
+   const rt=t0;t0=t0<4.9?t0:t0<7.0?4.9:t0-2.1;
    const OFF=2,t=t0-OFF,wk=wakeEyes(t0);
    // respiro: lentissimo nel sonno (petto che si alza davvero), più corto poi
    const slow=t0<4.4,bph=slow?Math.sin(t0*1.7):Math.sin(t0*2.6),amp=slow?0.06:0.035,br=bph;
@@ -1050,6 +1053,16 @@ const CINE={
    const ea=x=>x*x*(3-2*x);let o=LIE;
    if(t0>=8.2)o={...ST};else for(let i=0;i<K.length-1;i++){const[a,A]=K[i],[b,B]=K[i+1];if(t0>=a&&t0<b){o=lerpPose(A,B,ea((t0-a)/(b-a)));break}}
    o.closed=wk;
+   // sbadiglio e stiracchiata sdraiato: braccia sopra la testa, schiena inarcata, occhi stretti, bocca spalancata
+   {const sA=sstep(4.9,5.6,rt)*(1-sstep(6.5,7.0,rt));
+    if(sA>0.001){const tr=Math.sin(rt*31)*0.28*sstep(5.4,5.8,rt)*(1-sstep(6.1,6.5,rt));
+     const STR={...LIE,lean:-1.53,hipY:-5.1+HB*0.3,fx0:10.8,fy0:-0.4,fx1:11.4,fy1:0,hx0:-9.6+tr,hy0:-13.4+tr,hx1:-5.6,hy1:-12.6-tr,headT:-0.22,chest:1.1+0.04*Math.sin(rt*2)};
+     o=lerpPose(o,STR,sA)}
+    const yw=sstep(5.1,5.7,rt)*(1-sstep(6.2,6.7,rt));o.yawn=yw;o.closed=lerp(o.closed,1,yw*0.95)}
+   // pennica: la testa cade piano e scatta su, gli occhi si richiudono
+   {const nod=sstep(9.0,9.55,rt)*(1-sstep(9.65,9.8,rt));o.headT+=0.28*nod;o.closed=lerp(o.closed,0.85,nod)}
+   // appena in piedi: oscilla ancora un po' e sbatte le palpebre piano
+   if(rt>=10.1){const d=1-sstep(10.1,10.9,rt);o.lean+=0.05*Math.sin((rt-10.1)*3.4)*d;o.closed=Math.max(o.closed,0.55*d*(0.5+0.5*Math.sin((rt-10.1)*5)))}
    // piccoli movimenti involontari: tremolio al risveglio, assestamento quando si alza
    if(t0>=2.9&&t0<5)o.headT+=Math.sin(t0*3.1)*0.02;
    if(t0>=7.2&&t0<9){const w=Math.sin((t0-7.2)*5)*0.04*(1-sstep(8,9,t0));o.lean+=w;o.hipY+=Math.abs(w)*2}
@@ -3615,7 +3628,8 @@ function drawRig(o,col,back,rim,an,fx){
   if(bl>0.5){ctx.fillStyle=k>0.6?'rgba(255,175,155,0.95)':'rgba(255,250,236,0.95)';ctx.beginPath();ctx.arc(ex+0.3,-4.1,0.36+0.12*k,0,6.2832);ctx.fill()}});
  // bocca
  ctx.strokeStyle='#0a0808';ctx.fillStyle='#0a0808';ctx.lineWidth=0.45;ctx.beginPath();
- if(k<0.45){ctx.moveTo(1.6,-0.9);ctx.quadraticCurveTo(2.3,-0.7,3.0,-1.0);ctx.stroke()}
+ if(o.yawn>0.03){ctx.ellipse(2.4,-1.1,0.8+0.7*o.yawn,0.25+1.7*o.yawn,0,0,6.2832);ctx.fill()}
+ else if(k<0.45){ctx.moveTo(1.6,-0.9);ctx.quadraticCurveTo(2.3,-0.7,3.0,-1.0);ctx.stroke()}
  else{ctx.ellipse(2.3,-0.8,0.55,0.35+0.6*k,0,0,6.2832);ctx.fill()}
  ctx.strokeStyle=rim;ctx.lineWidth=0.6;ctx.beginPath();ctx.ellipse(0.2,-5.2,5.3,6.3,0,-2.2,-0.9);ctx.stroke();
  ctx.restore();ctx.restore();
