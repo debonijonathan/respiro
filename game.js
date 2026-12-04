@@ -599,7 +599,7 @@ function doPress(){
  if(G.nearLever&&P.on&&Math.abs(P.vx)<20&&Input.axis()===0){toggleLever(G.nearLever);return}
  P.buf=0.12;
 }
-const DUR={panic:2.6,noise:2.2,gaze:2.4,fall:1.5,crush:2.4};
+const DUR={panic:2.0,noise:1.8,gaze:1.9,fall:1.2,crush:1.7};
 function deathType(){const g=G;if(g.time-g.domT<1.5){if(g.domName==='noise')return'noise';if(g.domName==='eyes')return'gaze'}return'panic'}
 function collapse(type){
  const g=G;if(g.state!=='play')return;type=type||deathType();
@@ -1353,7 +1353,7 @@ registerMechanic('story',{
    const mi=Math.max(1,Math.floor((n-1)/2)),c=cps[mi];let x=Math.round(c.x+2.5);
    while(x>c.x-4&&(g.L.at(x,c.y-1)||g.L.at(x,c.y-2)))x--;
    s.nx=x*T+T/2;s.ny=c.y*T;
-   const li=s.id===2?Math.min(10,n-1):n-1,lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
+   const chm=g.mech.find(m=>m.name==='chase'),lim=chm?chm.s.x0/T-6:1e9;let li=s.id===2?Math.min(10,n-1):n-1;while(li>0&&cps[li].x>=lim)li--;const lc=cps[li];s.cz=[(lc.x-3)*T,(lc.x+5)*T,lc.y*T];
   }
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
@@ -1400,6 +1400,50 @@ registerMechanic('story',{
    ctx.strokeStyle='rgba(70,56,44,0.45)';for(let k=0;k<3;k++){ctx.beginPath();ctx.moveTo(-3,-3+k*3);ctx.lineTo(3,-3+k*3);ctx.stroke()}
    ctx.restore();
   }
+ }
+});
+
+/* ===== Meccanica: inseguimento =====
+   Una minaccia avanza da sinistra: corri, salta gli ostacoli bassi, non fermarti. Se ti prende, riparti dal checkpoint appena prima. */
+registerMechanic('chase',{
+ init(g,d){return{x0:d.x0*T,x1:d.x1*T,sp:d.speed||98,lead:(d.lead||7)*T,kind:d.kind||'noise',on:false,done:false,x:0,t:0,prox:0,out:0}},
+ contrib(g,s){return s.on?{rate:5*s.prox,expo:0.5*s.prox}:{rate:0,expo:0}},
+ update(g,dt,s){
+  if(g.state==='collapse'){s.on=false;s.done=false;s.out=0}
+  if(s.out>0)s.out=Math.max(0,s.out-dt*0.8);
+  if(g.state!=='play')return;
+  const P=g.P,pc=P.x+6;
+  if(pc<s.x0-30){s.on=false;s.done=false}
+  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;Snd.rumble();Snd.boom(0.7);g.jolt=Math.max(g.jolt||0,4)}
+  if(!s.on)return;
+  s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;
+  const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
+  g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
+  if(gap<10){collapse('crush');return}
+  if(pc>=s.x1){s.on=false;s.done=true;s.out=1;Snd.chime()}
+ },
+ drawFront(ctx,g,s){
+  if(!s.on&&s.out<=0)return;
+  const t=g.time,al=s.on?1:s.out,x=s.x,top=-60,bot=g.L.h*T+60,w=s.kind==='bars'?70:150;
+  if(x+10<g.camX-20)return;
+  ctx.save();ctx.globalAlpha=al;
+  const gr=ctx.createLinearGradient(x-w,0,x+6,0);
+  if(s.kind==='bars'){gr.addColorStop(0,'rgba(6,6,8,0)');gr.addColorStop(1,'rgba(6,6,8,0.78)')}
+  else{gr.addColorStop(0,'rgba(4,4,6,0)');gr.addColorStop(0.7,'rgba(4,4,6,0.9)');gr.addColorStop(1,'rgba(2,2,3,1)')}
+  ctx.fillStyle=gr;ctx.fillRect(x-w,top,w+6,bot-top);
+  if(s.kind==='noise'){
+   const f=Math.floor(t*22);
+   for(let k=0;k<46;k++){const y=hash(k*7+f)*g.L.h*T,l=14+hash(k+f*3)*70,xx=x-hash(k*5+f)*w*0.9;ctx.fillStyle=`rgba(235,235,230,${0.08+0.22*hash(k+f)})`;ctx.fillRect(xx,y,l,1+hash(k*3+f)*1.5)}
+   ctx.fillStyle='#020203';ctx.beginPath();ctx.moveTo(x+6,top);for(let y=top;y<=bot;y+=10)ctx.lineTo(x+6-hash(Math.floor(y/10)+f)*9,y);ctx.lineTo(x+6,bot);ctx.fill();
+  }else if(s.kind==='dark'){
+   for(let k=0;k<7;k++){const ey=(0.18+0.12*k)*g.L.h*T%(g.L.h*T),ex=x-18-k*14-Math.sin(t*0.8+k)*6,bl=((t*0.7+k*1.3)%3)<0.12?0.1:1;
+    ctx.fillStyle=`rgba(225,225,205,${0.5*bl})`;for(const dx of[-3.5,3.5]){ctx.beginPath();ctx.ellipse(ex+dx,ey,1.7,2.4*bl,0,0,6.2832);ctx.fill()}}
+  }else{
+   ctx.fillStyle='rgba(8,8,10,0.95)';for(let bx=x-w;bx<=x+4;bx+=14){const sw=Math.sin(t*3+bx*0.2)*0.8;ctx.fillRect(bx+sw,top,3.2,bot-top)}
+   ctx.fillStyle='rgba(200,205,210,0.12)';for(let bx=x-w;bx<=x+4;bx+=14)ctx.fillRect(bx+0.4,top,0.8,bot-top);
+   ctx.fillStyle='rgba(8,8,10,0.95)';ctx.fillRect(x-w,g.L.h*T*0.28,w+6,3);ctx.fillRect(x-w,g.L.h*T*0.62,w+6,3);
+  }
+  ctx.restore();
  }
 });
 
@@ -2426,7 +2470,7 @@ function extendChapter(id,W2,opts,fn){const d=CHAPTERS[id-1],ob=d.build;
   fn(o,L);return o}}
 const gateKeys=(o,L,x,g,top)=>{top=top||12;L.solid(x-2,3,5,top-7);o.doors.push({id:'gate'+g,x,y:top-4,w:1,h:4,keys:{g,n:3}})};
 // I · Rumore — il cantiere
-extendChapter(1,330,{},(o,L)=>{
+extendChapter(1,378,{},(o,L)=>{
  o.cps.push({x:228,y:12},{x:266,y:12},{x:284,y:12});
  o.lifts.push({id:'LH1',x:232,y:12,ty:6,w:2,speed:40,loop:true});
  L.solid(234,6,16,1);o.keys.push({x:248,y:6,g:'A'});
@@ -2435,7 +2479,8 @@ extendChapter(1,330,{},(o,L)=>{
  o.mech.crumble=(o.mech.crumble||[]).concat([{x:271,y:11},{x:273,y:10},{x:275,y:9}]);
  o.mech.noise.push(nz(240,6,5,.4,0,1),nz(246,6,5,.4,2.5,1),nz(263,8,5,.35,1,.9));
  gateKeys(o,L,296,'A');L.clear(302,12,2,3);L.solid(306,10,2,2);
- o.lamps.push({x:241,y:6},{x:300,y:12},{x:318,y:12});o.exit={x:320,y:12};
+ o.lamps.push({x:241,y:6},{x:300,y:12},{x:318,y:12},{x:322,y:12},{x:372,y:12});o.cps.push({x:324,y:12});
+ L.solid(336,11,1,1);L.solid(342,10,1,2);L.solid(347,11,1,1);L.solid(353,10,1,2);L.solid(358,11,1,1);L.solid(363,10,1,2);o.mech.chase={x0:328,x1:368,speed:116,lead:5,kind:'noise'};o.exit={x:374,y:12};
  o.hints.push({x:229,t:'tre frammenti aprono il cancello.'});
 });
 // II · Sguardi — la galleria degli sguardi
@@ -2460,7 +2505,7 @@ extendChapter(2,392,{},(o,L)=>{
 
 });
 // III · Ritorno — la stanza dei rimandi (il loop aiuta a tornare indietro)
-extendChapter(3,332,{},(o,L)=>{
+extendChapter(3,380,{},(o,L)=>{
  o.cps.push({x:226,y:12});
  L.solid(232,6,3,1);o.keys.push({x:233,y:6,g:'C'});
  o.levers.push({id:'lG',x:239,y:12,timer:4});o.lifts.push({id:'LC3',x:235,y:12,ty:6,w:2,speed:80,levers:['lG'],inv:true});
@@ -2468,7 +2513,8 @@ extendChapter(3,332,{},(o,L)=>{
  o.boxes.push({x:266,y:11});o.plates.push({id:'pC',x:276,y:12,w:1});L.solid(277,11,1,1);L.solid(282,3,5,5);o.doors.push({id:'dC2',x:284,y:8,w:1,h:4,plates:['pC']});o.keys.push({x:288,y:12,g:'C'});
  o.mech.loop.zones.push({x0:229,x1:300,keys:{g:'C',n:3},hint:'tre frammenti. uno è rimasto indietro.'});
  o.mech.loop.lures.push({x:272,y:12,r:4});
- o.lamps.push({x:240,y:12},{x:320,y:12});o.exit={x:322,y:12};
+ o.lamps.push({x:240,y:12},{x:320,y:12},{x:326,y:12},{x:374,y:12});o.cps.push({x:328,y:12});
+ L.solid(340,11,1,1);L.solid(346,10,1,2);L.solid(351,11,1,1);L.solid(357,10,1,2);L.solid(362,11,1,1);L.solid(367,10,1,2);o.mech.chase={x0:332,x1:370,speed:116,lead:5,kind:'dark'};o.exit={x:376,y:12};
 });
 // IV · Scadenza — la sala degli ingranaggi (il muro si è fermato)
 extendChapter(4,376,{},(o,L)=>{
@@ -2499,7 +2545,7 @@ extendChapter(5,344,{},(o,L)=>{
  o.hints.push({x:207,t:'una porta si chiude quando l\'altra si apre.',late:1},{x:300,t:'se ti bloccano, fermati e respira.',late:1});
 });
 // VI · Gabbia — ciò che ricresce
-extendChapter(6,372,{},(o,L)=>{
+extendChapter(6,420,{},(o,L)=>{
  o.cps.push({x:212,y:12},{x:232,y:12},{x:252,y:12});
  o.plates.push({id:'pG2',x:236,y:12,w:1});L.solid(242,3,5,5);o.doors.push({id:'dG2',x:244,y:8,w:1,h:4,plates:['pG2'],inv:true});o.keys.push({x:248,y:12,g:'G'});
  o.keys.push({x:251,y:12,g:'G'});o.doors.push({id:'cage',x:251,y:11,w:1,h:1,levers:['lG3']});o.boxes.push({x:264,y:11});o.levers.push({id:'lG3',x:270,y:12});
@@ -2510,7 +2556,8 @@ extendChapter(6,372,{},(o,L)=>{
  L.clear(298,12,7,3);L.clear(318,12,18,3);L.solid(325,12,4,3);
  o.mech.tree=[{x:298,w:7},{x:318,w:7},{x:329,w:7}];
  o.hints.push({x:292,t:"quell'albero pende sul vuoto. spingilo.",late:1},{x:320,t:'un albero per ogni baratro.',late:1});
- o.exit={x:360,y:12};
+ o.cps.push({x:366,y:12});o.lamps.push({x:364,y:12},{x:414,y:12});
+ L.solid(380,11,1,1);L.solid(386,10,1,2);L.solid(391,11,1,1);L.solid(397,10,1,2);L.solid(402,11,1,1);L.solid(407,10,1,2);o.mech.chase={x0:372,x1:410,speed:116,lead:5,kind:'bars'};o.exit={x:416,y:12};
 
 });
 // VII · Marea — l'acqua pesante
