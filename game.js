@@ -418,6 +418,8 @@ function moveX(e,dx,push){
  if(dx===0)return;e.x+=dx;
  forSolids(e,r=>{
   if(!ov(e,r))return;
+  // in piedi sopra una cassa o un ascensore che si muove di un soffio: resta sopra, non farti espellere di lato
+  if((r.isBox||r.ax!==undefined)&&e.vy>=0&&e.y+e.h-r.y>0&&e.y+e.h-r.y<=3.5){e.y=r.y-e.h;e.on=true;return}
   if(push&&r.isBox&&!r.fixed){const bx=r.x;moveX(r,dx,false);if(r.x!==bx)e.pushing=true;if(!ov(e,r))return}
   if(dx>0)e.x=r.x-e.w;else e.x=r.x+r.w;e.hitX=true;
  });
