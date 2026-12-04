@@ -76,8 +76,8 @@ gl = load(src('c_rogers')); put('glass', [gl, pitch(gl, 0.88), pitch(gl, 1.1)] +
 put('beat', [load(src('lunardrive__single-heartbeat'))])
 dr = load(src('lunardrive__drip')); put('drip', [cut(dr, 0, 1.6), pitch(cut(dr, 0, 1.6), 0.88), pitch(cut(dr, 0, 1.6), 1.15), pitch(cut(dr, 0, 1.6), 1.35)])
 qv = lambda n: [load(f) for f in sorted(glob.glob(os.path.join(QV, f'*{n}*.wav')))[:1]] if QV else []
-put('chime', qv('bright-bell') + qv('gentle-reminder-chime') + qv('singing-bowl-strike') + qv('shine-chime'))
-put('ping', qv('glass-ping-notification') + qv('soft-notification'))
+put('chime', [fade(cut(c, 0, 2.0), 0.002, 0.6) for c in qv('bright-bell') + qv('gentle-reminder-chime') + qv('singing-bowl-strike') + qv('shine-chime')])
+put('ping', [fade(cut(c, 0, 1.4), 0.002, 0.4) for c in qv('glass-ping-notification') + qv('soft-notification')])
 put('rewind', [load(src('simplewave'))])
 tt = load(src('starninjas37')); te = events(tt, thr_rel=0.15, gap=0.08, maxlen=0.3); put('clock', [cut(tt, a, b) for a, b, _ in te[:2]] or [tt])
 kj = load(src('sophiehall3535')); put('keys', windows('sophiehall3535', 3, 0.9))
