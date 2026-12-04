@@ -46,7 +46,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     // tutti i suoni devono potersi generare in entrambe le modalità
     for (const lite of [false, true]) {
       R.Snd.setLite(lite);
-      for (const f of ['step', 'land', 'jump', 'crack', 'snap', 'debris', 'swim', 'plunge', 'wade', 'splash', 'cloth', 'thud', 'boom', 'rumble', 'clink', 'drip', 'chime', 'ping']) {
+      for (const f of ['step', 'land', 'jump', 'crack', 'snap', 'debris', 'swim', 'plunge', 'wade', 'splash', 'cloth', 'thud', 'boom', 'rumble', 'clink', 'drip', 'chime', 'ping', 'yawn', 'drag']) {
         try { R.Snd[f](1, 1); } catch (e) { bad.push('Snd.' + f + ' (lite=' + lite + '): ' + e.message); }
       }
     }

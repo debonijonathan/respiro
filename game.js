@@ -282,6 +282,29 @@ const Snd={
  },
  // scatto breve di rumore (l'attacco di un colpo)
  nz(f,vol,dur,q,send){this.env(this.wb,0,'bandpass',f,vol,dur,q||1.5,send==null?0.12:send)},
+ // sbadiglio di un bambino: inspirazione con fiato, "aaah" che cala di tono con un po' di tremolio, poi un sospiro che svuota
+ yawn(v){
+  if(!this.ctx||!this.on)return;v=v||1;const c=this.ctx,t=c.currentTime;
+  // 1) inspirazione
+  this.gust(260,900,0.05*v,0.85,0.9,0.12);
+  // 2) voce: dente di sega filtrata con due formanti (a), tono che sale un poco e poi scende
+  const o=c.createOscillator();o.type='sawtooth';const a=t+0.75,d=1.05;
+  o.frequency.setValueAtTime(230,a);o.frequency.linearRampToValueAtTime(300,a+0.25);o.frequency.exponentialRampToValueAtTime(175,a+d);
+  const lf=c.createOscillator(),lg=c.createGain();lf.frequency.value=5.2;lg.gain.value=7;lf.connect(lg);lg.connect(o.frequency);
+  const f1=c.createBiquadFilter(),f2=c.createBiquadFilter(),g=c.createGain(),mix=c.createGain();
+  f1.type='bandpass';f1.Q.value=5;f1.frequency.setValueAtTime(700,a);f1.frequency.linearRampToValueAtTime(900,a+0.3);f1.frequency.linearRampToValueAtTime(600,a+d);
+  f2.type='bandpass';f2.Q.value=6;f2.frequency.setValueAtTime(1150,a);f2.frequency.linearRampToValueAtTime(1300,a+0.3);f2.frequency.linearRampToValueAtTime(1000,a+d);
+  g.gain.setValueAtTime(0.0001,a);g.gain.linearRampToValueAtTime(0.11*v,a+0.22);g.gain.linearRampToValueAtTime(0.08*v,a+d*0.7);g.gain.linearRampToValueAtTime(0.0001,a+d);
+  o.connect(f1);o.connect(f2);f1.connect(mix);f2.connect(mix);mix.connect(g);this.out(g,0);this.sendTo(g,0.25);
+  o.start(a);lf.start(a);o.stop(a+d+0.05);lf.stop(a+d+0.05);
+  // fiato che accompagna la voce
+  setTimeout(()=>{this.env(this.wb,0,'bandpass',1500,0.03*v,0.9,0.8,0.15,700)},750);
+  // 3) sospiro finale
+  setTimeout(()=>{this.gust(700,200,0.05*v,0.8,0.8,0.12)},1650);
+ },
+ // trascinare una cassa: sfregamento a scatti (attrito che si blocca e scivola) più un fondo sordo
+ drag(v){v=v||1;const r=0.9+Math.random()*0.2;this.creak(380*r,260*r,0.05*v,0.34,0.08);this.env(this.bb,0,'lowpass',240,0.07*v,0.36,0,0.1);this.env(this.wb,0,'bandpass',1100*r,0.012*v,0.3,0.7,0.05,600);
+  if(Math.random()<0.35)this.nz(1800*r,0.02*v,0.015,1.5,0.1)},
  surf(){return SURF[this.ambCh]||'stone'},
  vib(p){try{if(navigator.vibrate&&this.on!==undefined)navigator.vibrate(p)}catch(e){}},
  beat(k){this.vib(10+16*k);const v=0.35+0.4*k,beat=(w,vv)=>{this.tone(68,32,vv,0.24);this.env(this.bb,0,'lowpass',150,vv*0.35,0.12,0,0.12);this.nz(260,vv*0.08,0.02,1,0.05)};
@@ -523,8 +546,6 @@ const Snd={
   if(g.state!=='play')return;
   const S=this;
   // pochi suoni, naturali e lontani; il resto è silenzio
-  if(id===1){S.every('horn',t,18,40,()=>{const f=[311,370][Math.random()<.5?0:1];S.note(f,0.02,0.6,'sawtooth',0.6,null,600);S.note(f*1.26,0.014,0.6,'sawtooth',0.6,null,600)});
-   S.every('siren',t,40,80,()=>S.note(620,0.012,4,'triangle',0.6,900,900))}
   if(id===2){S.every('whisper',t,4,10,()=>{const f=2600+Math.random()*1800;S.env(S.wb,0,'bandpass',f,0.05,0.28,1.6,0.55,f*0.8);setTimeout(()=>S.env(S.wb,0,'bandpass',f*0.9,0.035,0.22,1.6,0.55,f*0.7),260)});
    S.every('door',t,25,50,()=>{S.tone(95,55,0.1,0.5,'sine',0.7);S.env(S.bb,0,'lowpass',220,0.15,0.4,0,0.7)})}
   if(id===3){S.every('tick',t,0.98,1.02,()=>{S.tk=!S.tk;S.env(S.wb,0,'bandpass',S.tk?3200:2600,0.035,0.035,3,0.12);S.tone(S.tk?520:430,S.tk?480:400,0.012,0.05,'sine',0.15)});
@@ -895,7 +916,7 @@ function playerStep(dt,nerv){
   P.vy=Math.min(P.vy+GRAV*dt,640);
   P.pushing=false;moveX(P,P.vx*dt,true);
   g.pushDur=P.pushing?(g.pushDur||0)+dt:Math.max(0,(g.pushDur||0)-dt*4);
-  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);g.effT=(g.effT||0)-dt;if(ef>0.2&&g.effT<=0){g.effT=0.75+0.25*(1-ef);}if(ef>0.25&&Math.random()<dt*7){fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
+  if(P.pushing){g.pushT=(g.pushT||0)+dt;const ef=1-sstep(0.2,2.0,g.pushDur||0);g.effT=(g.effT||0)-dt;if(ef>0.2&&g.effT<=0){g.effT=0.75+0.25*(1-ef);}if(ef>0.25&&Math.random()<dt*7){fxAdd('mote',P.x+6+P.face*-2,P.y+3,-P.face*(6+Math.random()*8),-6-Math.random()*8,0.7,1.2)}if(g.pushT>0.24){g.pushT=0;dust(P,1+(ef>0.4?1:0));Snd.drag(0.7+0.5*ef);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
   const hit=P.hitX;if(P.hitX){P.vx=0;P.hitX=false}
   const was=P.on,vb=P.vy;moveY(P,P.vy*dt);
   if(P.on&&!was&&vb>260){g.an.land=clamp(vb/600,0.25,1);Snd.land();dust(P,3+(vb/150|0));if(vb>570)g.T+=6}
@@ -1080,7 +1101,7 @@ const CINE={
    // suoni del corpo: respiro lento del sonno, stoffa che si muove, un sospiro, la mano sul viso
    const ev=(k,at,fn)=>{if(!cw[k]&&(k[0]==='y'&&k.length===3?rt:t0)>=at){cw[k]=1;fn()}};
    if(t0<3.1){const ph=(t0*0.27)%1;if(ph<0.5&&!cw.in||ph>=0.5&&cw.in){cw.in=ph<0.5;if(Snd.ctx&&Snd.on)Snd.gust(cw.in?240:300,cw.in?520:200,0.022,cw.in?1.3:1.8,0.6,0.1)}}
-   ev('yw1',5.2,()=>{if(rt>=5.2)Snd.gust(220,640,0.034,1.1,0.8,0.1)});ev('yw2',6.2,()=>{Snd.gust(620,160,0.046,1.5,0.7,0.1)});ev('yw3',6.6,()=>Snd.cloth(0.8));
+   ev('yw1',5.1,()=>{if(rt>=5.1)Snd.yawn(1)});ev('yw3',6.6,()=>Snd.cloth(0.8));
    ev('r1',2.7,()=>Snd.cloth(0.5));ev('r2',3.3,()=>Snd.cloth(0.7));ev('sigh',3.9,()=>Snd.gust(520,180,0.04,1.3,0.7,0.1));
    ev('rub',4.3,()=>{Snd.cloth(0.6);Snd.env(Snd.wb,0,'bandpass',1800,0.02,0.4,0.8,0.1,900)});
    ev('prop',5.6,()=>Snd.cloth(1));ev('sit',6.2,()=>{Snd.cloth(0.9);Snd.thud(0.5)});ev('up',6.9,()=>{Snd.cloth(1.1);Snd.thud(0.8)});
