@@ -731,7 +731,7 @@ function hideTut(){const el=$('tut');if(!el.classList.contains('on'))return;el.c
 function showCard(n,t){const c=$('card');c.classList.remove('end');const h='<small>'+L('Capitolo')+' '+n+'</small>'+L(t);c.innerHTML=h;c.classList.add('on');const ref=c.innerHTML;setTimeout(()=>{if(c.innerHTML===ref)c.classList.remove('on')},3200)}
 
 /* ===== Azioni ===== */
-function toggleLever(l){l.on=!l.on;if(l.timer)l.t=l.on?l.timer:0;Snd.click();G.T=Math.max(0,G.T-5)}
+function toggleLever(l){l.on=!l.on;if(l.timer)l.t=l.on?l.timer:0;G.T=Math.max(0,G.T-5);G.pullT=0.95;G.pullK=0;G.pullL=l;G.P.face=l.x>=G.P.x+6?1:-1}
 // frammenti raccolti di un gruppo (anche le lanterne che ne valgono uno)
 function gotKeys(g,grp){let n=g.keys.filter(k=>k.g===grp&&k.got).length;for(const m of g.mech)if(m.name==='lantern')n+=m.s.a.filter(l=>l.lit&&l.key===grp).length;return n}
 function doPress(){
@@ -784,7 +784,7 @@ function playerStep(dt,nerv){
   P.snT-=dt;if(P.snT<0){P.snT=lerp(4,1.2,nerv)+Math.random()*2;if(nerv>0.25&&ax)P.stumble=0.16}
   P.stumble=Math.max(0,P.stumble-dt);
   const crawl=P.on&&(solidAt(P.x+2,P.y-3)||solidAt(P.x+P.w-2,P.y-3));P.cr=(P.cr||0)+((crawl?1:0)-(P.cr||0))*Math.min(1,dt*9);
-  const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55:1)*(1-0.22*P.cr);
+  const tgt=ax*SPEED*(P.stumble>0?0.35:1)*(1+nerv*0.1*Math.sin(g.time*23))*(P.pushing?0.55*(0.3+0.7*sstep(0.15,1.4,g.pushDur||0)):1)*(1-0.22*P.cr);
   const acc=(ax?(P.on?1300:950):(P.on?1700:200))*(1-0.45*nerv);   // anche in aria si ripartisce senza ritardo
   P.vx+=clamp(tgt-P.vx,-acc*dt,acc*dt);
   if(ax)P.face=ax>0?1:-1;
@@ -796,6 +796,8 @@ function playerStep(dt,nerv){
   if(P.buf>0&&P.coy>0){P.vy=-JUMP*(1-0.05*nerv*Math.random());P.buf=0;P.coy=0;P.on=false;Snd.jump()}
   P.vy=Math.min(P.vy+GRAV*dt,640);
   P.pushing=false;moveX(P,P.vx*dt,true);
+  g.pushDur=P.pushing?(g.pushDur||0)+dt:Math.max(0,(g.pushDur||0)-dt*4);
+  if(P.pushing){g.pushT=(g.pushT||0)+dt;if(g.pushT>0.24){g.pushT=0;dust(P,1);Snd.gust(110,190,0.025,0.3,1.3,0.04);g.jolt=Math.max(g.jolt||0,0.35)}}else g.pushT=0.2;
   const hit=P.hitX;if(P.hitX){P.vx=0;P.hitX=false}
   const was=P.on,vb=P.vy;moveY(P,P.vy*dt);
   if(P.on&&!was&&vb>260){g.an.land=clamp(vb/600,0.25,1);Snd.land();dust(P,3+(vb/150|0));if(vb>570)g.T+=6}
@@ -861,6 +863,8 @@ function step(dt){
  g.light=light;g.shelter=sh;
  g.nearLever=null;
  if(P.mode==='normal')for(const l of g.levers)if(Math.abs(l.x-pc)<20&&Math.abs(l.y-(P.y+P.h))<30)g.nearLever=l;
+ for(const l of g.levers){const ta=(l.on?1:-1),pa=l.a==null?ta:l.a;l.a=pa+(ta-pa)*Math.min(1,dt*(g.pullL===l&&g.pullT>0?(0.95-g.pullT<0.25?0.4:0.95-g.pullT<0.62?2.6:9):9))}
+ if(g.pullT>0){g.pullT-=dt;const l=g.pullL;if(l&&g.state==='play'){const tx=l.x-9*P.face;P.x+=clamp(tx-P.x,-50*dt,50*dt);P.vx=0;if(g.pullT<0.33&&!g.pullK){g.pullK=1;Snd.click();g.jolt=Math.max(g.jolt||0,1.2);dust(P,2)}}if(g.pullT<=0)g.pullK=0}
  if(g.state==='play')playerStep(dt,nerv);
  else if(g.state==='collapse')collapseStep(dt);
  else if(g.state==='ending')endingStep(g,dt);
@@ -1594,13 +1598,32 @@ registerMechanic('chase',{
   if(g.state!=='play')return;
   const P=g.P,pc=P.x+6;
   if(pc<s.x0-30){s.on=false;s.done=false}
-  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;Snd.rumble();Snd.boom(0.7);g.jolt=Math.max(g.jolt||0,4)}
+  if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
   s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
   if(gap<10){collapse(s.kind==='bars'?'crush':s.kind==='dark'?'panic':'noise');return}
   if(pc>=s.x1){s.on=false;s.done=true;s.out=1;Snd.chime()}
+ },
+ // la causa del rumore che arriva: una tromba da cantiere sul palo. Prima si accende, poi urla e il muro nasce da lì
+ drawBack(ctx,g,s){
+  if(s.kind!=='noise')return;
+  const hx=s.x0-s.lead,gy=12*T,top=gy-7.2*T;if(s.x0<g.camX-60||hx>g.camX+W/sc+60)return;
+  // il filo teso: dal palo della tromba fino a un picchetto sul sentiero. Quando lo urti, scatta la tromba.
+  {const fired=s.on||s.done||s.out>0,px=s.x0;ctx.save();ctx.strokeStyle='rgba(8,8,9,0.9)';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(hx+2,gy-3);
+   if(!fired){ctx.lineTo(px,gy-3.5)}else{ctx.quadraticCurveTo(hx+(px-hx)*0.5,gy-1+Math.sin(g.time*9)*1.5,px-26,gy-2)}ctx.stroke();
+   ctx.fillStyle='#050606';ctx.save();ctx.translate(px,gy);if(fired)ctx.rotate(-0.9);ctx.fillRect(-1.2,-8,2.4,8);ctx.beginPath();ctx.arc(0,-8.6,2.2,0,6.2832);ctx.fill();ctx.restore();
+   if(!fired){ctx.fillStyle='rgba(215,222,224,0.35)';ctx.fillRect(px-0.6,gy-8.4,1.2,1.2)}ctx.restore()}
+  if(hx<g.camX-60)return;
+  const t=g.time,pc=g.P.x+6,near=clamp(1-(s.x0-pc)/(10*T),0,1),blare=s.on&&s.t<5?1-s.t/5:0;
+  ctx.save();ctx.fillStyle='#050606';ctx.fillRect(hx-2,top,4,gy-top);ctx.fillRect(hx-9,gy-4,18,4);
+  ctx.fillRect(hx-5,top-5,10,10);
+  for(let k=0;k<2;k++){const y=top-3+k*7;ctx.beginPath();ctx.moveTo(hx+4,y);ctx.lineTo(hx+17,y-4.5);ctx.lineTo(hx+17,y+4.5);ctx.lineTo(hx+4,y+2);ctx.closePath();ctx.fill();ctx.fillStyle='rgba(220,226,228,0.22)';ctx.fillRect(hx+4,y-0.3,13,0.7);ctx.fillStyle='#050606'}
+  const lamp=s.on?0.5+0.5*Math.sin(t*14):near*(0.5+0.5*Math.sin(t*3+near*6))*0.9;
+  if(lamp>0.05){const gl=ctx.createRadialGradient(hx,top-9,0,hx,top-9,34);gl.addColorStop(0,`rgba(235,60,40,${0.6*lamp})`);gl.addColorStop(1,'rgba(235,60,40,0)');ctx.fillStyle=gl;ctx.fillRect(hx-36,top-46,72,72);ctx.fillStyle=`rgba(255,${90+60*lamp|0},60,${0.5+0.5*lamp})`;ctx.beginPath();ctx.arc(hx,top-9,2.2,0,6.2832);ctx.fill()}
+  if(blare>0){for(let k=0;k<4;k++){const ph=((s.t*1.1+k/4)%1),r=8+ph*130;ctx.strokeStyle=`rgba(225,228,225,${0.4*(1-ph)*blare})`;ctx.lineWidth=1.3;ctx.beginPath();ctx.arc(hx+10,top,r,-0.9,0.9);ctx.stroke()}}
+  ctx.restore();
  },
  drawFront(ctx,g,s){
   if(!s.on&&s.out<=0)return;
@@ -2939,7 +2962,8 @@ function groundPose(g){
  const P=g.P,an=g.an,k=g.k,ph=P.walk,run=an.run,t=g.time,idle=1-run,o={};
  const br=Math.sin(t*(1.6+2.5*k))*0.5;
  o.hipY=-8.4-Math.abs(Math.sin(ph))*1.1*run+br*0.25*idle+1.5*k;
- o.lean=0.04+0.2*run+0.22*k+an.push*0.3;
+ const eff=an.push*(1-sstep(0.15,1.4,g.pushDur||0));   // all'inizio la cassa è pesante: il bambino fa fatica
+ o.lean=0.04+0.2*run+0.22*k+an.push*(0.34+0.07*Math.sin(ph*2))+eff*0.2;o.hipY+=an.push*1.5+eff*(1.3+Math.sin(t*38)*0.4);
  for(let i=0;i<2;i++){
   const s=Math.sin(ph+i*Math.PI),c=Math.cos(ph+i*Math.PI),st=5.8*run*(1-0.4*an.push);
   o['fx'+i]=s*st+(i?1.5:-1.3)*idle*(1-0.5*k);o['fy'+i]=-Math.max(0,c)*3.4*run;
@@ -2947,7 +2971,7 @@ function groundPose(g){
  const shy=o.hipY-8;
  for(let i=0;i<2;i++){
   const a=Math.sin(ph+(1-i)*Math.PI)*run;let hx=1+a*5.5,hy=shy+6.6-Math.abs(a)*0.8;
-  hx=lerp(hx,3.2,k*0.8);hy=lerp(hy,shy+4,k*0.8);hx=lerp(hx,7.2,an.push);hy=lerp(hy,shy+1.2,an.push);
+  hx=lerp(hx,3.2,k*0.8);hy=lerp(hy,shy+4,k*0.8);hx=lerp(hx,7.2+eff*1.4,an.push);hy=lerp(hy,shy+1.2+eff*1.2,an.push);
   o['hx'+i]=hx;o['hy'+i]=hy;
  }
  o.headT=0.05+0.28*k+Math.sin(t*0.7)*0.04*idle;o.chest=1+0.025*br;
@@ -3074,6 +3098,11 @@ function drawPlayer(g){
  else if(P.mode!=='normal')o=hangPose(g);
  else{o=groundPose(g);if(an.air>0.02)o=lerpPose(o,airPose(g),an.air);if(an.br>0.02)o=lerpPose(o,breathPose(g),an.br);if(P.cr>0.02)o=lerpPose(o,crawlPose(g),Math.min(1,P.cr))}
  if(g.state==='ending'){const e=g.endT,up=sstep(8.6,10,e)*(1-sstep(17,19,e)),hand=sstep(8.4,9.2,e)*(1-sstep(12.5,14,e));o=Object.assign({},o);o.headT=lerp(o.headT,-0.38,up);o.lean=lerp(o.lean,-0.02,up);o.hx1=lerp(o.hx1,1.5,hand);o.hy1=lerp(o.hy1,o.hipY-19,hand)}
+ if(!D&&g.pullT>0&&g.pullL&&P.mode==='normal'&&g.state==='play'){const l=g.pullL,a=l.a==null?1:l.a,ang=a*0.65,e=0.95-g.pullT,tx=l.x+18*Math.sin(ang),ty=l.y-5.6-18*Math.cos(ang),mx=l.x+9*Math.sin(ang),my=l.y-5.6-9*Math.cos(ang),k=sstep(0,0.18,e)*(1-sstep(0,0.2,0.2-g.pullT)),rel=(l.on?1:-1)*P.face;
+  o=Object.assign({},o);
+  // due mani sull'asta: una in alto, una più in basso. Il corpo si carica nella direzione in cui spinge la leva.
+  o.hx0=lerp(o.hx0,(tx-(P.x+6))*P.face,k);o.hy0=lerp(o.hy0,ty-(P.y+P.h)+1,k);o.hx1=lerp(o.hx1,(mx-(P.x+6))*P.face,k*0.9);o.hy1=lerp(o.hy1,my-(P.y+P.h)+1,k*0.9);
+  const eff=Math.sin(clamp(e/0.8,0,1)*3.14);o.lean=lerp(o.lean,0.06+0.34*rel*eff,k);o.headT=lerp(o.headT,0.3,k);o.hipY=lerp(o.hipY,o.hipY+1.6*eff,k)}
  if(!D)g.lastPose=o;
  if(!D||D.type==='panic'){ctx.scale(1+0.12*an.land,1-0.16*an.land)}
  ctx.globalAlpha=alpha;
@@ -3811,7 +3840,7 @@ function drawCrate(c,b){
 }
 // leva: base smussata imbullonata, perno, impugnatura con pomolo
 function drawLever(c,l,g){
- const x=l.x,y=l.y,tx=x+(l.on?11:-11),ty=y-20;
+ const x=l.x,y=l.y,a=l.a==null?(l.on?1:-1):l.a,ang=a*0.65,tx=x+18*Math.sin(ang),ty=y-5.6-18*Math.cos(ang);
  contactShadow(c,x,y,10,0.32);
  c.fillStyle='#050606';c.beginPath();c.moveTo(x-8.5,y);c.lineTo(x-7,y-4.8);c.lineTo(x+7,y-4.8);c.lineTo(x+8.5,y);c.closePath();c.fill();
  c.fillStyle='rgba(220,226,228,0.2)';c.fillRect(x-6.6,y-4.8,13.2,0.8);
