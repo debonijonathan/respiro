@@ -544,17 +544,31 @@ const AMB={1:[['lowpass',650,0.7,0.022],['lowpass',120,0.7,0.07]],2:[['bandpass'
  7:[['lowpass',1300,0.5,0.05],['lowpass',380,0.5,0.1]],8:[['lowpass',520,0.5,0.012],['lowpass',100,0.7,0.015]]};
 
 
-/* Capitolo III · Dopo: testi */
-Object.assign(TR.en,{'Dopo':'Later','procrastinazione':'procrastination','hai smesso di rimandare. almeno questa volta.':'you stopped putting things off. at least this once.','qualcosa va fatto. ma non adesso.':'something needs doing. but not now.','la leva è lassù. prova la scala.':'the lever is up there. try the ladder.','il divano è vuoto.':'the sofa is empty.','qualcuno ti ha seguito.':'someone followed you.','ancora cinque minuti.':'five more minutes.','sono i tuoi occhi.':'those are your eyes.','ogni «dopo» lo ha fatto crescere.':'every "later" made him grow.','ho dormito abbastanza.':'i have slept enough.','farlo adesso':'doing it now','ok. adesso.':'ok. now.'});
-Object.assign(TR.fr,{'Dopo':'Plus tard','procrastinazione':'procrastination','hai smesso di rimandare. almeno questa volta.':'tu as cessé de remettre à plus tard. cette fois au moins.','qualcosa va fatto. ma non adesso.':'il y a quelque chose à faire. mais pas maintenant.','la leva è lassù. prova la scala.':'le levier est là-haut. essaie l\'échelle.','il divano è vuoto.':'le canapé est vide.','qualcuno ti ha seguito.':'quelqu\'un t\'a suivi.','ancora cinque minuti.':'encore cinq minutes.','sono i tuoi occhi.':'ce sont tes yeux.','ogni «dopo» lo ha fatto crescere.':'chaque « plus tard » l\'a fait grandir.','ho dormito abbastanza.':'j\'ai assez dormi.','farlo adesso':'le faire maintenant','ok. adesso.':'ok. maintenant.'});
-Object.assign(TR.de,{'Dopo':'Später','procrastinazione':'Aufschieben','hai smesso di rimandare. almeno questa volta.':'du hast aufgehört, es aufzuschieben. wenigstens dieses Mal.','qualcosa va fatto. ma non adesso.':'etwas muss getan werden. aber nicht jetzt.','la leva è lassù. prova la scala.':'der Hebel ist da oben. versuch die Leiter.','il divano è vuoto.':'das Sofa ist leer.','qualcuno ti ha seguito.':'jemand ist dir gefolgt.','ancora cinque minuti.':'noch fünf Minuten.','sono i tuoi occhi.':'das sind deine Augen.','ogni «dopo» lo ha fatto crescere.':'jedes „später“ hat ihn wachsen lassen.','ho dormito abbastanza.':'ich habe genug geschlafen.','farlo adesso':'es jetzt tun','ok. adesso.':'ok. jetzt.'});
+/* Capitolo III · Rimando: testi */
+const T3={
+ 'Rimando':['Put Off','Remise','Aufschub'],
+ 'procrastinazione':['procrastination','procrastination','Aufschieben'],
+ 'hai smesso di rimandare. almeno questa volta.':['you stopped putting things off. at least this once.','tu as cessé de remettre à plus tard. cette fois au moins.','du hast aufgehört, es aufzuschieben. wenigstens dieses Mal.'],
+ 'il prossimo treno parte domani.':['the next train leaves tomorrow.','le prochain train part demain.','der nächste Zug fährt morgen.'],
+ 'premi la piastra. poi aspetta: il ponte arriva da solo.':['press the plate. then wait: the bridge comes on its own.','appuie sur la plaque. puis attends : le pont arrive tout seul.','tritt auf die Platte. dann warte: die Brücke kommt von allein.'],
+ 'ogni ponte dura poco.':['every bridge lasts only a while.','chaque pont ne dure pas longtemps.','jede Brücke hält nur kurz.'],
+ 'i gradini compaiono uno alla volta. sali.':['the steps appear one at a time. climb.','les marches apparaissent une à une. monte.','die Stufen erscheinen nacheinander. steig hinauf.'],
+ 'non svegliarli.':['don\'t wake them.','ne les réveille pas.','weck sie nicht auf.'],
+ 'qualcuno ti aspetta.':['someone is waiting for you.','quelqu\'un t\'attend.','jemand wartet auf dich.'],
+ 'PARTENZE':['DEPARTURES','DÉPARTS','ABFAHRT'],'DOMANI':['TOMORROW','DEMAIN','MORGEN'],'ORA':['NOW','MAINTENANT','JETZT'],
+ 'domani parte.':['it leaves tomorrow.','il part demain.','er fährt morgen.'],
+ 'lo dicevo anch\u2019io.':['i used to say that too.','je disais ça aussi.','das habe ich auch immer gesagt.'],
+ 'corri.':['run.','cours.','lauf.'],
+ 'sei tu. tra molti domani.':['it\'s you. many tomorrows from now.','c\'est toi. après bien des demains.','das bist du. viele Morgen später.'],
+ 'aspetta ancora il momento giusto.':['still waiting for the right moment.','il attend encore le bon moment.','wartet noch immer auf den richtigen Moment.']};
+for(const k in T3){TR.en[k]=T3[k][0];TR.fr[k]=T3[k][1];TR.de[k]=T3[k][2]}
 
 /* ===== Registro capitoli e meccaniche (punti di estensione) ===== */
 const CHAPTERS=[],MECH={};
 const registerChapter=d=>{CHAPTERS[d.id-1]=d};
 const registerMechanic=(n,impl)=>{MECH[n]=impl};
 const SLOTS=[
- ['Rumore','sovraccarico sensoriale'],['Sguardi','giudizio'],['Dopo','procrastinazione'],['Scadenza','urgenza'],
+ ['Rumore','sovraccarico sensoriale'],['Sguardi','giudizio'],['Rimando','procrastinazione'],['Scadenza','urgenza'],
  ['Eco','ruminazione'],['Gabbia','evitamento'],['Marea','panico'],['Respiro','accettazione']];
 
 /* ===== Livello a tile (builder a mini-DSL) ===== */
@@ -1041,11 +1055,11 @@ const CINE={
    const slow=t0<4.4,bph=slow?Math.sin(t0*1.7):Math.sin(t0*2.6),amp=slow?0.06:0.035,br=bph;
    const CH=1+amp*br,HB=0.12*br*(slow?1:0.6);
    // sdraiato sulla schiena: busto disteso all'indietro, gambe lungo il suolo, braccia abbandonate
-   const LIE={hipY:-4.6+HB*0.4,lean:-1.47,fx0:9.2,fy0:-0.6,fx1:9.8,fy1:0,hx0:-4,hy0:-1.2,hx1:-7.5,hy1:-0.8,headT:0.3,chest:CH,closed:1};
+   const LIE={hipY:-4.6+HB*0.4,lean:-1.6,fx0:9.2,fy0:-0.6,fx1:9.8,fy1:0,hx0:-4,hy0:-1.2,hx1:-7.5,hy1:-0.8,headT:0.3,chest:CH,closed:1};
    const SLEEP2={...LIE,headT:0.36,hx0:-4.6,hy0:-0.8,fx1:9.9,hx1:-7.9};
    // si agita: testa che gira, ginocchio che si piega, la mano scivola verso il viso
-   const STIR1={...LIE,headT:0.08,fx1:8.0,fy1:-0.9,hx0:-6.4,hy0:-3.0,hx1:-7.8,hy1:-1.2,lean:-1.45};
-   const STIR2={...LIE,headT:0.52,fx0:8.6,fx1:7.2,fy1:-1.6,hx0:-4.8,hy0:-1.4,hx1:-7.0,hy1:-0.9,lean:-1.49,hipY:-4.8+HB*0.3};
+   const STIR1={...LIE,headT:0.08,fx1:8.0,fy1:-0.9,hx0:-6.4,hy0:-3.0,hx1:-7.8,hy1:-1.2,lean:-1.58};
+   const STIR2={...LIE,headT:0.52,fx0:8.6,fx1:7.2,fy1:-1.6,hx0:-4.8,hy0:-1.4,hx1:-7.0,hy1:-0.9,lean:-1.6,hipY:-4.8+HB*0.3};
    // si stropiccia gli occhi: mano sul viso
    const RUB={...LIE,headT:0.22,fx1:7.6,fy1:-1.2,hx0:-13.2+Math.sin(t0*9)*0.5,hy0:-8.8+Math.cos(t0*8)*0.4,hx1:-7.4,hy1:-1.0,closed:0.85};
    const LOOK={...LIE,headT:-0.16,fx1:8.4,fy1:-0.6,hx0:-5.2,hy0:-1.2,closed:0};
@@ -1141,8 +1155,8 @@ function drawBoatHull(l,g){const t=g.time,x=l.x,y=l.y+Math.sin(t*1.6)*0.7,w=l.w;
  ctx.strokeStyle='#0b0908';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x+w*0.25,y-1);ctx.lineTo(x+w*0.95,y+12);ctx.stroke();
  ctx.fillStyle='#0b0908';ctx.beginPath();ctx.ellipse(x+w*0.98,y+13,2.2,4,0.6,0,6.2832);ctx.fill();
 }
-function focusX(g){const P=g.P;if(g.state==='cine'&&g.cine==='dopo'){const m=g.mech.find(q=>q.name==='dopo');if(m)return(P.x+6+m.s.xd)/2}if(g.state==='cine'&&g.cine==='mostro'){const m=g.mech.find(q=>q.name==='monster');if(m)return(P.x+6+m.s.x)/2}return P.x+6}
-function startCine(g,name){g.state='cine';g.cine=name;g.cineT=0;g.cf1=g.cf2=0;g.cw={};g.lid=0;g.haze=0;g.fade=(name==='mostro'||name==='ingresso'||name==='dopo')?0:1;hideTut();if(name==='risveglio'){g.P.x=Math.max(20,g.P.x-34);resetBalloons(g);camera(0,true)}}
+function focusX(g){const P=g.P;if(g.state==='cine'&&g.cine==='attesa'){const m=g.mech.find(q=>q.name==='stazione');if(m)return(P.x+6+m.s.xd)/2}if(g.state==='cine'&&g.cine==='mostro'){const m=g.mech.find(q=>q.name==='monster');if(m)return(P.x+6+m.s.x)/2}return P.x+6}
+function startCine(g,name){g.state='cine';g.cine=name;g.cineT=0;g.cf1=g.cf2=0;g.cw={};g.lid=0;g.haze=0;g.fade=(name==='mostro'||name==='ingresso'||name==='attesa')?0:1;hideTut();if(name==='risveglio'){g.P.x=Math.max(20,g.P.x-34);resetBalloons(g);camera(0,true)}}
 function cineStep(g,dt){const C=CINE[g.cine];g.cineT+=dt;C.step(g,g.cineT,dt);const P=g.P;P.vx=0;P.vy=Math.min(P.vy+GRAV*dt,640);moveY(P,P.vy*dt);
  if(g.cineT>=C.len){g.state='play';g.guided=false;g.bt=0;g.T=Math.min(g.T,4);g.fade=0;C.end(g)}}
 // frasi di collegamento: l'ultima cosa che vedi di un capitolo apre il successivo
@@ -2120,16 +2134,35 @@ function drawKeeper(ctx,g,s){
   ctx.strokeStyle=RIM;ctx.lineWidth=0.7;ctx.beginPath();for(let i=0;i<7;i++){const bx=cx-70+i*26+((i*37)%11),by=fl-3-(i%3);ctx.moveTo(bx,by);ctx.lineTo(bx+22*k,by-2+((i*7)%5))}ctx.stroke()}
  ctx.restore()}
 
+// la lancetta dei secondi, enorme: avanza a scatti. Quando il tempo finisce, si ferma e cade
+function drawHand(ctx,g,s){
+ const fl=12*T,t=g.time,fin=s.fin>=0,f=fin?s.fin:0,x=fin?s.fxp:s.x,top=-40;
+ const fall=fin?sstep(0.9,1.8,f):0,al=fin?1-sstep(3.2,4.4,f):1;if(al<=0.01)return;
+ ctx.save();ctx.globalAlpha=al;
+ // la scia scura dietro la lancetta
+ if(!fin){const gr=ctx.createLinearGradient(x-260,0,x,0);gr.addColorStop(0,'rgba(2,2,3,0)');gr.addColorStop(1,'rgba(2,2,3,0.96)');ctx.fillStyle=gr;ctx.fillRect(x-260,top,260,fl-top+40)}
+ ctx.translate(x,fl);ctx.rotate(-fall*1.5708);
+ const h=fl-top;
+ ctx.fillStyle='#030304';ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(-6,-h*0.78);ctx.lineTo(0,-h-14);ctx.lineTo(6,-h*0.78);ctx.lineTo(9,0);ctx.closePath();ctx.fill();
+ ctx.beginPath();ctx.arc(0,-h*0.22,16,0,6.2832);ctx.fill();   // il contrappeso
+ ctx.beginPath();ctx.arc(0,-h*0.62,10,0,6.2832);ctx.fill();    // l'occhiello
+ ctx.strokeStyle='rgba(235,205,160,0.45)';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(8,0);ctx.lineTo(5.4,-h*0.78);ctx.lineTo(0.6,-h-12);ctx.stroke();
+ ctx.beginPath();ctx.arc(0,-h*0.22,16,-0.9,0.5);ctx.stroke();
+ ctx.fillStyle='rgba(60,50,40,0.9)';ctx.beginPath();ctx.arc(0,-h*0.62,4.5,0,6.2832);ctx.fill();
+ ctx.restore()}
+
 registerMechanic('chase',{
  init(g,d){return{x0:d.x0*T,x1:d.x1*T,sp:d.speed||98,lead:(d.lead||7)*T,kind:d.kind||'noise',on:false,done:false,x:0,t:0,prox:0,out:0,ph:0,fin:-1,fxp:0}},
  contrib(g,s){return s.on?{rate:5*s.prox,expo:0.5*s.prox}:{rate:0,expo:0}},
  update(g,dt,s){
   if(g.state==='collapse'){s.on=false;s.done=false;s.out=0;s.fin=-1;g.focus=null}
   if(s.out>0)s.out=Math.max(0,s.out-dt*0.8);
-  if(s.kind==='dopo'&&s.fin>=0&&(g.state==='play'||g.state==='exit')){ // il Dopo si arrende: si fa piccolo, come il bambino che e'
+  if(s.kind==='lancetta'&&s.fin>=0&&(g.state==='play'||g.state==='exit')){ // la lancetta si ferma, esita, e cade all'indietro
    const was=s.fin;s.fin+=dt;g.T=Math.max(0,g.T-dt*14);
-   if(was<0.1&&s.fin>=0.1)Snd.creak(70,40,0.08,1.6);if(was<2.6&&s.fin>=2.6)Snd.chime();if(was<4.4&&s.fin>=4.4){Snd.chime();for(let i=0;i<16;i++)fxAdd('mote',s.fxp+(Math.random()-.5)*14,12*T-14-Math.random()*10,(Math.random()-.5)*30,-10-Math.random()*30,1.6,1.2)}
-   g.focus={x:(s.fxp+g.P.x+6)/2,k:sstep(0.1,0.8,s.fin)*(1-sstep(5.6,6.8,s.fin))};if(s.fin>7)g.focus=null}
+   if(was<0.3&&s.fin>=0.3)Snd.creak(70,40,0.08,1.4);
+   if(was<1.7&&s.fin>=1.7){Snd.boom(0.8);Snd.crack();g.jolt=Math.max(g.jolt||0,6);for(let i=0;i<20;i++)fxAdd('dust',s.fxp-40+(Math.random()-.5)*90,12*T-4,(Math.random()-.5)*80,-Math.random()*36,1.2,3)}
+   if(was<3.4&&s.fin>=3.4)Snd.chime();
+   g.focus={x:s.fxp-30,k:sstep(0.1,0.6,s.fin)*(1-sstep(3.0,4.2,s.fin))};if(s.fin>4.4)g.focus=null}
   else if(s.fin>=0&&(g.state==='play'||g.state==='exit')){ // il Custode crolla: la camera lo inquadra un attimo
    const was=s.fin;s.fin+=dt;
    if(was<0.05&&s.fin>=0.05)Snd.creak(90,45,0.1,1.3);
@@ -2140,13 +2173,12 @@ registerMechanic('chase',{
   if(pc<s.x0-30){s.on=false;s.done=false;s.fin=-1}
   if(!s.on&&!s.done&&pc>=s.x0&&pc<s.x1-90){s.on=true;s.x=pc-s.lead;s.t=0;s.pg=0;if(s.kind!=='noise')Snd.rumble();Snd.boom(0.7);if(s.kind==='noise')Snd.note(311,0.05,1.4,'sawtooth',0.5,null,700);g.jolt=Math.max(g.jolt||0,4)}
   if(!s.on)return;
-  s.t+=dt;s.x+=s.sp*Math.min(1,s.t/1.2)*dt;if(s.kind==='keeper'){s.ph+=dt*(5+3*clamp(s.prox,0,1));s.kt=(s.kt||0)-dt;if(s.kt<=0){s.kt=0.5;Snd.keys()}}
-  if(s.kind==='dopo'){s.ph+=dt*(4.4+1.6*clamp(s.prox,0,1));const sn=Math.floor(s.ph/Math.PI);if(sn!==s.sn){s.sn=sn;Snd.thud(0.9);g.jolt=Math.max(g.jolt||0,2.5+3*clamp(s.prox,0,1));for(let i=0;i<4;i++)fxAdd('dust',s.x+34,12*T-2,(Math.random()-.5)*60,-Math.random()*26,0.8,2)}}
+  s.t+=dt;{let tf=1;if(s.kind==='lancetta'){const q=s.t/1.1,qi=Math.floor(q),ph=q-qi;tf=ph<0.4?0.1:1.6;if(qi!==s.tq){s.tq=qi;Snd.thud(0.8);Snd.clock(0.5);g.jolt=Math.max(g.jolt||0,2+2*clamp(s.prox,0,1));for(let i=0;i<4;i++)fxAdd('dust',s.x+4,12*T-2,(Math.random()-.5)*50,-Math.random()*22,0.7,2)}}s.x+=s.sp*Math.min(1,s.t/1.2)*dt*tf}if(s.kind==='keeper'){s.ph+=dt*(5+3*clamp(s.prox,0,1));s.kt=(s.kt||0)-dt;if(s.kt<=0){s.kt=0.5;Snd.keys()}}
   if(s.kind==='noise'){s.pg-=dt;if(s.pg<=0){s.pg=0.85;Snd.note(311,0.03+0.03*clamp(s.prox,0,1),1.6,'sawtooth',0.9,null,520);Snd.note(311,0.012,1.6,'sine',0.9,null,380)}}
   const gap=pc-s.x;s.prox=clamp(1-gap/(8*T),0,1);
   g.jolt=Math.max(g.jolt||0,s.prox*s.prox*2.2);
-  if(gap<10){collapse(s.kind==='bars'||s.kind==='keeper'||s.kind==='dopo'?'crush':s.kind==='dark'?'panic':'noise');return}
-  if(pc>=s.x1){s.on=false;s.done=true;s.out=s.kind==='keeper'||s.kind==='dopo'?0:1;if(s.kind==='keeper'||s.kind==='dopo'){s.fin=0;s.fxp=s.x}Snd.chime()}
+  if(gap<10){collapse(s.kind==='bars'||s.kind==='keeper'||s.kind==='lancetta'?'crush':s.kind==='dark'?'panic':'noise');return}
+  if(pc>=s.x1){s.on=false;s.done=true;s.out=s.kind==='keeper'||s.kind==='lancetta'?0:1;if(s.kind==='keeper'||s.kind==='lancetta'){s.fin=0;s.fxp=s.x}Snd.chime()}
  },
  // la causa del rumore che arriva: una tromba da cantiere sul palo. Prima si accende, poi urla e il muro nasce da lì
  drawBack(ctx,g,s){
@@ -2168,8 +2200,7 @@ registerMechanic('chase',{
   ctx.restore();
  },
  drawFront(ctx,g,s){
-  if(s.kind==='dopo'){if(s.on)dopoFig(ctx,g,s.x,6.2,1,dopoPose(g,s.ph,true),1,0,false);else if(s.fin>=0){const f=s.fin,sh=sstep(0.8,4.2,f),sc2=lerp(6.2,1.05,sh),o=dopoPose(g,0,false);o.closed=lerp(0.1,0.55,sstep(0.2,1.2,f))*(1-sstep(2.6,4,f));o.lean=lerp(0.22,0.02,sh);
-    dopoFig(ctx,g,s.fxp,sc2,1,o,1-sstep(4.4,6.4,f),sstep(1.5,3.2,f),false);dopoLine(g,'ok. adesso.',s.fxp,12*T-sc2*24-8,sstep(2.4,3.2,f)*(1-sstep(4.4,5.4,f)))}return}
+  if(s.kind==='lancetta'){if(s.on||s.fin>=0)drawHand(ctx,g,s);return}
   if(s.kind==='keeper'){if(s.on||s.fin>=0)drawKeeper(ctx,g,s);return}
   if(!s.on&&s.out<=0)return;
   const t=g.time,al=s.on?1:s.out,x=s.x,top=-60,bot=g.L.h*T+60,w=s.kind==='bars'?70:150;
@@ -2831,7 +2862,7 @@ registerMechanic('boss',{
 /* ===== Meccanica: mostriciattoli =====
    Piccole creature, poche per capitolo, legate al mondo: si scavalcano con un salto, ma toccarle uccide. */
 const CRIT_K={rat:{sp:46,w:18,h:7},eye:{sp:18,w:14,h:12},roach:{sp:52,w:14,h:6},clock:{sp:26,w:14,h:11},larva:{sp:12,w:18,h:6},thorn:{sp:38,w:16,h:9},crab:{sp:28,w:18,h:9},slug:{sp:9,w:20,h:7}};
-const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['roach',96,103,12],['roach',132,138,12]],
+const CRIT={1:[['rat',164,173,12],['rat',216,225,12]],2:[['eye',10,22,12],['eye',302,314,12]],3:[['rat',94,100,12]],
  4:[['clock',197,200,12],['clock',233,235,12],['clock',277,281,12],['clock',289,296,12],['clock',303,308,12],['clock',346,352,9]],5:[['larva',257,263,7],['larva',288,293,12]],6:[['thorn',288,292,12]],7:[['crab',7,11,9],['crab',373,381,9]],8:[['slug',48,58,12],['slug',198,209,12]]};
 registerMechanic('critter',{
  init(g,d){return{list:d.map((o,i)=>{const K=CRIT_K[o[0]],c={kind:o[0],K,x0:o[1]*T+K.w/2,x1:(o[2]+1)*T-K.w/2,y:o[3]*T,dir:i%2?-1:1,ph:hash(o[1]*7)*6,pause:0,t:0,cry:0};c.sx=(c.x0+c.x1)/2;c.x=c.sx;return c}),dead:false}},
@@ -3154,30 +3185,28 @@ registerChapter({id:2,name:'Sguardi',sub:'giudizio',theme:{top:'#9a948c',bot:'#2
  }});
 
 /* III · Ritorno */
-registerChapter({id:3,name:'Dopo',sub:'procrastinazione',theme:{top:'#7a7064',bot:'#1f1b17',far:'rooms'},
+registerChapter({id:3,name:'Rimando',sub:'procrastinazione',theme:{top:'#7a7064',bot:'#1f1b17',far:'rooms'},
  build(){
   const L=new Level(200,15);L.ceil(0,200,3).floor(0,200);
-  L.solid(11,3,4,6);L.solid(17,11,1,1);L.solid(22,10,3,2);L.solid(28,11,1,1);  // camera: la finestra
-  L.solid(54,10,5,2);L.solid(58,9,1,1);                                       // salotto: sporgenza con fermacassa
-  L.solid(84,5,8,7);                                                          // libreria: si sale con la scala
-  L.solid(148,11,1,1);L.solid(156,11,1,1);                                    // corridoio
+  L.solid(14,11,1,1);L.solid(22,10,2,2);                       // bagagli nella sala d'attesa
+  L.clear(40,12,7,3);                                           // primo vuoto: il ponte arriva dopo
+  L.solid(54,11,1,1);L.solid(60,10,2,2);
+  L.clear(72,12,16,3);                                          // due ponti, uno dopo l'altro
+  L.solid(95,11,1,1);
+  L.solid(112,6,6,6);                                           // il muro: si sale sui gradini che arrivano
+  L.solid(124,11,1,1);
+  L.clear(132,12,14,3);                                         // tre tratti in sequenza
   return{L,
-   cps:[{x:3,y:12},{x:34,y:12},{x:67,y:12},{x:104,y:12},{x:136,y:12}],exit:{x:326,y:12},
-   boxes:[{x:40,y:11}],
-   plates:[{id:'pb',x:56,y:10,w:2}],
-   levers:[{id:'la',x:12,y:12},{id:'lbx',x:49,y:12},{id:'lc',x:88,y:5}],
-   lifts:[{id:'LB',x:52,y:12,ty:10,w:2,speed:40,levers:['lbx']}],
-   lamps:[{x:6,y:12},{x:117,y:12},{x:140,y:12}],
-   hints:[{x:4,t:'qualcosa va fatto. ma non adesso.'},{x:79,t:'sulla scala: tieni premuto salto per salire, giù per scendere.',late:1},{x:142,t:'il divano è vuoto.'},{x:158,t:'qualcuno ti ha seguito.'}],
-   mech:{ladder:[{x:83,top:5,bot:12,dir:1}],
-    dopo:{bx:33,sx:121,tx:130,rx:172,xd:168.2},
-    loop:{
-    zones:[
-     {x0:9,x1:32,lever:'la',task:'aprire la finestra',hint:'la finestra è chiusa da giorni. la leva è accanto a te.'},
-     {x0:37,x1:66,plate:'pb',task:'mettere via la scatola',hint:'la scatola va portata su, sulla piastra.'},
-     {x0:69,x1:101,lever:'lc',task:'accendere la luce di sopra',hint:'la leva è lassù. prova la scala.'},
-     {x0:107,x1:127,breath:3.5,lamp:117,task:'fermarsi un momento',hint:'fermati sotto la luce. respira.'}],
-    lures:[{x:46,y:12,r:5},{x:60,y:12,r:4},{x:74,y:12,r:5},{x:95,y:12,r:5},{x:152,y:12,r:4}]}}};
+   cps:[{x:3,y:12},{x:34,y:12},{x:52,y:12},{x:66,y:12},{x:90,y:12},{x:101,y:12},{x:122,y:12},{x:148,y:12}],exit:{x:326,y:12},
+   lamps:[{x:6,y:12},{x:66,y:12},{x:101,y:12},{x:148,y:12}],
+   hints:[{x:4,t:'il prossimo treno parte domani.'},{x:29,t:'premi la piastra. poi aspetta: il ponte arriva da solo.'},{x:63,t:'ogni ponte dura poco.'},{x:99,t:'i gradini compaiono uno alla volta. sali.',late:1},{x:120,t:'non svegliarli.'},{x:151,t:'qualcuno ti aspetta.'}],
+   mech:{
+    ritardo:[
+     {px:35,py:11,pw:2,b:[{x:40,y:12,w:7,d:2.0,h:7}]},
+     {px:68,py:11,pw:2,b:[{x:72,y:12,w:6,d:1.2,h:5},{x:80,y:12,w:8,d:3.0,h:5.5}]},
+     {px:103,py:11,pw:2,b:[{x:107,y:10,w:2,d:1.0,h:7},{x:110,y:8,w:2,d:2.0,h:6.5}]},
+     {px:127,py:11,pw:2,b:[{x:132,y:12,w:3,d:1.0,h:3.8},{x:137,y:12,w:3,d:2.2,h:3.8},{x:142,y:12,w:4,d:3.4,h:3.8}]}],
+    stazione:{rx:166,xd:162.2,clock:166,bench:[8,18,28,47,56,65,92,98,119,128,136,144,154],board:[6,64,118,158]}}};
  }});
 
 /* IV · Scadenza */
@@ -3304,9 +3333,9 @@ registerChapter({id:8,name:'Respiro',sub:'accettazione',theme:{top:'#c9a688',bot
 /* ===== Aree finali dei capitoli: tre frammenti di luce aprono il cancello =====
    Ogni capitolo si allunga con un'area in più. I pezzi esistenti restano identici. */
 
-/* ===== Capitolo III · Dopo =====
-   Il Dopo: un gigante pigro che ti segue di stanza in stanza. Dorme sotto una coperta, guarda la tv sul divano, e poi ti
-   si ritrova alle spalle. Quando si gira ha il tuo volto. Ogni "dopo" lo ha fatto crescere. Lo si ferma solo facendo la cosa. */
+/* ===== Capitolo III · Rimando =====
+   Una stazione dove ogni treno parte "domani". Le piastre fanno comparire i ponti, ma solo dopo qualche secondo: si agisce
+   adesso, il risultato arriva poi, e nel frattempo bisogna fidarsi. In fondo alla sala dorme qualcuno che aspetta da sempre. */
 function dopoPose(g,ph,run){
  const o={},t=g.time;
  if(run){const shy0=-8.4-Math.abs(Math.sin(ph))*1.4;o.hipY=shy0;o.lean=0.5;
@@ -3316,83 +3345,159 @@ function dopoPose(g,ph,run){
  else{o.hipY=-8.4+0.3*Math.sin(t*1.4);o.lean=0.22+0.03*Math.sin(t*1.1);o.fx0=-1.5;o.fy0=0;o.fx1=1.8;o.fy1=0;const shy=o.hipY-8;
   o.hx0=0.5+Math.sin(t*0.9)*0.6;o.hy0=shy+7.5;o.hx1=2.2;o.hy1=shy+7.2;o.headT=0.3+0.04*Math.sin(t*1.2);o.chest=1+0.03*Math.sin(t*1.6);o.closed=0.6;o.yawn=0}
  return o}
-// il Dopo: la stessa sagoma del bambino, enorme. dir=+1 guarda a destra, -1 a sinistra; back=true: di spalle, senza volto
+// la stessa sagoma del bambino, ingrandita. dir=+1 guarda a destra, -1 a sinistra; back=true: di spalle, senza volto
 function dopoFig(ctx,g,x,sc,dir,o,alpha,warm,back){
  const fl=12*T;ctx.save();ctx.globalAlpha=alpha;ctx.translate(x,fl);ctx.scale(sc*(Math.abs(dir)<0.04?0.04:dir),sc);
  const rim=warm>0.5?'rgba(255,205,150,0.4)':'rgba(150,190,255,0.38)';
  drawRig(o,'#07080a','#030304',rim,{sw:0,hd:0},{t:g.time,k:0,gaze:false,back:!!back});
  ctx.restore()}
 function dopoLine(g,txt,x,y,al){if(al>0.01)worldText(g,L(txt),x,y,al)}
-registerMechanic('dopo',{
+
+// piastre e ponti ritardati: premi la piastra, il ponte compare dopo d secondi e resta h secondi
+registerMechanic('ritardo',{
  contrib(){return{rate:0,expo:0}},
- init(g,d){return{bx:d.bx,sx:d.sx*T,tx:d.tx*T,rx:d.rx*T,xd:d.xd*T,rev:0,ct:0,up:0}},
+ init(g,d){return d.map(p=>({px:p.px*T,py:p.py,pw:p.pw*T,st:0,t:0,b:p.b.map(b=>({x:b.x*T,y:b.y*T,w:b.w*T,d:b.d,h:b.h,on:false}))}))},
  update(g,dt,s){
-  if(g.state==='cine'&&g.cine==='dopo'){s.ct=g.cineT;return}
-  if(g.state!=='play')return;
-  const pc=g.P.x+6;
-  if(s.rev===0&&pc>=s.rx&&pc<s.rx+60){s.rev=1;s.ct=0;startCine(g,'dopo')}
-  if(s.rev===0&&pc>s.rx+60)s.rev=2;
-  s.up+=((pc>134*T?1:0)-s.up)*Math.min(1,dt*2.5);
+  if(g.state==='collapse'||g.state==='cine'&&!s.keep){for(const p of s){p.st=0;p.t=0;for(const b of p.b)b.on=false}if(g.state==='collapse')return}
+  if(g.state!=='play'&&g.state!=='exit')return;
+  const P=g.P,pc=P.x+6,feet=P.y+P.h;
+  for(const p of s){
+   const pressed=pc>=p.px&&pc<=p.px+p.pw&&Math.abs(feet-(p.py+1)*T)<4;
+   if(p.st===0&&pressed){p.st=1;p.t=0;Snd.thud(0.5);for(let i=0;i<5;i++)fxAdd('dust',p.px+Math.random()*p.pw,(p.py+1)*T-2,(Math.random()-.5)*40,-Math.random()*16,0.7,2)}
+   if(p.st===0)continue;
+   p.t+=dt;let end=0;
+   for(const b of p.b){
+    const was=b.on;b.on=p.t>=b.d&&p.t<b.d+b.h;end=Math.max(end,b.d+b.h);
+    if(b.on&&!was){Snd.chime();for(let i=0;i<6;i++)fxAdd('mote',b.x+Math.random()*b.w,b.y,(Math.random()-.5)*20,-6-Math.random()*16,1.0,1.2)}
+    if(was&&!b.on)Snd.creak(90,50,0.05,0.5);
+    if(b.on)g.xs.push({x:b.x,y:b.y,w:b.w,h:10})}
+   if(p.t>=end){p.st=0;p.t=0}}
  },
  drawBack(ctx,g,s){
-  const t=g.time,fl=12*T,vw=W/sc,pc=g.P.x+6;
-  // la coperta: il Dopo dorme in camera, enorme, con le pantofole che spuntano
-  {const hx=s.bx*T;if(hx>g.camX-160&&hx<g.camX+vw+160){const br=1+0.025*Math.sin(t*1.3);
-   ctx.save();ctx.translate(hx,fl);ctx.scale(1,br);ctx.fillStyle='#050505';ctx.beginPath();ctx.moveTo(-66,0);ctx.bezierCurveTo(-60,-30,-30,-52,6,-50);ctx.bezierCurveTo(44,-48,70,-26,76,0);ctx.closePath();ctx.fill();
-   ctx.strokeStyle='rgba(190,198,200,0.17)';ctx.lineWidth=0.9;ctx.beginPath();ctx.moveTo(-44,-9);ctx.quadraticCurveTo(-10,-36,34,-31);ctx.moveTo(-58,-5);ctx.quadraticCurveTo(-52,-22,-34,-30);ctx.stroke();ctx.restore();
-   ctx.fillStyle='#070707';for(const [dx,w2] of[[84,11],[101,10]]){ctx.beginPath();ctx.ellipse(hx+dx,fl-6,w2,6,0,0,6.2832);ctx.fill();ctx.strokeStyle='rgba(190,198,200,0.16)';ctx.lineWidth=0.7;ctx.beginPath();ctx.ellipse(hx+dx,fl-6,w2,6,0,3.6,5.5);ctx.stroke()}
-   ctx.save();ctx.font='italic 500 15px "Cormorant Garamond",Georgia,serif';ctx.textAlign='center';
-   for(let k=0;k<3;k++){const ph=(t*0.26+k/3)%1,zx=hx-34+ph*34,zy=fl-60-ph*46;ctx.fillStyle=`rgba(210,214,214,${0.5*Math.sin(ph*3.14)})`;ctx.fillText('z',zx,zy)}
-   ctx.restore()}}
-  // il salotto: divano, tv accesa e la nuca del Dopo. Quando passi oltre, il divano e' vuoto
-  {const sx=s.sx,tx=s.tx;if(sx>g.camX-260&&sx<g.camX+vw+260){
-   const fk=0.7+0.3*Math.sin(t*9)*Math.sin(t*3.1)+0.15*(Math.random()-.5);
-   ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createRadialGradient(tx+31,fl-48,6,tx+31,fl-48,190);gr.addColorStop(0,`rgba(120,170,255,${0.26*fk})`);gr.addColorStop(1,'rgba(120,170,255,0)');ctx.fillStyle=gr;ctx.fillRect(tx-170,fl-240,400,250);ctx.restore();
-   ctx.fillStyle='#050505';ctx.fillRect(tx-4,fl-26,70,26);ctx.fillRect(tx-1,fl-72,64,46);
-   ctx.fillStyle=`rgb(${70+60*fk|0},${100+70*fk|0},${150+80*fk|0})`;ctx.fillRect(tx+1,fl-70,60,42);
-   ctx.fillStyle='rgba(235,245,255,0.28)';for(let i=0;i<9;i++){ctx.fillRect(tx+1,fl-70+((i*5+t*40)%42),60,1)}
-   ctx.fillStyle='#050505';ctx.beginPath();ctx.moveTo(sx-12,fl);ctx.lineTo(sx-12,fl-36);ctx.quadraticCurveTo(sx-12,fl-40,sx-6,fl-40);ctx.lineTo(sx-6,fl-54);ctx.quadraticCurveTo(sx-6,fl-60,sx+2,fl-60);ctx.lineTo(sx+66,fl-60);ctx.quadraticCurveTo(sx+74,fl-60,sx+74,fl-54);ctx.lineTo(sx+74,fl-40);ctx.quadraticCurveTo(sx+80,fl-40,sx+80,fl-34);ctx.lineTo(sx+80,fl);ctx.closePath();ctx.fill();
-   ctx.strokeStyle='rgba(150,190,255,0.22)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(sx+2,fl-60);ctx.lineTo(sx+66,fl-60);ctx.stroke();
-   const a=1-s.up;if(a>0.02){ctx.save();ctx.globalAlpha=a;ctx.fillStyle='#040404';ctx.beginPath();ctx.arc(sx+30,fl-70+Math.sin(t*0.8)*0.8,17,0,6.2832);ctx.fill();ctx.beginPath();ctx.ellipse(sx+30,fl-46,32,20,0,3.14,6.2832);ctx.fill();
-    ctx.fillStyle='#040404';ctx.fillRect(sx+58,fl-68-Math.sin(t*0.7)*3,5,20);ctx.fillStyle=`rgba(255,90,70,${(Math.sin(t*5)>0.6?0.9:0.2)})`;ctx.fillRect(sx+59,fl-69-Math.sin(t*0.7)*3,2,2);
-    ctx.strokeStyle='rgba(150,190,255,0.3)';ctx.lineWidth=0.8;ctx.beginPath();ctx.arc(sx+30,fl-70,17,-1.2,-0.1);ctx.stroke();ctx.restore()}
-   else{ctx.fillStyle='rgba(0,0,0,0.5)';ctx.beginPath();ctx.ellipse(sx+30,fl-42,22,6,0,0,6.2832);ctx.fill()}}}
- },
- drawFront(ctx,g,s){
-  if(g.state==='cine'&&g.cine==='dopo'){
-   const ct=s.ct,turn=sstep(3.8,5.8,ct),dir=-Math.cos(turn*Math.PI),r=sstep(9.6,10.6,ct),sc2=lerp(4.8,6.2,r);
-   const o=dopoPose(g,0,false);o.lean=lerp(o.lean,0.08,r);o.headT=lerp(o.headT,0.05,r);o.closed=lerp(0.62,0,sstep(10,10.6,ct));
-   dopoFig(ctx,g,s.xd,sc2,dir,o,1,0,dir<0.05);
-   const ty=12*T-sc2*24-6;
-   dopoLine(g,'ancora cinque minuti.',s.xd,ty,Math.min(1,(ct-1.2)*2)*Math.min(1,(3.6-ct)*2));
-   dopoLine(g,'ho dormito abbastanza.',s.xd,ty,Math.min(1,(ct-10.3)*2));
-   return}
+  const vw=W/sc;
+  for(const p of s){
+   for(const b of p.b){
+    if(b.x+b.w<g.camX-20||b.x>g.camX+vw+20)continue;
+    if(b.on){const left=b.d+b.h-p.t,fl2=left<1.4?(0.5+0.5*Math.sin(g.time*26)):1;
+     ctx.save();ctx.globalAlpha=0.55+0.45*fl2;ctx.fillStyle='#08090a';ctx.fillRect(b.x,b.y,b.w,10);
+     ctx.fillStyle='rgba(190,198,200,0.32)';ctx.fillRect(b.x,b.y,b.w,1.2);ctx.fillStyle='rgba(190,198,200,0.16)';for(let x=b.x+6;x<b.x+b.w-3;x+=12)ctx.fillRect(x,b.y+4,1.4,1.4);ctx.restore()}
+    else{const k=p.st===1?clamp(p.t/b.d,0,1):0,al=0.1+0.3*k;
+     ctx.save();ctx.strokeStyle=`rgba(235,205,160,${al})`;ctx.lineWidth=1;ctx.setLineDash([4,4]);ctx.strokeRect(b.x+0.5,b.y+0.5,b.w-1,9);
+     if(k>0){ctx.fillStyle=`rgba(235,205,160,${0.07*k})`;ctx.fillRect(b.x,b.y,b.w,10)}ctx.restore()}}
+   // la piastra
+   if(p.px<g.camX-30||p.px>g.camX+vw+30)continue;
+   const fy=(p.py+1)*T,dn=p.st>0?1.5:0;
+   ctx.save();ctx.fillStyle='#08090a';ctx.fillRect(p.px+2,fy-4+dn,p.pw-4,4-dn);
+   ctx.fillStyle=p.st>0?'rgba(235,205,160,0.55)':'rgba(190,198,200,0.3)';ctx.fillRect(p.px+2,fy-4+dn,p.pw-4,1.2);
+   if(p.st===0){const a=0.35+0.25*Math.sin(g.time*3);ctx.strokeStyle=`rgba(235,205,160,${a})`;ctx.lineWidth=1.2;const cx=p.px+p.pw/2,y2=fy-16+Math.sin(g.time*3)*1.5;ctx.beginPath();ctx.moveTo(cx-4,y2-3);ctx.lineTo(cx,y2+1);ctx.lineTo(cx+4,y2-3);ctx.stroke()}
+   else{let mx=0;for(const b of p.b)mx=Math.max(mx,b.d+b.h);const cx=p.px+p.pw/2;ctx.strokeStyle='rgba(235,205,160,0.2)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(cx,fy-14,6,0,6.2832);ctx.stroke();ctx.strokeStyle='rgba(235,205,160,0.9)';ctx.beginPath();ctx.arc(cx,fy-14,6,-1.5708,-1.5708+6.2832*clamp(p.t/mx,0,1));ctx.stroke()}
+   ctx.restore()}
  }
 });
-registerMechanic('dopoend',{
+
+// la stazione: tabelloni, panchine con chi aspetta, il grande orologio e, in fondo, un dormiente in piedi
+registerMechanic('stazione',{
  contrib(){return{rate:0,expo:0}},
- init(g,d){return{x0:d.x0*T,gy:d.gy*T,tk:0}},
- update(g,dt,s){if(g.state!=='exit'){s.tk=0;return}const a=g.stT;s.tk-=dt;if(a>2&&s.tk<=0){s.tk=lerp(1.0,0.16,sstep(2,10,a));Snd.clock(0.2+0.6*sstep(2,10,a))}},
- // la casa finisce: un quadrante enorme sorge come un sole dietro la porta e le lancette cominciano a correre
+ init(g,d){return{rx:d.rx*T,xd:d.xd*T,clock:d.clock*T,bench:d.bench,board:d.board,rev:0,ct:0}},
+ update(g,dt,s){
+  if(g.state==='cine'&&g.cine==='attesa'){s.ct=g.cineT;return}
+  if(g.state==='collapse'&&s.rev===1)s.rev=0;
+  if(g.state!=='play')return;
+  const pc=g.P.x+6;
+  if(s.rev===0&&pc>=s.rx&&pc<s.rx+60){s.rev=1;s.ct=0;startCine(g,'attesa')}
+  if(s.rev===0&&pc>s.rx+60)s.rev=2;
+ },
  drawBack(ctx,g,s){
-  if(g.state!=='exit')return;const a=g.stT,vw=W/sc,k=sstep(0.4,6.5,a),t=g.time;
-  const cx=g.camX+vw*0.8,cy=g.camY+H/sc*(0.9-0.5*k),r=60+46*k;
-  ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(cx,cy,r*0.2,cx,cy,r*3.4);gl.addColorStop(0,`rgba(255,200,140,${0.55*k})`);gl.addColorStop(1,'rgba(255,170,110,0)');ctx.fillStyle=gl;ctx.fillRect(cx-r*3.5,cy-r*3.5,r*7,r*7);ctx.restore();
-  ctx.save();ctx.globalAlpha=0.35+0.55*k;wallClock(ctx,cx,cy,r,t,1+a*0.5,0,0);ctx.restore();
+  const t=g.time,fl=12*T,vw=W/sc,ord=s.rev>=2||(g.state==='cine'&&s.ct>9.6);
+  const vis=x=>x>g.camX-90&&x<g.camX+vw+90;
+  // tabelloni: partono tutti domani
+  for(const bx of s.board){const x=bx*T;if(!vis(x))continue;
+   ctx.save();ctx.strokeStyle='rgba(8,8,8,0.9)';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(x-26,3*T);ctx.lineTo(x-26,fl-124);ctx.moveTo(x+26,3*T);ctx.lineTo(x+26,fl-124);ctx.stroke();
+   ctx.fillStyle='#070707';ctx.fillRect(x-34,fl-124,68,40);ctx.strokeStyle='rgba(190,198,200,0.2)';ctx.lineWidth=0.8;ctx.strokeRect(x-34.5,fl-124.5,69,41);
+   ctx.font='600 6.5px "Cormorant Garamond",Georgia,serif';ctx.textAlign='left';ctx.fillStyle='rgba(235,205,160,0.5)';ctx.fillText(L('PARTENZE'),x-29,fl-115);
+   for(let i=0;i<3;i++){const fk=ord?(0.55+0.45*Math.sin(t*12+i*2)):1,word=ord?(i===0?L('ORA'):L('ORA')):L('DOMANI');
+    ctx.fillStyle=`rgba(255,196,120,${(ord?0.95:0.78)*fk})`;ctx.font='600 8px "Cormorant Garamond",Georgia,serif';ctx.fillText((8+i*2)+':'+(i?'40':'15'),x-29,fl-103+i*11);ctx.fillText(word,x+2,fl-103+i*11)}
+   ctx.restore()}
+  // panchine con chi aspetta
+  s.bench.forEach((bx,i)=>{const x=bx*T;if(!vis(x))return;const k=i%4;
+   ctx.save();ctx.translate(x,fl);ctx.fillStyle='#060606';
+   ctx.fillRect(-20,-15,40,3.5);ctx.fillRect(-20,-34,3,20);ctx.fillRect(-18,-33,36,2.5);ctx.fillRect(-17,-12,2.5,12);ctx.fillRect(14,-12,2.5,12);
+   ctx.strokeStyle='rgba(190,198,200,0.14)';ctx.lineWidth=0.8;ctx.beginPath();ctx.moveTo(-20,-15);ctx.lineTo(20,-15);ctx.stroke();
+   const br=Math.sin(t*1.1+i)*0.6;
+   if(k===0){ctx.beginPath();ctx.arc(2,-34+br,5.5,0,6.2832);ctx.fill();ctx.fillRect(-4,-30+br,12,17);ctx.fillRect(-4,-17,22,4);ctx.fillRect(14,-17,4,17);
+    ctx.font='italic 500 11px "Cormorant Garamond",Georgia,serif';ctx.textAlign='center';const ph=(t*0.3+i*0.37)%1;ctx.fillStyle=`rgba(210,214,214,${0.45*Math.sin(ph*3.14)})`;ctx.fillText('z',8+ph*10,-44-ph*18)}
+   else if(k===1){ctx.beginPath();ctx.arc(-2,-35,5.2,0,6.2832);ctx.fill();ctx.fillRect(-8,-30,12,16);ctx.fillRect(-8,-17,22,4);ctx.fillRect(10,-17,4,17);ctx.fillRect(24,-13,13,13);ctx.strokeStyle='#060606';ctx.beginPath();ctx.moveTo(27,-13);ctx.lineTo(27,-18);ctx.lineTo(34,-18);ctx.lineTo(34,-13);ctx.stroke()}
+   else if(k===2){ctx.beginPath();ctx.arc(-3,-35,5,0,6.2832);ctx.fill();ctx.fillRect(-9,-30,12,16);ctx.fillRect(-9,-17,22,4);ctx.fillRect(9,-17,4,17);
+    ctx.fillStyle='#0b0b0b';ctx.fillRect(2,-36,14,18);ctx.strokeStyle='rgba(190,198,200,0.22)';ctx.strokeRect(2.5,-35.5,13,17)}
+   else{ctx.fillRect(-10,-26,16,11);ctx.fillRect(-2,-30,2,5);ctx.fillRect(10,-24,12,9);}
+   ctx.restore()});
+  // l'orologio della stazione, lento
+  {const cx=s.clock,cy=fl-150;if(vis(cx)){ctx.save();ctx.globalAlpha=0.9;const wild=g.state==='cine'&&g.cine==='attesa'?sstep(9.4,10.6,s.ct):(s.rev>=2?1:0);wallClock(ctx,cx,cy,22,t,0.35+wild*7,0,wild*0.5);ctx.restore()}}
+  // il dormiente: in piedi, di spalle, con la valigia ai piedi. Aspetta il momento giusto
+  if(s.rev===0||s.rev===1&&!(g.state==='cine'&&g.cine==='attesa')){const x=s.xd;if(vis(x)){
+   ctx.save();ctx.fillStyle='#060606';ctx.fillRect(x+34,fl-14,17,14);ctx.strokeStyle='#060606';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(x+39,fl-14);ctx.lineTo(x+39,fl-20);ctx.lineTo(x+46,fl-20);ctx.lineTo(x+46,fl-14);ctx.stroke();ctx.restore();
+   dopoFig(ctx,g,x,1.45,1,dopoPose(g,0,false),1,0,true)}}
+ },
+ drawFront(ctx,g,s){
+  if(g.state==='cine'&&g.cine==='attesa'){
+   const ct=s.ct,turn=sstep(3.8,5.8,ct),dir=-Math.cos(turn*Math.PI),sc2=1.45;
+   const o=dopoPose(g,0,false);o.closed=lerp(0.62,0,sstep(5,5.8,ct));o.headT=lerp(o.headT,0.0,sstep(5,6,ct));
+   const x=s.xd;ctx.save();ctx.fillStyle='#060606';ctx.fillRect(x+34,12*T-14,17,14);ctx.restore();
+   dopoFig(ctx,g,x,sc2,dir,o,1,0,dir<0.05);
+   const ty=12*T-sc2*24-12;
+   dopoLine(g,'domani parte.',x,ty,Math.min(1,(ct-1.2)*2)*Math.min(1,(3.6-ct)*2));
+   dopoLine(g,'lo dicevo anch’io.',x,ty,Math.min(1,(ct-6.6)*2)*Math.min(1,(8.4-ct)*2));
+   dopoLine(g,'corri.',x,ty,Math.min(1,(ct-10.3)*2))}
+ }
+});
+CINE.attesa={len:12.2,
+ step(g,t,dt){const cw=g.cw||(g.cw={});g.T=Math.min(45,g.T+dt*2.4);
+  const ev=(k,at,fn)=>{if(!cw[k]&&t>=at){cw[k]=1;fn()}};
+  ev('s0',1.0,()=>Snd.creak(60,50,0.07,1.4));ev('b1',3.9,()=>Snd.beat(0.6));ev('b2',5.7,()=>{Snd.beat(1);Snd.boom(0.4)});
+  ev('c1',5.9,()=>interCard('sei tu. tra molti domani.',2500,true));ev('c2',8.3,()=>interCard('aspetta ancora il momento giusto.',2500,true));
+  ev('gong',9.6,()=>{Snd.chime();Snd.boom(0.9);g.jolt=Math.max(g.jolt||0,7)});
+  ev('up',10.5,()=>{Snd.rumble();Snd.boom(1);g.jolt=Math.max(g.jolt||0,8)});
+  if(t>9.6&&t<11.5)g.jolt=Math.max(g.jolt||0,2.5)},
+ pose(g,t){const m=g.mech.find(q=>q.name==='stazione').s,o=Object.assign({},STAND);o.headT=0.1;o.lean=-0.04;o.chest=1+0.03*Math.sin(t*5);return{o,face:Math.sign(m.xd-(g.P.x+6))||-1}},
+ end(g){const m=g.mech.find(q=>q.name==='stazione').s,c=g.mech.find(q=>q.name==='chase').s;m.rev=2;c.on=true;c.done=false;c.x=m.xd;c.t=0;c.pg=0;c.fin=-1;c.out=0;Snd.rumble()}};
+
+// la fine del capitolo: il treno aspetta con le porte aperte. Sali, le porte si chiudono e parte, mentre un orologio enorme sorge come un sole
+registerMechanic('trenoend',{
+ contrib(){return{rate:0,expo:0}},
+ init(g,d){return{x0:d.x0*T,gy:d.gy*T,dx:(d.x0+10)*T,tk:0}},
+ update(g,dt,s){
+  if(g.state!=='exit'){s.tk=0;g.hideP=0;return}
+  const a=g.stT,pc=g.P.x+6;g.hideP=clamp((pc-s.dx)/12,0,1);
+  if(!s.ch&&a>7.3){s.ch=1;Snd.chime()}if(!s.go&&a>8.2){s.go=1;Snd.rumble()}
+  s.tk-=dt;if(a>2&&s.tk<=0){s.tk=lerp(1.0,0.16,sstep(2,10,a));Snd.clock(0.2+0.6*sstep(2,10,a))}},
+ drawBack(ctx,g,s){
+  if(g.state!=='exit')return;const a=g.stT,vw=W/sc,k=sstep(0.4,6.5,a),t=g.time,gy=s.gy;
+  // sole-orologio
+  {const cx=g.camX+vw*0.8,cy=g.camY+H/sc*(0.9-0.5*k),r=60+46*k;
+   ctx.save();ctx.globalCompositeOperation='lighter';const gl=ctx.createRadialGradient(cx,cy,r*0.2,cx,cy,r*3.4);gl.addColorStop(0,`rgba(255,200,140,${0.55*k})`);gl.addColorStop(1,'rgba(255,170,110,0)');ctx.fillStyle=gl;ctx.fillRect(cx-r*3.5,cy-r*3.5,r*7,r*7);ctx.restore();
+   ctx.save();ctx.globalAlpha=0.35+0.55*k;wallClock(ctx,cx,cy,r,t,1+a*0.5,0,0);ctx.restore()}
+  // il treno: parte dopo che sei salito
+  const dep=Math.max(0,a-8.2),off=0.5*140*dep*dep,xL=s.x0-4*T+off,xR=s.x0+46*T+off;
+  ctx.save();ctx.fillStyle='#07080a';ctx.fillRect(xL,gy-64,xR-xL,56);
+  ctx.fillStyle='#050607';ctx.fillRect(xL,gy-12,xR-xL,6);
+  ctx.fillStyle='rgba(190,198,200,0.22)';ctx.fillRect(xL,gy-64,xR-xL,1.2);
+  // finestre calde
+  for(let x=xL+14;x<xR-20;x+=34){const dxx=x+off*0,wx=x;if(wx>g.camX-40&&wx<g.camX+vw+40&&(Math.abs(wx-s.dx)>30||a<7.3)){const fk=0.8+0.2*Math.sin(t*3+x);ctx.fillStyle=`rgba(255,200,130,${0.55*fk})`;ctx.fillRect(wx,gy-52,22,16);ctx.fillStyle='rgba(7,8,10,0.9)';ctx.fillRect(wx+10.5,gy-52,1.2,16)}}
+  // ruote
+  ctx.fillStyle='#030404';for(let x=xL+20;x<xR-10;x+=34){ctx.beginPath();ctx.arc(x,gy-6,5,0,6.2832);ctx.fill()}
+  // porta: luce che si versa fuori, poi le ante si chiudono
+  {const dx=s.dx+off,cl=sstep(7.3,8.1,a),pw=22*(1-cl*0.5);const gr=ctx.createLinearGradient(0,gy-64,0,gy);gr.addColorStop(0,'rgba(255,205,140,0.95)');gr.addColorStop(1,'rgba(255,170,100,0.8)');
+   ctx.fillStyle=gr;ctx.fillRect(dx-12,gy-56,24,50);
+   ctx.fillStyle='#07080a';ctx.fillRect(dx-12,gy-56,12*cl,50);ctx.fillRect(dx+12-12*cl,gy-56,12*cl,50);
+   if(a<7.4){ctx.save();ctx.globalCompositeOperation='lighter';const lg=ctx.createLinearGradient(dx-12,0,dx-70,0);lg.addColorStop(0,'rgba(255,190,120,0.28)');lg.addColorStop(1,'rgba(255,190,120,0)');ctx.fillStyle=lg;ctx.beginPath();ctx.moveTo(dx-12,gy-56);ctx.lineTo(dx-90,gy-6);ctx.lineTo(dx-12,gy-6);ctx.closePath();ctx.fill();ctx.restore()}}
+  // fanale rosso in coda
+  ctx.fillStyle='rgba(235,60,40,0.8)';ctx.fillRect(xL+2,gy-30,2,5);
+  ctx.restore();
  },
  drawFront(ctx,g,s){
   if(g.state!=='exit')return;const a=g.stT,vw=W/sc,k=sstep(1,8,a)*0.28;if(k<0.01)return;
   ctx.save();ctx.globalCompositeOperation='lighter';const gr=ctx.createLinearGradient(g.camX+vw*0.3,0,g.camX+vw,0);gr.addColorStop(0,'rgba(255,170,100,0)');gr.addColorStop(1,`rgba(255,170,100,${k})`);ctx.fillStyle=gr;ctx.fillRect(g.camX,g.camY-4,vw,H/sc+8);ctx.restore()}
 });
-CINE.dopo={len:11.6,
- step(g,t,dt){const m=g.mech.find(q=>q.name==='dopo').s,cw=g.cw||(g.cw={});g.T=Math.min(45,g.T+dt*2.4);
-  const ev=(k,at,fn)=>{if(!cw[k]&&t>=at){cw[k]=1;fn()}};
-  ev('s0',1.2,()=>Snd.creak(60,50,0.07,1.6));ev('b1',3.9,()=>{Snd.beat(0.6);Snd.creak(80,50,0.08,1.8)});ev('b2',5.7,()=>{Snd.beat(1);Snd.boom(0.5)});
-  ev('c1',6.2,()=>interCard('sono i tuoi occhi.',2600,true));ev('c2',8.1,()=>interCard('ogni «dopo» lo ha fatto crescere.',2700,true));
-  ev('up',9.7,()=>{Snd.rumble();Snd.boom(1);g.jolt=Math.max(g.jolt||0,8)});
-  if(t>9.7&&t<11)g.jolt=Math.max(g.jolt||0,3)},
- pose(g,t){const m=g.mech.find(q=>q.name==='dopo').s,o=Object.assign({},STAND);o.headT=0.1;o.lean=-0.04;o.chest=1+0.03*Math.sin(t*5);return{o,face:Math.sign(m.xd-(g.P.x+6))||-1}},
- end(g){const m=g.mech.find(q=>q.name==='dopo').s,c=g.mech.find(q=>q.name==='chase').s;m.rev=2;c.on=true;c.done=false;c.x=m.xd;c.t=0;c.pg=0;c.fin=-1;c.out=0;Snd.rumble()}};
 
 function extendChapter(id,W2,opts,fn){const d=CHAPTERS[id-1],ob=d.build;
  d.build=function(){const o=ob(),L0=o.L,L=new Level(W2,L0.h);
@@ -3438,12 +3543,12 @@ extendChapter(2,392,{},(o,L)=>{
 });
 // III · Ritorno — la stanza dei rimandi (il loop aiuta a tornare indietro)
 extendChapter(3,360,{},(o,L)=>{
- // la casa crolla: ostacoli e buchi lungo tutto l'inseguimento
+ // la lancetta insegue lungo tutto il binario: ostacoli e buchi
  for(const [x,h] of[[184,1],[192,2],[200,1],[217,1],[225,2],[233,1],[250,2],[258,1],[273,1],[281,2],[289,1]]){L.solid(x,12-h,1,h)}
  for(const x of[208,241,265])L.clear(x,12,2,3);
  o.cps.push({x:176,y:12},{x:212,y:12},{x:245,y:12},{x:278,y:12});
  o.lamps.push({x:301,y:12},{x:322,y:12});
- o.mech.chase={x0:173,x1:296,speed:112,lead:5,kind:'dopo'};
+ o.mech.chase={x0:168,x1:298,speed:104,lead:5,kind:'lancetta'};
 });
 // IV · Scadenza — la sala degli ingranaggi (il muro si è fermato)
 extendChapter(4,376,{},(o,L)=>{
@@ -3541,7 +3646,7 @@ function extendExit(id,add){const d=CHAPTERS[id-1],ob=d.build;
  d.build=function(){const o=ob(),L0=o.L,fy=o.exit.y,W2=L0.w+add,L=new Level(W2,L0.h);
   L.g.set(L0.g.subarray(0,0));for(let j=0;j<L0.h;j++)for(let i=0;i<L0.w;i++)L.g[j*W2+i]=L0.g[j*L0.w+i];
   const ex=o.exit.x+1;L.clear(ex,3,W2-ex,Math.max(0,fy-3));L.floor(ex,W2,fy);L.ceil(L0.w,W2,3);L.wells=L0.wells;
-  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.dopoend={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}if(id===5){o.mech=o.mech||{};o.mech.cagein={x0:o.exit.x,gy:fy}}if(id===6){o.mech=o.mech||{};o.mech.floodin={x0:o.exit.x,gy:fy}}return o}}
+  o.L=L;o.exitWalk=add;if(id===2){o.mech=o.mech||{};o.mech.house={x:o.exit.x+19,gy:fy}}if(id===1){o.mech=o.mech||{};o.mech.watchers={x0:o.exit.x,gy:fy}}if(id===3){o.mech=o.mech||{};o.mech.trenoend={x0:o.exit.x,gy:fy}}if(id===4){o.mech=o.mech||{};o.mech.stilltime={x0:o.exit.x,gy:fy}}if(id===5){o.mech=o.mech||{};o.mech.cagein={x0:o.exit.x,gy:fy}}if(id===6){o.mech=o.mech||{};o.mech.floodin={x0:o.exit.x,gy:fy}}return o}}
 for(let i=1;i<=7;i++)extendExit(i,30);
 
 /* ===== Particelle (polvere, cenere, frammenti, fumo, respiro) ===== */
@@ -4536,7 +4641,7 @@ function drawWorld(g){
   const lg=ctx.createRadialGradient(hx,hy,0,hx,hy,r);lg.addColorStop(0,`rgba(255,226,170,${0.6*f})`);lg.addColorStop(1,'rgba(255,226,170,0)');
   ctx.fillStyle=lg;ctx.fillRect(hx-r,hy-r,2*r,2*r)}
  ctx.restore();
- drawTiles(g);drawChasmLips(g);drawWallDressing(g);drawProps(g);if(g.def.id===3)drawTaskProps(g);
+ drawTiles(g);drawChasmLips(g);drawWallDressing(g);drawProps(g);
  for(const l of g.lamps){if(l.noDraw||l.x<g.camX-60||l.x>g.camX+W/sc+60)continue;const on=!(l.cp&&!g.cps[l.i].lit);drawLamp(ctx,g.def.id,l.x,l.y,on?0.9+0.1*Math.sin(g.time*9+l.x):0,g.time,l.x)}
  for(const p of g.plates)drawPlate(ctx,p);
  for(const d of g.doors){const h=d.h*T*(1-d.open);if(h<1)continue;ctx.fillStyle='#050606';
@@ -4655,64 +4760,7 @@ function render(){
    ctx.fillStyle=`rgba(0,0,0,${Math.max(0,1-e*2.2)*0.5+(g.state==='exit'?sstep(0.8,1,g.fade)*0.5:0)})`;ctx.fillRect(0,0,W,H);if(g.state==='exit'&&g.fade>0.8){ctx.fillStyle=`rgba(0,0,0,${sstep(0.8,1,g.fade)})`;ctx.fillRect(0,0,W,H)}}
   else{ctx.fillStyle=`rgba(0,0,0,${g.fade})`;ctx.fillRect(0,0,W,H)}}
  else if(g.iris)g.iris=0;
- if(g.def&&g.def.id===3&&g.state!=='cine')drawTaskList(g);
- if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
-}
-
-// Cap. 3: gli oggetti dei compiti sono riconoscibili: finestra, lampadario, quadri storti, contorni tratteggiati dove va messa la scatola o la valigia
-function drawTaskProps(g){
- const c=ctx,t=g.time,lv=id=>g.levers.find(l=>l.id===id),fy=12*T;
- // finestra (leva la): le imposte si aprono e entra una luce pallida
- {const l=lv('la');if(l){const wx=8.6*T,wy=fy-122,ww=36,wh=58,o=l.on?1:0;l.wo=(l.wo||0)+(o-(l.wo||0))*Math.min(1,0.05);const op=l.wo;
-  c.save();c.fillStyle='#030303';c.fillRect(wx-ww/2-3,wy-3,ww+6,wh+6);
-  const gl=c.createLinearGradient(0,wy,0,wy+wh);gl.addColorStop(0,`rgb(${20+120*op|0},${22+124*op|0},${24+118*op|0})`);gl.addColorStop(1,`rgb(${12+70*op|0},${14+72*op|0},${16+68*op|0})`);c.fillStyle=gl;c.fillRect(wx-ww/2,wy,ww,wh);
-  c.fillStyle='#050505';c.fillRect(wx-1,wy,2,wh);c.fillRect(wx-ww/2,wy+wh*0.5-1,ww,2);
-  const sw=(1-op)*ww/2;c.fillStyle='#0b0b0b';c.fillRect(wx-ww/2,wy,sw,wh);c.fillRect(wx+ww/2-sw,wy,sw,wh);
-  c.strokeStyle='rgba(190,198,200,0.16)';c.lineWidth=0.6;for(let i=1;i<6;i++){c.beginPath();c.moveTo(wx-ww/2,wy+i*wh/6);c.lineTo(wx-ww/2+sw,wy+i*wh/6);c.moveTo(wx+ww/2-sw,wy+i*wh/6);c.lineTo(wx+ww/2,wy+i*wh/6);c.stroke()}
-  if(op>0.02){c.globalCompositeOperation='lighter';const bg=c.createLinearGradient(wx,wy+wh,wx+50,fy);bg.addColorStop(0,`rgba(200,214,220,${0.18*op})`);bg.addColorStop(1,'rgba(200,214,220,0)');c.fillStyle=bg;c.beginPath();c.moveTo(wx-ww/2,wy+wh);c.lineTo(wx+ww/2,wy+wh);c.lineTo(wx+ww/2+70,fy);c.lineTo(wx-ww/2+30,fy);c.closePath();c.fill()}
-  c.restore()}}
- // lampadario (leva lc): acceso o spento
- {const l=lv('lc');if(l){const lx=85*T,ly=3*T;l.lo=(l.lo||0)+((l.on?1:0)-(l.lo||0))*0.08;const on=l.lo;
-  c.save();c.strokeStyle='#040404';c.lineWidth=1.2;c.beginPath();c.moveTo(lx,ly);c.lineTo(lx,ly+34);c.stroke();
-  c.fillStyle='#050505';c.beginPath();c.moveTo(lx-11,ly+46);c.lineTo(lx-4,ly+34);c.lineTo(lx+4,ly+34);c.lineTo(lx+11,ly+46);c.closePath();c.fill();
-  c.fillStyle=`rgb(${30+210*on|0},${28+180*on|0},${24+110*on|0})`;c.beginPath();c.arc(lx,ly+46,3.4,0,6.2832);c.fill();
-  if(on>0.02){c.globalCompositeOperation='lighter';const g2=c.createRadialGradient(lx,ly+46,0,lx,ly+46,120);g2.addColorStop(0,`rgba(255,214,150,${0.5*on*(0.9+0.1*Math.sin(t*17))})`);g2.addColorStop(1,'rgba(255,214,150,0)');c.fillStyle=g2;c.fillRect(lx-120,ly-60,240,240)}
-  c.restore()}}
- // quadri (leve e1, e2, e3): dritti quando lo stato è quello giusto, storti altrimenti
- for(const [id,want,x] of[['e1',1,145],['e2',0,158],['e3',1,171]]){const l=lv(id);if(!l)continue;
-  const ok=(l.on?1:0)===want,tgt=ok?0:(id==='e2'?-0.26:0.22);l.pa=(l.pa==null?tgt:l.pa)+(tgt-(l.pa==null?tgt:l.pa))*0.07;
-  const px=x*T+(id==='e2'?0:0),py=fy-110,w=30,h=38;
-  c.save();c.translate(px,py-18);c.rotate(l.pa);c.translate(0,18);
-  c.fillStyle='#030303';c.fillRect(-w/2-3,-3,w+6,h+6);c.fillStyle='#14120f';c.fillRect(-w/2,0,w,h);
-  c.fillStyle='#1d1a15';c.beginPath();c.moveTo(-w/2,h*0.62);c.lineTo(-w*0.15,h*0.42);c.lineTo(w*0.1,h*0.58);c.lineTo(w*0.32,h*0.36);c.lineTo(w/2,h*0.56);c.lineTo(w/2,h);c.lineTo(-w/2,h);c.closePath();c.fill();
-  c.strokeStyle=`rgba(220,226,228,${ok?0.34:0.16})`;c.lineWidth=0.8;c.strokeRect(-w/2-2.5,-2.5,w+5,h+5);
-  c.restore();
-  c.strokeStyle='rgba(5,5,5,0.9)';c.lineWidth=0.7;c.beginPath();c.moveTo(px-8,py-30);c.lineTo(px,py-17);c.lineTo(px+8,py-30);c.stroke()}
- // contorni tratteggiati: qui va messa la scatola o la valigia
- c.save();c.strokeStyle='rgba(225,228,224,0.35)';c.lineWidth=0.9;c.setLineDash([3,3]);
- for(const p of g.plates){if(p.on)continue;if(!['pb','pf1','pf2'].includes(p.id))continue;c.strokeRect(p.x+p.w/2-12,p.y-26,24,24)}
- c.restore();
-}
-
-// Capitolo 3: la lista delle cose rimandate. Ogni zona del loop e' una cosa da fare; quando e' fatta si barra.
-function drawTaskList(g){
- const lp=g.mech.find(m=>m.name==='loop');if(!lp)return;const zs=lp.s.zones.filter(z=>z.task);if(!zs.length)return;
- const pc=g.P.x+6,fs=Math.max(11,Math.round(H*0.034)),lh=fs*1.5,x0=Math.round(H*0.045),y0=Math.round(H*0.2),alpha=g.state==='play'||g.state==='collapse'?1:0.5;
- ctx.save();ctx.font=`italic 500 ${fs}px "Cormorant Garamond",Georgia,serif`;ctx.textAlign='left';if('letterSpacing' in ctx)ctx.letterSpacing='0.5px';
- ctx.shadowColor='rgba(0,0,0,0.95)';ctx.shadowBlur=8;
- ctx.fillStyle=`rgba(200,206,206,${0.55*alpha})`;ctx.fillText(L('da fare'),x0,y0);
- zs.forEach((z,i)=>{const y=y0+lh*(i+1),done=z.done||z.solved,cur=pc>z.x0*T&&pc<z.x1*T,al=(done?0.38:cur?1:0.62)*alpha;
-  ctx.fillStyle=`rgba(214,219,218,${al})`;ctx.shadowBlur=0;ctx.strokeStyle=`rgba(214,219,218,${al})`;ctx.lineWidth=1;
-  const bs=fs*0.62;ctx.strokeRect(x0+0.5,y-bs+1.5,bs,bs);
-  if(done){ctx.beginPath();ctx.moveTo(x0+bs*0.15,y-bs*0.45);ctx.lineTo(x0+bs*0.45,y-bs*0.1+0.5);ctx.lineTo(x0+bs*1.1,y-bs*1.15);ctx.stroke()}
-  ctx.shadowBlur=7;const tx=x0+bs+fs*0.6,txt=L(z.task);ctx.fillText(txt,tx,y);
-  if(done){const w=ctx.measureText(txt).width;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(tx,y-fs*0.3);ctx.lineTo(tx+w,y-fs*0.3);ctx.stroke()}});
- {const dp=g.mech.find(m=>m.name==='dopo');if(dp){const cs=g.mech.find(m=>m.name==='chase'),fin=!!(cs&&cs.s.fin>=2.4),y=y0+lh*(zs.length+1),al=(fin?0.38:dp.s.rev>=1?1:0.62)*alpha,bs=fs*0.62;
-  ctx.fillStyle=`rgba(214,219,218,${al})`;ctx.strokeStyle=`rgba(214,219,218,${al})`;ctx.lineWidth=1;ctx.shadowBlur=0;ctx.strokeRect(x0+0.5,y-bs+1.5,bs,bs);
-  if(fin){ctx.beginPath();ctx.moveTo(x0+bs*0.15,y-bs*0.45);ctx.lineTo(x0+bs*0.45,y-bs*0.1+0.5);ctx.lineTo(x0+bs*1.1,y-bs*1.15);ctx.stroke()}
-  ctx.shadowBlur=7;const tx=x0+bs+fs*0.6;if(dp.s.rev>=1){const txt=L('farlo adesso');ctx.fillText(txt,tx,y);if(fin){const w=ctx.measureText(txt).width;ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(tx,y-fs*0.3);ctx.lineTo(tx+w,y-fs*0.3);ctx.stroke()}}
-  else{ctx.shadowBlur=0;ctx.beginPath();ctx.moveTo(tx,y);ctx.lineTo(tx+fs*5,y);ctx.stroke()}}}
- ctx.restore();if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+  if(g.fadeW>0){ctx.fillStyle=`rgba(240,242,238,${g.fadeW})`;ctx.fillRect(0,0,W,H)}
 }
 
 /* ===== Fine del capitolo 1: la città si spegne e un occhio si apre nel cielo ===== */
