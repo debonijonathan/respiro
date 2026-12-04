@@ -520,9 +520,10 @@ const SAMPLES={
  keys:{v:0.066,j:0.08}
 };
 {const buf={};let loading=false;
- const tryLoad=async(name)=>{for(const ext of['mp3','ogg']){try{const r=await fetch('audio/'+name+'.'+ext);if(!r.ok)continue;const ab=await r.arrayBuffer();buf[name]=buf[name]||[];buf[name].push(await Snd.ctx.decodeAudioData(ab));return true}catch(e){}}return false};
+ const tryLoad=async(name)=>{try{const r=await fetch('audio/'+name+'.mp3');if(!r.ok)return false;const ab=await r.arrayBuffer();const d=await Snd.ctx.decodeAudioData(ab);(buf[name]=buf[name]||[]).push(d);return true}catch(e){return false}};
  Snd.loadSamples=async function(){if(loading||!this.ctx||location.protocol==='file:')return;loading=true;
-  for(const n of Object.keys(SAMPLES)){if(!(await tryLoad(n)))continue;for(let i=1;i<=4;i++)await tryLoad(n+'_'+i)}};
+  const names=Object.keys(SAMPLES);let k=0;const worker=async()=>{while(k<names.length){const n=names[k++];if(!(await tryLoad(n)))continue;let ok=true;for(let i=1;i<=4&&ok;i++)ok=await tryLoad(n+'_'+i)}};
+  await Promise.all([worker(),worker(),worker(),worker()])};
  Snd.sample=function(name,mul,rate){const b=buf[name];if(!b||!b.length||!this.ctx||!this.on)return false;const c=this.ctx,d=SAMPLES[name]||{v:0.6,j:0},s=c.createBufferSource();
   s.buffer=b[Math.floor(Math.random()*b.length)];s.playbackRate.value=(rate||1)*(1+(Math.random()*2-1)*d.j);
   const g=c.createGain();g.gain.value=d.v*(mul==null?1:mul);s.connect(g);g.connect(this.master);this.sendTo(g,0.1);s.start();return true};
