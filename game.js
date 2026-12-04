@@ -3953,7 +3953,7 @@ function drawWatcher(g){
   const fog=ctx.createRadialGradient(ex,ey,20,ex,ey,170);fog.addColorStop(0,`rgba(0,0,0,${0.5*op})`);fog.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=fog;ctx.fillRect(0,0,vw,VH);
   const lid=(k)=>{ctx.beginPath();ctx.moveTo(ex-rw,ey+3);ctx.bezierCurveTo(ex-rw*0.5,ey-rh*1.45*k,ex+rw*0.35,ey-rh*1.5*k,ex+rw,ey-2);ctx.bezierCurveTo(ex+rw*0.45,ey+rh*1.15,ex-rw*0.4,ey+rh*1.25,ex-rw,ey+3);ctx.closePath()};
   // palpebre pesanti e rughe
-  ctx.strokeStyle=`rgba(0,0,0,${0.7*op})`;ctx.lineWidth=1.2;for(let i=1;i<=3;i++){ctx.beginPath();ctx.moveTo(ex-rw*(1+0.05*i),ey+2-i*3);ctx.bezierCurveTo(ex-rw*0.4,ey-rh*(1.55+0.28*i),ex+rw*0.3,ey-rh*(1.6+0.28*i),ex+rw*(1+0.06*i),ey-3-i*2);ctx.stroke()}
+  ctx.strokeStyle=`rgba(0,0,0,${0.32*op})`;ctx.lineWidth=2.2;for(let i=1;i<=2;i++){ctx.beginPath();ctx.moveTo(ex-rw*(1+0.05*i),ey+2-i*3);ctx.bezierCurveTo(ex-rw*0.4,ey-rh*(1.55+0.28*i),ex+rw*0.3,ey-rh*(1.6+0.28*i),ex+rw*(1+0.06*i),ey-3-i*2);ctx.stroke()}
   ctx.save();lid(1);ctx.clip();
   const sc2=ctx.createRadialGradient(ex,ey,6,ex,ey,rw*1.05);sc2.addColorStop(0,'#aaa594');sc2.addColorStop(0.6,'#807c6c');sc2.addColorStop(1,'#26231e');ctx.fillStyle=sc2;ctx.fillRect(ex-rw-4,ey-rh*2,rw*2+8,rh*4);
   // vene: rami irregolari dagli angoli
