@@ -89,4 +89,4 @@ body.splash #splash{display:flex}
 .ch:not(.lock):active{transform:scale(.985)}
 #hud button{transition:transform .12s ease,opacity .25s ease}#hud button:active{transform:scale(.9);opacity:.9}
 #langs button,.ch .redo{transition:transform .12s ease}#langs button:active,.ch .redo:active{transform:scale(.94)}
-@media (prefers-reduced-motion:reduce){#menu.open .ch,#splash .st{animation:none}.ch,#hud button{transition:none}}
+@media (prefers-reduced-motion:reduce){#menu.open .ch{animation:none}#splash .st{animation:sIn 1.5s .2s ease forwards}.ch,#hud button{transition:none}}

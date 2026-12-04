@@ -3593,7 +3593,7 @@ function drawRig(o,col,back,rim,an,fx){
  const arm=(i,sk,front)=>{const e=ik(sx,sy,o['hx'+i],o['hy'+i],3.9*ak,3.7*ak,1);limb(sx,sy,e[0],e[1],e[2],e[3],2.1);hand(e[2],e[3],sk,front)};
  ctx.strokeStyle=back;ctx.fillStyle=back;leg(1);arm(1,sk1,false);
  ctx.strokeStyle=col;ctx.fillStyle=col;
- ctx.save();ctx.translate(0,hip);ctx.rotate(o.lean);const sw=an.sw,ch=o.chest;
+ ctx.save();ctx.translate(0,hip);ctx.rotate(o.lean);const sw=0,ch=o.chest;
  // cappotto
  ctx.beginPath();ctx.moveTo(-3.2*ch,-8.4);ctx.quadraticCurveTo(-5.6+sw*3,-2,-5.8+sw*7,3);ctx.quadraticCurveTo(0,4.2,5.4+sw*2,2.6);ctx.quadraticCurveTo(5.4*ch,-3,3.8*ch,-8.4);ctx.closePath();ctx.fill();
  ctx.strokeStyle=rim;ctx.lineWidth=0.6;ctx.beginPath();ctx.moveTo(3.8*ch,-8.4);ctx.quadraticCurveTo(5.4*ch,-3,5.4+sw*2,2.6);ctx.stroke();
